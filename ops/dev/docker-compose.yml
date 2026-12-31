@@ -35,6 +35,16 @@ services:
       timeout: 3s
       retries: 30
 
+  node_exporter:
+    image: prom/node-exporter:v1.8.2
+    pid: host
+    command:
+      - --path.rootfs=/host
+    volumes:
+      - /:/host:ro,rslave
+    ports:
+      - "127.0.0.1:59100:9100"
+
   mysql8:
     image: mysql:8.0
     environment:
