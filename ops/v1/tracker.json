@@ -1,6 +1,46 @@
 {
-  "diperbarui": "2026-12-31T14:22:05.405Z",
+  "diperbarui": "2026-12-31T15:21:39.929Z",
   "riwayat": [
+    {
+      "waktu": "2026-12-31T15:21:39.929Z",
+      "id": "M1",
+      "status": "qa"
+    },
+    {
+      "waktu": "2026-12-31T15:06:14.193Z",
+      "id": "M1-L6",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T15:05:16.578Z",
+      "id": "M1-L5",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T14:43:05.689Z",
+      "id": "M1-L4",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T14:35:06.311Z",
+      "id": "M1-L3",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T14:33:13.261Z",
+      "id": "M1-L2",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T14:32:52.326Z",
+      "id": "M1-L1",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T14:23:13.432Z",
+      "id": "M1",
+      "status": "dikerjakan"
+    },
     {
       "waktu": "2026-12-31T14:22:05.405Z",
       "id": "M0",
@@ -323,32 +363,32 @@
         {
           "id": "M1-L1",
           "isi": "Pembaca konfigurasi sesuai 02 §1, satuan ukuran dan durasi, `.env.example`, `housekeepers.example.yaml`, serta validasinya di gerbang.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M1-L2",
           "isi": "`skills/data-housekeeping/queries/postgres/{tables,database}.sql` persis dari 02 §3, `queries:build`, dan `queries:check`.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M1-L3",
           "isi": "Konektor PostgreSQL sesuai kontrak 02 §2, termasuk pemetaan error.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M1-L4",
           "isi": "Pembaca `node_exporter` dan perhitungan kotak luar (D3).",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M1-L5",
           "isi": "Skema SQLite dan migrasinya, penulisan snapshot dalam satu transaksi.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M1-L6",
           "isi": "Penjadwal, dan `npm run snapshot` untuk satu kali ambil dari terminal.",
-          "status": "belum"
+          "status": "selesai"
         }
       ],
       "skenario": [
@@ -466,9 +506,9 @@
         }
       ],
       "coba_manusia": null,
-      "status": "belum",
-      "putaran": 0,
-      "basis": null,
+      "status": "qa",
+      "putaran": 1,
+      "basis": "9b614a78db194045b3832f0e27c51aaf7958b076",
       "serah_terima": null,
       "perbaikan": []
     },
