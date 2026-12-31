@@ -1,6 +1,6 @@
 # Status
 
-**2026-12-31 · M0, menunggu persetujuan spec.**
+**2026-12-31 · M0 dikerjakan OpenCode. Spec disetujui owner.**
 
 ## Selesai
 
@@ -10,9 +10,8 @@
 
 ## Berikutnya
 
-1. Owner menyetujui `ops/v1/spec.md`.
+1. Dev M0, QA M0 di sesi baru, lalu pemeriksaan Claude Code.
 2. Bila spec berubah: `node ops/v1/tracker.mjs sinkron`. Layar pantau: `node ops/v1/pantau.mjs`, http://127.0.0.1:4530.
-3. OpenCode `v1-dev` mengerjakan M0.
 
 ## Belum pasti
 
