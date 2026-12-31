@@ -126,14 +126,26 @@ assets:
 
 ## 8. Rujukan DAMA-DMBOK
 
-| Aturan | Area DMBOK2 |
-| :--- | :--- |
-| Peran, persetujuan, keputusan tercatat | Data Governance |
-| Kapasitas, arsip, uji pulih, pemusnahan | Data Storage and Operations |
-| Sensitivitas, akses minimum, legal hold | Data Security |
-| Register, pemilik, definisi | Metadata Management |
-| Bukti, estimasi berlabel, verifikasi | Data Quality Management |
+Dicocokkan dengan DAMA-DMBOK2 edisi Revised pada 2026-12-31. Nomor halaman mengikuti nomor cetak di buku.
 
-- **Belum diverifikasi ke buku aslinya.** Nama tahap siklus hidup data dan pemetaan di atas wajib dicocokkan dengan DMBOK2 Bab 1 sebelum M2 selesai. Selama belum, `dmbok-mapping.md` mencantumkan catatan itu.
-- Tulis dengan kata sendiri. Isi DMBOK berhak cipta.
+**Siklus hidup data** (Bab 1, hlm. 30–31): Plan, Design & Enable, Create/Obtain, Store/Maintain, Use, Enhance, Dispose of. Skill ini bekerja di Store/Maintain, Use, dan Dispose of.
+
+| Aturan di skill | Bab DMBOK2 | Hlm. |
+| :--- | :--- | :--- |
+| Data owner bertanggung jawab atas keputusan; steward menjaga definisi dan kendali | 3 Data Governance | 79 |
+| DBA sebagai kustodian yang menjalankan perubahan | 6 Data Storage and Operations | 169 |
+| Kapasitas dan pertumbuhan, termasuk index | 6 Data Storage and Operations | 191 |
+| Arsip dan uji pulih berkala | 6 Data Storage and Operations | 184 |
+| Pemusnahan: data usang dan tidak lagi wajib disimpan | 6 Data Storage and Operations | 186 |
+| Kebijakan retensi menjadi dasar arsip dan pemusnahan | 6 Data Storage and Operations | 188 |
+| Jadwal retensi dan pemusnahan | 9 Document and Content Management | 311 |
+| Legal hold tetap berlaku walau retensi lewat | 9 Document and Content Management | 307 |
+| Steward menentukan tingkat kerahasiaan | 7 Data Security | 242 |
+| Fokus pada data penting; kurangi data ROT (redundant, obsolete, trivial) | 1 Data Management | 32 |
+
+Register dan catatan keputusan juga terkait Bab 12 (Metadata Management), dan bukti berlabel terkait Bab 13 (Data Quality Management).
+
+**Yang bukan berasal dari DMBOK:** ambang 7 dan 90 hari, karantina 30 hari, tabel penilaian §4, dan persetujuan dua orang untuk pemusnahan. Itu kebijakan awal kita; `dmbok-mapping.md` harus menyebutkannya.
+
+- Tulis dengan kata sendiri dan cantumkan bab serta halaman. Isi DMBOK berhak cipta.
 - Pakai "merujuk ke DAMA-DMBOK", bukan "patuh" atau "bersertifikat".

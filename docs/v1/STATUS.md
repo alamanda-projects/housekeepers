@@ -15,7 +15,6 @@
 
 ## Belum pasti
 
-- Istilah siklus data belum dicocokkan ke DAMA-DMBOK2 Bab 1 (perlu sebelum M2 selesai).
 - Perilaku MySQL di `docs/v1/02-architecture.md` §4 belum dicoba (langkah pertama M6).
 - Tema dan warna belum diputuskan; sementara abu-abu.
 - Belum ada yang di-push. CI baru bisa dibuktikan setelah push pertama.
