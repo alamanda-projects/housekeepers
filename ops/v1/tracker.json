@@ -1,6 +1,16 @@
 {
-  "diperbarui": "2026-12-31T13:39:05.552Z",
+  "diperbarui": "2026-12-31T13:39:33.161Z",
   "riwayat": [
+    {
+      "waktu": "2026-12-31T13:39:33.161Z",
+      "id": "M0",
+      "status": "qa"
+    },
+    {
+      "waktu": "2026-12-31T13:39:10.967Z",
+      "id": "M0-L6",
+      "status": "selesai"
+    },
     {
       "waktu": "2026-12-31T13:39:05.552Z",
       "id": "M0-L5",
@@ -68,7 +78,7 @@
         {
           "id": "M0-L6",
           "isi": "`.github/workflows/ci.yml` di runner GitHub: `npm run check` dan gitleaks, dengan izin `contents: read`. Templat PR.",
-          "status": "belum"
+          "status": "selesai"
         }
       ],
       "skenario": [
@@ -138,7 +148,7 @@
         }
       ],
       "coba_manusia": null,
-      "status": "dikerjakan",
+      "status": "qa",
       "putaran": 1,
       "basis": "dc50716c7262a3d100820a9b820058532b9b2861",
       "serah_terima": null,
