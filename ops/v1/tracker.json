@@ -1,6 +1,31 @@
 {
-  "diperbarui": "2026-12-31T13:48:14.054Z",
+  "diperbarui": "2026-12-31T13:48:58.506Z",
   "riwayat": [
+    {
+      "waktu": "2026-12-31T13:48:58.506Z",
+      "id": "M0-R4",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2026-12-31T13:48:58.435Z",
+      "id": "M0-R3",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2026-12-31T13:48:58.367Z",
+      "id": "M0-R2",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2026-12-31T13:48:58.301Z",
+      "id": "M0-R1",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2026-12-31T13:48:58.231Z",
+      "id": "M0",
+      "status": "dikerjakan"
+    },
     {
       "waktu": "2026-12-31T13:48:14.054Z",
       "id": "M0-N4",
@@ -188,11 +213,32 @@
         }
       ],
       "coba_manusia": null,
-      "status": "qa",
-      "putaran": 1,
+      "status": "dikerjakan",
+      "putaran": 2,
       "basis": "dc50716c7262a3d100820a9b820058532b9b2861",
       "serah_terima": null,
-      "perbaikan": []
+      "perbaikan": [
+        {
+          "id": "M0-R1",
+          "isi": "Aplikasi terbuka ke jaringan: npm run dev dan npm start mendengarkan di semua alamat, dan pemeriksaan Host bisa dilewati dari WiFi dengan Host palsu. Keduanya harus hanya mendengarkan di 127.0.0.1.",
+          "status": "belum"
+        },
+        {
+          "id": "M0-R2",
+          "isi": "apiHandler mencatat objek error mentah ke log. Catat hanya nama route, kode, dan jenis error; jangan pesan, stack, atau cause. Tambahkan tes yang memastikan isi error tidak muncul di console.",
+          "status": "belum"
+        },
+        {
+          "id": "M0-R3",
+          "isi": "check-conventions.sh lolos bila kata apiHandler hanya ada di komentar. Setiap export method HTTP di route.ts harus benar-benar hasil apiHandler(...); route dengan satu method benar dan satu tidak juga harus ditolak.",
+          "status": "belum"
+        },
+        {
+          "id": "M0-R4",
+          "isi": "npm audit melaporkan postcss rentan di dalam next 15. Pakai overrides di package.json ke versi yang sudah diperbaiki, tanpa menaikkan next ke versi mayor lain dan tanpa menambah dependensi.",
+          "status": "belum"
+        }
+      ]
     },
     {
       "id": "M1",
