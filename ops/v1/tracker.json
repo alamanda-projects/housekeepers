@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2026-12-31T13:51:43.590Z",
+  "diperbarui": "2026-12-31T13:52:25.062Z",
   "riwayat": [
+    {
+      "waktu": "2026-12-31T13:52:25.062Z",
+      "id": "M0-R3",
+      "status": "selesai"
+    },
     {
       "waktu": "2026-12-31T13:51:43.590Z",
       "id": "M0-R2",
@@ -241,7 +246,7 @@
         {
           "id": "M0-R3",
           "isi": "check-conventions.sh lolos bila kata apiHandler hanya ada di komentar. Setiap export method HTTP di route.ts harus benar-benar hasil apiHandler(...); route dengan satu method benar dan satu tidak juga harus ditolak.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M0-R4",
