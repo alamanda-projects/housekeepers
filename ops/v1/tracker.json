@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2026-12-31T13:55:40.959Z",
+  "diperbarui": "2026-12-31T13:56:42.314Z",
   "riwayat": [
+    {
+      "waktu": "2026-12-31T13:56:42.314Z",
+      "id": "M0",
+      "status": "qa"
+    },
     {
       "waktu": "2026-12-31T13:55:40.959Z",
       "id": "M0-R4",
@@ -172,68 +177,68 @@
           "isi": "`npm ci && npm run check` dari salinan repo yang bersih",
           "harapan": "Hijau",
           "kontrol_negatif": false,
-          "status": "lolos",
-          "bukti": "bukti/M0-P1.md"
+          "status": "belum",
+          "bukti": null
         },
         {
           "id": "M0-P2",
           "isi": "Buka `http://localhost:3200` lalu `/api/health`",
           "harapan": "Halaman tampil; health menjawab `{\"ok\":true,…}`",
           "kontrol_negatif": false,
-          "status": "lolos",
-          "bukti": "bukti/M0-P2.md"
+          "status": "belum",
+          "bukti": null
         },
         {
           "id": "M0-P3",
           "isi": "Nyalakan database uji, hitung table per schema, matikan, nyalakan lagi",
           "harapan": "Jumlahnya sama; container `beescout-*` tetap berjalan",
           "kontrol_negatif": false,
-          "status": "lolos",
-          "bukti": "bukti/M0-P3.md"
+          "status": "belum",
+          "bukti": null
         },
         {
           "id": "M0-P4",
           "isi": "Pasang dan tulis file SQLite di `node:22-slim`",
           "harapan": "Berhasil",
           "kontrol_negatif": false,
-          "status": "lolos",
-          "bukti": "bukti/M0-P4.md"
+          "status": "belum",
+          "bukti": null
         },
         {
           "id": "M0-N1",
           "isi": "`/api/health` dengan header `Host: jahat.example`",
           "harapan": "Ditolak dengan kode error dari registry",
           "kontrol_negatif": true,
-          "status": "lolos",
-          "bukti": "bukti/M0-N1.md"
+          "status": "belum",
+          "bukti": null
         },
         {
           "id": "M0-N2",
           "isi": "Hapus satu kunci dari copy bahasa Inggris",
           "harapan": "Typecheck gagal dan menyebut kuncinya",
           "kontrol_negatif": false,
-          "status": "lolos",
-          "bukti": "bukti/M0-N2.md"
+          "status": "belum",
+          "bukti": null
         },
         {
           "id": "M0-N3",
           "isi": "Route yang tidak memakai `apiHandler`",
           "harapan": "`check-conventions.sh` gagal dan menyebut filenya",
           "kontrol_negatif": false,
-          "status": "lolos",
-          "bukti": "bukti/M0-N3.md"
+          "status": "belum",
+          "bukti": null
         },
         {
           "id": "M0-N4",
           "isi": "File berisi rahasia palsu di folder sementara",
           "harapan": "gitleaks menolak",
           "kontrol_negatif": false,
-          "status": "lolos",
-          "bukti": "bukti/M0-N4.md"
+          "status": "belum",
+          "bukti": null
         }
       ],
       "coba_manusia": null,
-      "status": "dikerjakan",
+      "status": "qa",
       "putaran": 2,
       "basis": "dc50716c7262a3d100820a9b820058532b9b2861",
       "serah_terima": null,
