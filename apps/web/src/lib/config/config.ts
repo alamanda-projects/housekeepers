@@ -121,11 +121,24 @@ function keyLine(doc: Document, lineCounter: LineCounter, keyPath: string): numb
       return lastLine;
     }
   }
-  if (node && typeof node === "object" && "range" in node) {
-    const range = (node as Node).range;
-    if (range) lastLine = lineCounter.linePos(range[0]).line;
-  }
   return lastLine;
+}
+
+function yamlErrorLine(
+  text: string,
+  lineCounter: LineCounter,
+  error: { linePos?: Array<{ line: number }>; pos?: [number, number] },
+): number {
+  let raw = 1;
+  if (error.linePos?.[0]?.line) {
+    raw = error.linePos[0].line;
+  } else if (error.pos && typeof error.pos[0] === "number") {
+    raw = lineCounter.linePos(error.pos[0]).line;
+  }
+  const lines = text.split(/\r?\n/);
+  let lastLine = lines.length;
+  while (lastLine > 1 && lines[lastLine - 1].trim() === "") lastLine -= 1;
+  return Math.min(Math.max(1, raw), Math.max(1, lastLine));
 }
 
 export function parseConfigText(
@@ -146,7 +159,7 @@ export function parseConfigText(
   }
   if (doc.errors.length > 0) {
     const first = doc.errors[0];
-    const line = first.linePos?.[0]?.line ?? 1;
+    const line = yamlErrorLine(text, lineCounter, first);
     throw new ConfigError([{ key: "yaml", line, message: "YAML tidak valid" }]);
   }
 

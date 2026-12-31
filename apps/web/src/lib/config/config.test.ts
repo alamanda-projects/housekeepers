@@ -183,6 +183,44 @@ connections:
     );
   });
 
+  it("M1-R3 kunci salah ketik bernilai blok menunjuk baris kuncinya", () => {
+    const text = `language: en
+connections:
+  - name: toko
+    type: postgres
+    url: \${TOKO_DB_URL}
+conections:
+  - name: lain
+    type: postgres
+    url: \${TOKO_DB_URL}
+`;
+    const target = issues(text).find((i) => i.key === "conections");
+    expect(target).toBeDefined();
+    expect(target?.line).toBe(6);
+    expect(errorText(text)).not.toContain("lain");
+  });
+
+  it("M1-R3 kunci ganda dan YAML rusak menunjuk baris kesalahannya", () => {
+    const duplicate = `language: en
+language: id
+connections:
+  - name: toko
+    type: postgres
+    url: \${TOKO_DB_URL}
+`;
+    expect(issues(duplicate)).toContainEqual(
+      expect.objectContaining({ key: "yaml", line: 2 }),
+    );
+
+    const broken = `language: en
+snapshot_interval: 15m
+connections: [rahasia-yaml
+`;
+    const message = errorText(broken);
+    expect(message).toContain("baris 3");
+    expect(message).not.toContain("rahasia-yaml");
+  });
+
   it("M1-N6 menolak ${…} yang kosong atau env tidak ada tanpa membocorkan nilai", () => {
     const missing = `connections:
   - name: toko
