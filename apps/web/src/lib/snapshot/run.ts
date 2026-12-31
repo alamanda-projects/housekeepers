@@ -17,14 +17,39 @@ export interface SnapshotRunResult {
   connections: SnapshotConnectionResult[];
 }
 
+export const CONNECTION_TIMEOUT_MS = 90_000;
+
 export interface SnapshotRunOptions {
   config: AppConfig;
   db: Database.Database;
   now?: () => number;
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
+  /** Overall per-connection time limit; tests may lower it. */
+  connectionTimeoutMs?: number;
   /** Test seam for connectors; production uses the real PostgreSQL connector. */
   connectorFactory?: (connection: ConnectionConfig) => Connector | null;
+}
+
+function raceWithAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) {
+    promise.catch(() => {});
+    return Promise.reject(new ConnectorError("TIMEOUT"));
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new ConnectorError("TIMEOUT"));
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (err) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(err);
+      },
+    );
+  });
 }
 
 function defaultConnector(connection: ConnectionConfig): Connector | null {
@@ -49,6 +74,7 @@ export async function runSnapshot(options: SnapshotRunOptions): Promise<Snapshot
   const takenAt = options.now ? options.now() : Date.now();
   const signal = options.signal ?? new AbortController().signal;
   const connectorFactory = options.connectorFactory ?? defaultConnector;
+  const timeoutMs = options.connectionTimeoutMs ?? CONNECTION_TIMEOUT_MS;
   const results: SnapshotConnectionResult[] = [];
 
   for (const connection of config.connections) {
@@ -62,21 +88,36 @@ export async function runSnapshot(options: SnapshotRunOptions): Promise<Snapshot
       mounts: null,
     };
 
+    const timeoutController = new AbortController();
+    const timer = setTimeout(() => timeoutController.abort(), timeoutMs);
+    const connectionSignal = AbortSignal.any([signal, timeoutController.signal]);
+
     try {
       const connector = connectorFactory(connection);
       if (!connector) {
         errorCode = "UNKNOWN";
       } else {
-        reading = filterReading(await connector.collect(signal), connection.excludeSchemas);
+        const collected = await raceWithAbort(
+          connector.collect(connectionSignal),
+          connectionSignal,
+        );
+        reading = filterReading(collected, connection.excludeSchemas);
+        capacity = await raceWithAbort(
+          resolveCapacity(connection, {
+            fetchImpl: options.fetchImpl,
+          }),
+          connectionSignal,
+        );
       }
     } catch (err) {
-      errorCode = err instanceof ConnectorError ? err.code : "UNKNOWN";
-    }
-
-    if (reading !== null) {
-      capacity = await resolveCapacity(connection, {
-        fetchImpl: options.fetchImpl,
-      });
+      reading = null;
+      if (connectionSignal.aborted) {
+        errorCode = "TIMEOUT";
+      } else {
+        errorCode = err instanceof ConnectorError ? err.code : "UNKNOWN";
+      }
+    } finally {
+      clearTimeout(timer);
     }
 
     saveSnapshot(db, {

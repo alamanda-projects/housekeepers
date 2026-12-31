@@ -32,9 +32,9 @@ export function createPostgresSession(url: string): PostgresClient {
   });
 }
 
-async function closeSession(sql: PostgresClient): Promise<void> {
+async function closeSession(sql: PostgresClient, timeoutSeconds = 1): Promise<void> {
   try {
-    await sql.end({ timeout: 1 });
+    await sql.end({ timeout: timeoutSeconds });
   } catch {
     // Closing errors never reach callers; nothing useful and may hold secrets.
   }
@@ -47,12 +47,17 @@ async function withReadOnlySession<T>(
 ): Promise<T> {
   if (signal?.aborted) throw new ConnectorError("TIMEOUT");
   const sql = createPostgresSession(url);
+  let rejectAborted: ((err: unknown) => void) | null = null;
+  const aborted = new Promise<never>((_, reject) => {
+    rejectAborted = reject;
+  });
   const onAbort = () => {
-    void closeSession(sql);
+    rejectAborted?.(new ConnectorError("TIMEOUT"));
+    void closeSession(sql, 0);
   };
   signal?.addEventListener("abort", onAbort, { once: true });
   try {
-    return await run(sql);
+    return await Promise.race([run(sql), aborted]);
   } catch (err) {
     if (signal?.aborted) throw new ConnectorError("TIMEOUT");
     throw asConnectorError(err);

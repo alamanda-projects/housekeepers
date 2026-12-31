@@ -1,6 +1,11 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
+import {
+  connect,
+  createServer as createNetServer,
+  type AddressInfo,
+  type Socket,
+} from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -27,6 +32,47 @@ async function serve(body: string): Promise<string> {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
   return `http://127.0.0.1:${port}/metrics`;
+}
+
+async function startStallingProxy(upstreamPort: number): Promise<{
+  url: string;
+  close: () => Promise<void>;
+}> {
+  const sockets = new Set<Socket>();
+  const readyForQuery = Buffer.from([0x5a, 0x00, 0x00, 0x00, 0x05]);
+  const server = createNetServer((client) => {
+    const upstream = connect({ host: "127.0.0.1", port: upstreamPort });
+    sockets.add(client);
+    sockets.add(upstream);
+    let stalling = false;
+    let serverBytes = Buffer.alloc(0);
+    const destroy = () => {
+      client.destroy();
+      upstream.destroy();
+    };
+    client.on("error", destroy);
+    upstream.on("error", destroy);
+    client.on("close", destroy);
+    upstream.on("close", destroy);
+    client.on("data", (chunk) => {
+      if (!stalling) upstream.write(chunk);
+    });
+    upstream.on("data", (chunk) => {
+      if (stalling) return;
+      client.write(chunk);
+      serverBytes = Buffer.concat([serverBytes, chunk]);
+      if (serverBytes.includes(readyForQuery)) stalling = true;
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: `postgresql://housekeepers_ro:housekeepers_ro_dev@127.0.0.1:${port}/housekeepers`,
+    close: async () => {
+      for (const socket of sockets) socket.destroy();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    },
+  };
 }
 
 afterEach(async () => {
@@ -97,6 +143,64 @@ describe("snapshot semua koneksi", () => {
     expect(liveTables.n).toBeGreaterThan(0);
     expect(deadTables.n).toBe(0);
     db.close();
+  });
+
+  it("M1-R1 jaringan macet setelah login: TIMEOUT dan koneksi berikutnya tetap jalan", async () => {
+    const proxy = await startStallingProxy(55416);
+    const { db } = tempDb();
+    const started = Date.now();
+    try {
+      const config = configWith(
+        `connections:
+  - name: macet
+    type: postgres
+    url: \${MACET_URL}
+  - name: hidup
+    type: postgres
+    url: \${HIDUP_URL}
+`,
+        { MACET_URL: proxy.url, HIDUP_URL: LIVE_URL },
+      );
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () =>
+            reject(
+              new Error("snapshot tidak selesai; koneksi macet tidak dibatasi waktu"),
+            ),
+          2_000,
+        );
+      });
+      const result = await Promise.race([
+        runSnapshot({ config, db, now: () => 1_800_000_000_000, connectionTimeoutMs: 300 }),
+        deadline,
+      ]).finally(() => clearTimeout(timer));
+      const elapsed = Date.now() - started;
+
+      expect(result.connections).toEqual([
+        { name: "macet", ok: false, errorCode: "TIMEOUT" },
+        { name: "hidup", ok: true, errorCode: null },
+      ]);
+      expect(elapsed).toBeLessThan(2_000);
+
+      const snapshots = db
+        .prepare("SELECT connection, ok, error_code FROM snapshots ORDER BY connection")
+        .all();
+      expect(snapshots).toEqual([
+        { connection: "hidup", ok: 1, error_code: null },
+        { connection: "macet", ok: 0, error_code: "TIMEOUT" },
+      ]);
+      const liveTables = db
+        .prepare(
+          `SELECT count(*) AS n FROM table_snapshots ts
+           JOIN tables t ON t.id = ts.table_id WHERE t.connection = 'hidup'`,
+        )
+        .get() as { n: number };
+      expect(liveTables.n).toBeGreaterThan(0);
+    } finally {
+      db.close();
+      await proxy.close();
+    }
   });
 
   it("M1-N4 node_exporter mati: kapasitas null, snapshot table tetap tersimpan", async () => {
