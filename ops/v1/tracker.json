@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2026-12-31T13:51:22.500Z",
+  "diperbarui": "2026-12-31T13:51:43.590Z",
   "riwayat": [
+    {
+      "waktu": "2026-12-31T13:51:43.590Z",
+      "id": "M0-R2",
+      "status": "selesai"
+    },
     {
       "waktu": "2026-12-31T13:51:22.500Z",
       "id": "M0-R1",
@@ -231,7 +236,7 @@
         {
           "id": "M0-R2",
           "isi": "apiHandler mencatat objek error mentah ke log. Catat hanya nama route, kode, dan jenis error; jangan pesan, stack, atau cause. Tambahkan tes yang memastikan isi error tidak muncul di console.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M0-R3",

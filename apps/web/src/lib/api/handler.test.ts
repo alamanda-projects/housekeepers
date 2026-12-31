@@ -83,6 +83,43 @@ describe("apiHandler", () => {
     expect(JSON.stringify(body)).not.toContain("rahasia");
     spy.mockRestore();
   });
+
+  it("M0-R2 mencatat hanya nama route, kode, dan jenis error", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const secret = new Error("pesan-rahasia") as Error & { cause?: unknown };
+    secret.cause = new Error("cause-rahasia");
+    const route = apiHandler({
+      name: "test_log_aman",
+      handler: () => {
+        throw secret;
+      },
+    });
+
+    try {
+      const res = await route(get("/api/health", "localhost:3200"), emptyCtx);
+      expect(res.status).toBe(500);
+
+      const args = spy.mock.calls.flat();
+      expect(args).not.toContain(secret);
+
+      const text = args
+        .map((value) => {
+          if (typeof value === "string") return value;
+          if (value instanceof Error) return `${value.name}: ${value.message}\n${value.stack}`;
+          return JSON.stringify(value);
+        })
+        .join("\n");
+
+      expect(text).toContain("test_log_aman");
+      expect(text).toContain("INTERNAL");
+      expect(text).toContain("Error");
+      expect(text).not.toContain("pesan-rahasia");
+      expect(text).not.toContain("cause-rahasia");
+      expect(text).not.toContain(secret.stack ?? "");
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
 
 describe("registry error", () => {

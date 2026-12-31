@@ -40,9 +40,15 @@ export function apiHandler<TData>(opts: ApiHandlerOptions<TData>): NextRouteHand
   };
 }
 
+function errorType(err: unknown): string {
+  if (err instanceof Error) return err.name || "Error";
+  return typeof err;
+}
+
 function normalizeError(err: unknown, routeName: string): ApiError {
   if (err instanceof ApiError) return err;
 
-  console.error(`[api:${routeName}] unhandled`, err);
-  return new ApiError("INTERNAL");
+  const apiErr = new ApiError("INTERNAL");
+  console.error(`[api:${routeName}] code=${apiErr.code} type=${errorType(err)}`);
+  return apiErr;
 }
