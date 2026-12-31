@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2026-12-31T13:48:58.506Z",
+  "diperbarui": "2026-12-31T13:51:22.500Z",
   "riwayat": [
+    {
+      "waktu": "2026-12-31T13:51:22.500Z",
+      "id": "M0-R1",
+      "status": "selesai"
+    },
     {
       "waktu": "2026-12-31T13:48:58.506Z",
       "id": "M0-R4",
@@ -221,7 +226,7 @@
         {
           "id": "M0-R1",
           "isi": "Aplikasi terbuka ke jaringan: npm run dev dan npm start mendengarkan di semua alamat, dan pemeriksaan Host bisa dilewati dari WiFi dengan Host palsu. Keduanya harus hanya mendengarkan di 127.0.0.1.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M0-R2",
