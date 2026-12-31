@@ -1,6 +1,36 @@
 {
-  "diperbarui": "2026-12-31T15:24:28.975Z",
+  "diperbarui": "2026-12-31T15:30:34.797Z",
   "riwayat": [
+    {
+      "waktu": "2026-12-31T15:30:34.797Z",
+      "id": "M1",
+      "status": "qa"
+    },
+    {
+      "waktu": "2026-12-31T15:30:13.992Z",
+      "id": "M1-R5",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T15:29:47.719Z",
+      "id": "M1-R4",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T15:29:15.635Z",
+      "id": "M1-R3",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T15:28:47.764Z",
+      "id": "M1-R2",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T15:28:23.551Z",
+      "id": "M1-R1",
+      "status": "selesai"
+    },
     {
       "waktu": "2026-12-31T15:24:28.975Z",
       "id": "M1-R5",
@@ -536,7 +566,7 @@
         }
       ],
       "coba_manusia": null,
-      "status": "dikerjakan",
+      "status": "qa",
       "putaran": 2,
       "basis": "9b614a78db194045b3832f0e27c51aaf7958b076",
       "serah_terima": null,
@@ -544,27 +574,27 @@
         {
           "id": "M1-R1",
           "isi": "Jaringan yang macet di tengah query membuat snapshot menunggu selamanya: koneksi lain ikut tertahan dan penjadwal berhenti. Beri batas waktu keseluruhan per koneksi (90 detik) lewat AbortSignal; hasilnya TIMEOUT dan koneksi berikutnya tetap jalan. Tes dengan proxy TCP yang berhenti meneruskan data setelah login; batas waktunya harus bisa diperkecil di tes.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M1-R2",
           "isi": "connection_daily.capacity_bytes diisi ukuran database saat kapasitas tidak diketahui (harus NULL) dan saat kapasitas terlampaui (harus kapasitas aslinya, misalnya 300, bukan 312). Simpan kapasitas yang sebenarnya, bukan kotak luar.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M1-R3",
           "isi": "Nomor baris di pesan konfigurasi salah: kunci salah ketik yang isinya blok bertingkat (misalnya conections: lalu daftar di bawahnya) menunjuk baris berikutnya, dan YAML rusak atau kunci ganda selalu disebut baris 1. Harus menunjuk baris kunci atau baris kesalahannya, tetap tanpa nilainya.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M1-R4",
           "isi": "Hasil gagal dilaporkan berhasil: npm run snapshot mencetak ok true dan exit 0 walau semua koneksi gagal, dan konfigurasi tanpa connections diterima diam-diam. ok harus false dan exit 1 bila ada koneksi gagal; connections yang tidak ada atau kosong harus ditolak dengan pesan jelas.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M1-R5",
           "isi": "Table yang dihapus saat query berjalan menghasilkan ukuran null, lalu dicatat 0 byte di konektor. Ukuran null tidak boleh menjadi 0: lewati table itu dari snapshot. Kontrak dan SQL tidak berubah.",
-          "status": "belum"
+          "status": "selesai"
         }
       ]
     },
