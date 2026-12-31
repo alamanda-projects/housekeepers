@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2026-12-31T12:34:08.948Z",
+  "diperbarui": "2026-12-31T13:14:06.005Z",
   "riwayat": [
+    {
+      "waktu": "2026-12-31T13:14:06.005Z",
+      "id": "M0-L4",
+      "status": "selesai"
+    },
     {
       "waktu": "2026-12-31T12:34:08.948Z",
       "id": "M0-L3",
@@ -48,7 +53,7 @@
         {
           "id": "M0-L4",
           "isi": "`ops/dev/docker-compose.yml`: PostgreSQL 14 (127.0.0.1:55414), PostgreSQL 16 (127.0.0.1:55416), MySQL 8 (127.0.0.1:53306), nama project `housekeepers-dev`. Data uji deterministik: tiga schema, table berpartisi, table kosong, materialized view, dan nama dengan huruf besar, spasi, serta `<b>`.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M0-L5",
