@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2026-12-31T12:33:45.981Z",
+  "diperbarui": "2026-12-31T12:34:08.948Z",
   "riwayat": [
+    {
+      "waktu": "2026-12-31T12:34:08.948Z",
+      "id": "M0-L3",
+      "status": "selesai"
+    },
     {
       "waktu": "2026-12-31T12:33:45.981Z",
       "id": "M0-L2",
@@ -38,7 +43,7 @@
         {
           "id": "M0-L3",
           "isi": "`src/lib/copy/{id,en}.ts` dengan tipe yang sama, `scripts/check-conventions.sh`, dan `npm run check`.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M0-L4",
