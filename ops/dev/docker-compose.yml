@@ -44,6 +44,11 @@ services:
       - /:/host:ro,rslave
     ports:
       - "127.0.0.1:59100:9100"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9100/metrics >/dev/null 2>&1 || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   mysql8:
     image: mysql:8.0

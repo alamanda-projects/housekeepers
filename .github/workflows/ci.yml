@@ -21,9 +21,14 @@ jobs:
       - name: Install dependencies
         working-directory: apps/web
         run: npm ci
+      - name: Start test databases
+        run: docker compose -f ops/dev/docker-compose.yml up -d --wait postgres14 postgres16 node_exporter
       - name: Run checks
         working-directory: apps/web
         run: npm run check
+      - name: Stop test databases
+        if: always()
+        run: docker compose -f ops/dev/docker-compose.yml down
 
   gitleaks:
     runs-on: ubuntu-latest

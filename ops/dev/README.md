@@ -10,6 +10,7 @@ docker compose -f ops/dev/docker-compose.yml down
 | `postgres14` | `127.0.0.1:55414` | `postgres:14-alpine` |
 | `postgres16` | `127.0.0.1:55416` | `postgres:16-alpine` |
 | `mysql8` | `127.0.0.1:53306` | `mysql:8.0` |
+| `node_exporter` | `127.0.0.1:59100` | `prom/node-exporter:v1.8.2` |
 
 Project name: `housekeepers-dev`. Semua port hanya diikat ke `127.0.0.1`.
 Data uji deterministik ada di `postgres/init.sql` dan `mysql/init.sql`, dijalankan
