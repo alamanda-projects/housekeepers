@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2026-12-31T12:32:39.372Z",
+  "diperbarui": "2026-12-31T12:33:45.981Z",
   "riwayat": [
+    {
+      "waktu": "2026-12-31T12:33:45.981Z",
+      "id": "M0-L2",
+      "status": "selesai"
+    },
     {
       "waktu": "2026-12-31T12:32:39.372Z",
       "id": "M0-L1",
@@ -28,7 +33,7 @@
         {
           "id": "M0-L2",
           "isi": "`apiHandler`, registry error, pemeriksaan header `Host`, dan `GET /api/health`. Tiru pola `beescout-cv/apps/web/src/lib/api`, tanpa fitur yang tidak dipakai.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M0-L3",
