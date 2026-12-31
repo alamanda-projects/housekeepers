@@ -183,6 +183,48 @@ describe("penulisan snapshot SQLite", () => {
     db.close();
   });
 
+  it("M1-R2 connection_daily.capacity_bytes menyimpan kapasitas sebenarnya, bukan kotak luar", () => {
+    const unknown = tempDb();
+    saveSnapshot(unknown.db, {
+      ...input,
+      capacity: {
+        source: "unknown",
+        capacityBytes: null,
+        availBytes: null,
+        status: null,
+        mounts: null,
+      },
+    });
+    expect(
+      unknown.db
+        .prepare("SELECT database_bytes, capacity_bytes FROM connection_daily")
+        .get(),
+    ).toEqual({ database_bytes: 312_000_000_000, capacity_bytes: null });
+    unknown.db.close();
+
+    const exceeded = tempDb();
+    saveSnapshot(exceeded.db, {
+      ...input,
+      capacity: {
+        source: "manual",
+        capacityBytes: 300_000_000_000,
+        availBytes: null,
+        status: null,
+        mounts: null,
+      },
+    });
+    expect(
+      exceeded.db
+        .prepare("SELECT database_bytes, used_bytes, capacity_bytes FROM connection_daily")
+        .get(),
+    ).toEqual({
+      database_bytes: 312_000_000_000,
+      used_bytes: 312_000_000_000,
+      capacity_bytes: 300_000_000_000,
+    });
+    exceeded.db.close();
+  });
+
   it("M1-L5 snapshot berikutnya mempertahankan first_seen_at dan observed_since", () => {
     const { db } = tempDb();
     saveSnapshot(db, input);

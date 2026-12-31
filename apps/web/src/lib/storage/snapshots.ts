@@ -179,7 +179,7 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
          database_bytes = excluded.database_bytes,
          used_bytes = excluded.used_bytes,
          capacity_bytes = excluded.capacity_bytes`,
-    ).run(connection.name, day, reading.databaseBytes, box.usedBytes, box.outerBytes);
+    ).run(connection.name, day, reading.databaseBytes, box.usedBytes, capacity.capacityBytes);
   }
 
   return snapshotId;
