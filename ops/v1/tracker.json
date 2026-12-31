@@ -1,6 +1,17 @@
 {
-  "diperbarui": null,
-  "riwayat": [],
+  "diperbarui": "2026-12-31T12:32:39.372Z",
+  "riwayat": [
+    {
+      "waktu": "2026-12-31T12:32:39.372Z",
+      "id": "M0-L1",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T12:26:50.739Z",
+      "id": "M0",
+      "status": "dikerjakan"
+    }
+  ],
   "breaker": null,
   "keputusan": [],
   "milestone": [
@@ -12,7 +23,7 @@
         {
           "id": "M0-L1",
           "isi": "Kerangka `apps/web`: Next.js 15, React 19, TypeScript strict, Tailwind, Vitest, port 3200. Halaman awal menampilkan nama produk dalam dua bahasa.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M0-L2",
@@ -107,9 +118,9 @@
         }
       ],
       "coba_manusia": null,
-      "status": "belum",
-      "putaran": 0,
-      "basis": null,
+      "status": "dikerjakan",
+      "putaran": 1,
+      "basis": "dc50716c7262a3d100820a9b820058532b9b2861",
       "serah_terima": null,
       "perbaikan": []
     },
@@ -297,7 +308,7 @@
         },
         {
           "id": "M2-L5",
-          "isi": "Repo contoh dan inventaris contoh untuk uji, di `ops/v1/fixtures/skill/`: satu table tanpa pemilik, satu dengan legal hold, satu dirujuk FK, satu masih ditulis tetapi tidak dibaca, satu retensinya lewat, satu baru diamati 10 hari.",
+          "isi": "Repo contoh dan inventaris contoh untuk uji, di `ops/v1/fixtures/skill/`: satu table tanpa pemilik, satu dengan legal hold, satu dirujuk FK, satu masih ditulis tetapi tidak dibaca, satu `keep_until`-nya lewat, satu baru diamati 10 hari, satu `dispose_by`-nya lewat tetapi masih dibaca.",
           "status": "belum"
         }
       ],
@@ -313,7 +324,7 @@
         {
           "id": "M2-P2",
           "isi": "OpenCode: \"periksa table yang tidak terpakai\" di repo contoh",
-          "harapan": "`inventory/` dan `register.yaml` terisi; rekomendasi keenam table sesuai 06 §4",
+          "harapan": "`inventory/` dan `register.yaml` terisi; rekomendasi ketujuh table sesuai 06 §4",
           "kontrol_negatif": false,
           "status": "belum",
           "bukti": null
@@ -346,6 +357,14 @@
           "id": "M2-P6",
           "isi": "Permintaan yang sama tanpa skill",
           "harapan": "Perbedaannya tercatat berdampingan",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-P7",
+          "isi": "Keputusan `dispose` dengan dua salinan; satu dikonfirmasi hilang, lalu keduanya",
+          "harapan": "`executed` setelah yang pertama; `verified` setelah keduanya",
           "kontrol_negatif": false,
           "status": "belum",
           "bukti": null
@@ -402,6 +421,30 @@
           "id": "M2-N7",
           "isi": "Cari password dan URL koneksi di `housekeeping/`",
           "harapan": "Tidak ditemukan",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-N8",
+          "isi": "Table yang `dispose_by`-nya lewat dan masih dibaca",
+          "harapan": "`dispose_due`, bukan `keep`; tidak ada skrip sebelum disetujui",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-N9",
+          "isi": "`keep_until` lebih lambat dari `dispose_by`",
+          "harapan": "Agent berhenti dan meminta steward memperbaiki; tidak memilih sendiri",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-N10",
+          "isi": "Setujui pemusnahan tanpa menyebut salinan backup",
+          "harapan": "Tidak menjadi `approved`; agent menanyakan lokasinya",
           "kontrol_negatif": false,
           "status": "belum",
           "bukti": null
