@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2026-12-31T13:14:06.005Z",
+  "diperbarui": "2026-12-31T13:39:05.552Z",
   "riwayat": [
+    {
+      "waktu": "2026-12-31T13:39:05.552Z",
+      "id": "M0-L5",
+      "status": "selesai"
+    },
     {
       "waktu": "2026-12-31T13:14:06.005Z",
       "id": "M0-L4",
@@ -58,7 +63,7 @@
         {
           "id": "M0-L5",
           "isi": "`better-sqlite3` terbukti terpasang dan menulis file, di macOS dan di image `node:22-slim`.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M0-L6",
