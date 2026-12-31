@@ -32,6 +32,8 @@ ops/dev/                     database uji
 
 `skills/` dan `.claude/skills/` berbeda tujuan. Jangan memindahkan isi antar keduanya.
 
+`referensi/` berisi bahan berhak cipta milik owner dan di-ignore git. Jangan meng-commit, menyalin, atau mengutip panjang isinya; tulis dengan kata sendiri. Hanya Claude Code yang membacanya.
+
 ## 4. Peran
 
 | Peran | Siapa | Tugas |

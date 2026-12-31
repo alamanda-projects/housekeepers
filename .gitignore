@@ -11,3 +11,8 @@ coverage/
 *.db-wal
 .DS_Store
 .claude/settings.local.json
+
+# Bahan berhak cipta milik owner; tidak pernah masuk repo
+/referensi/
+*.pdf
+*.epub

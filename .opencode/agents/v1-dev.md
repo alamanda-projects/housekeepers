@@ -6,6 +6,7 @@ permissions:
   - { action: read, resource: "*.env", effect: deny }
   - { action: read, resource: "*.env.*", effect: deny }
   - { action: read, resource: "*.env.example", effect: allow }
+  - { action: read, resource: "referensi/*", effect: deny }
   - { action: edit, resource: "*", effect: allow }
   - { action: edit, resource: "ops/v1/*", effect: deny }
   - { action: edit, resource: "*.env", effect: deny }
