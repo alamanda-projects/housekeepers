@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "config:validate": "tsx scripts/validate-config.ts",
+    "snapshot": "tsx src/cli/snapshot.ts",
     "queries:build": "node scripts/queries.mjs build",
     "queries:check": "node scripts/queries.mjs check",
     "check": "npm run typecheck && npm run lint && bash scripts/check-conventions.sh && npm run queries:check && npm run config:validate && npm run test && npm run build"
