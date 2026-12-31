@@ -1,6 +1,46 @@
 {
-  "diperbarui": "2026-12-31T13:39:33.161Z",
+  "diperbarui": "2026-12-31T13:48:14.054Z",
   "riwayat": [
+    {
+      "waktu": "2026-12-31T13:48:14.054Z",
+      "id": "M0-N4",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:48:13.989Z",
+      "id": "M0-N3",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:48:13.923Z",
+      "id": "M0-N2",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:48:13.858Z",
+      "id": "M0-N1",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:48:13.792Z",
+      "id": "M0-P4",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:48:13.724Z",
+      "id": "M0-P3",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:48:13.656Z",
+      "id": "M0-P2",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:48:13.589Z",
+      "id": "M0-P1",
+      "status": "lolos"
+    },
     {
       "waktu": "2026-12-31T13:39:33.161Z",
       "id": "M0",
@@ -87,64 +127,64 @@
           "isi": "`npm ci && npm run check` dari salinan repo yang bersih",
           "harapan": "Hijau",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M0-P1.md"
         },
         {
           "id": "M0-P2",
           "isi": "Buka `http://localhost:3200` lalu `/api/health`",
           "harapan": "Halaman tampil; health menjawab `{\"ok\":true,…}`",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M0-P2.md"
         },
         {
           "id": "M0-P3",
           "isi": "Nyalakan database uji, hitung table per schema, matikan, nyalakan lagi",
           "harapan": "Jumlahnya sama; container `beescout-*` tetap berjalan",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M0-P3.md"
         },
         {
           "id": "M0-P4",
           "isi": "Pasang dan tulis file SQLite di `node:22-slim`",
           "harapan": "Berhasil",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M0-P4.md"
         },
         {
           "id": "M0-N1",
           "isi": "`/api/health` dengan header `Host: jahat.example`",
           "harapan": "Ditolak dengan kode error dari registry",
           "kontrol_negatif": true,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M0-N1.md"
         },
         {
           "id": "M0-N2",
           "isi": "Hapus satu kunci dari copy bahasa Inggris",
           "harapan": "Typecheck gagal dan menyebut kuncinya",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M0-N2.md"
         },
         {
           "id": "M0-N3",
           "isi": "Route yang tidak memakai `apiHandler`",
           "harapan": "`check-conventions.sh` gagal dan menyebut filenya",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M0-N3.md"
         },
         {
           "id": "M0-N4",
           "isi": "File berisi rahasia palsu di folder sementara",
           "harapan": "gitleaks menolak",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M0-N4.md"
         }
       ],
       "coba_manusia": null,
