@@ -285,11 +285,14 @@ export function parseConfigText(
 
   // connections
   const connections: ConnectionConfig[] = [];
-  if (data.connections !== undefined) {
-    if (!Array.isArray(data.connections)) {
-      add("connections", "harus berupa daftar");
-    } else {
-      const names = new Set<string>();
+  if (data.connections === undefined) {
+    add("connections", "wajib diisi dan berisi setidaknya satu koneksi");
+  } else if (!Array.isArray(data.connections)) {
+    add("connections", "harus berupa daftar");
+  } else if (data.connections.length === 0) {
+    add("connections", "harus berisi setidaknya satu koneksi");
+  } else {
+    const names = new Set<string>();
       data.connections.forEach((raw, index) => {
         const base = `connections[${index}]`;
         if (!isRecord(raw)) {
@@ -398,8 +401,7 @@ export function parseConfigText(
           mount,
           excludeSchemas,
         });
-      });
-    }
+    });
   }
 
   if (issues.length > 0) throw new ConfigError(issues);

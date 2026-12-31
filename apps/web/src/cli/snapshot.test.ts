@@ -60,4 +60,41 @@ describe("npm run snapshot", () => {
     ]);
     db.close();
   });
+
+  it("M1-R4 koneksi gagal dilaporkan ok false dan exit 1", () => {
+    const dir = mkdtempSync(join(tmpdir(), "housekeepers-cli-"));
+    dirs.push(dir);
+    const dataDir = join(dir, "data");
+    mkdirSync(dataDir, { recursive: true });
+    const configFile = join(dir, "housekeepers.yaml");
+    writeFileSync(
+      configFile,
+      `connections:
+  - name: toko
+    type: postgres
+    url: \${PG_URL}
+`,
+    );
+    const result = spawnSync("npm", ["run", "snapshot", "--silent"], {
+      cwd: webRoot,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        HOUSEKEEPERS_CONFIG: configFile,
+        HOUSEKEEPERS_DATA: dataDir,
+        PG_URL: "postgresql://housekeepers_ro:rahasia@127.0.0.1:55499/housekeepers",
+      },
+      timeout: 20_000,
+    });
+
+    expect(result.status, result.stderr).toBe(1);
+    const output = JSON.parse(result.stdout) as {
+      ok: boolean;
+      connections: Array<{ name: string; ok: boolean; errorCode: string | null }>;
+    };
+    expect(output.ok).toBe(false);
+    expect(output.connections).toEqual([
+      { name: "toko", ok: false, errorCode: "UNREACHABLE" },
+    ]);
+  });
 });

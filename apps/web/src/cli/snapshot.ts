@@ -27,7 +27,9 @@ async function main(): Promise<void> {
 
   try {
     const result = await runSnapshot({ config, db });
-    console.log(JSON.stringify({ ok: true, ...result }, null, 2));
+    const ok = result.connections.length > 0 && result.connections.every((c) => c.ok);
+    console.log(JSON.stringify({ ok, ...result }, null, 2));
+    if (!ok) process.exitCode = 1;
   } catch {
     console.error("✗ snapshot gagal");
     process.exitCode = 1;

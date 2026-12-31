@@ -275,6 +275,13 @@ ${minimal}`;
     expect(found.some((i) => i.key === "rules.idle_days")).toBe(true);
   });
 
+  it("M1-R4 menolak konfigurasi tanpa connections atau connections kosong", () => {
+    expect(issues("language: en\n").some((i) => i.key === "connections")).toBe(true);
+    expect(issues("connections: []\n").some((i) => i.key === "connections")).toBe(true);
+    const message = errorText("language: en\n");
+    expect(message).toContain("connections");
+  });
+
   it("M1-L1 memvalidasi name, type, url, dan duplikat koneksi", () => {
     const cases: Array<[string, string]> = [
       [`connections:\n  - type: postgres\n    url: \${TOKO_DB_URL}\n`, "name"],
