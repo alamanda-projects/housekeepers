@@ -121,15 +121,20 @@ function asKind(value: unknown): TableReading["kind"] {
   return "table";
 }
 
-function mapTableRow(row: TableRow): TableReading {
+function mapTableRow(row: TableRow): TableReading | null {
+  const dataBytes = toNullableNumber(row.data_bytes, "data_bytes");
+  const indexBytes = toNullableNumber(row.index_bytes, "index_bytes");
+  // A table dropped while the query runs can report null sizes; skip it
+  // instead of recording 0 bytes.
+  if (dataBytes === null || indexBytes === null) return null;
   return {
     schema: String(row.schema_name ?? ""),
     name: String(row.table_name ?? ""),
     sourceId: row.source_id === null || row.source_id === undefined ? null : String(row.source_id),
     kind: asKind(row.kind),
     partitions: toNullableNumber(row.partitions, "partitions") ?? 0,
-    dataBytes: toNullableNumber(row.data_bytes, "data_bytes") ?? 0,
-    indexBytes: toNullableNumber(row.index_bytes, "index_bytes") ?? 0,
+    dataBytes,
+    indexBytes,
     rowEstimate: toNullableNumber(row.row_estimate, "row_estimate"),
     readsTotal: toNullableNumber(row.reads_total, "reads_total"),
     writesTotal: toNullableNumber(row.writes_total, "writes_total"),
@@ -190,7 +195,9 @@ export function createPostgresConnector(url: string): Connector {
         const tableRows = (await sql.unsafe(QUERIES["postgres/tables.sql"])) as unknown as
           | TableRow[]
           | undefined;
-        const tables = (tableRows ?? []).map(mapTableRow);
+        const tables = (tableRows ?? [])
+          .map(mapTableRow)
+          .filter((table): table is TableReading => table !== null);
         const reading: SourceReading = {
           takenAt: Date.now(),
           databaseBytes: db.databaseBytes,
