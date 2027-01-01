@@ -1,6 +1,16 @@
 {
-  "diperbarui": "2027-01-01T10:42:23.523Z",
+  "diperbarui": "2027-01-01T10:48:20.756Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T10:48:20.756Z",
+      "id": "M2",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2027-01-01T10:48:05.565Z",
+      "id": "M2",
+      "status": "lanjut"
+    },
     {
       "waktu": "2027-01-01T10:42:23.523Z",
       "id": "M2",
@@ -290,25 +300,9 @@
       "waktu": "2027-01-01T07:55:37.507Z",
       "id": "M2",
       "status": "dikerjakan"
-    },
-    {
-      "waktu": "2027-01-01T07:54:46.425Z",
-      "id": "M2",
-      "status": "qa"
-    },
-    {
-      "waktu": "2027-01-01T07:53:48.704Z",
-      "id": "M2-R7",
-      "status": "selesai"
     }
   ],
-  "breaker": {
-    "id": "M2",
-    "tanya": "Coba skill-nya di repo Anda sendiri:\n1. Di terminal, dari folder repo Anda: npx skills add /Users/haniperkasa/Documents/Alamanda/housekeepers/skills/data-housekeeping --skill data-housekeeping -a claude-code -a opencode\n2. Isi HOUSEKEEPERS_DATABASE_URL di terminal itu dengan user PostgreSQL yang hanya bisa membaca, lalu buka Claude Code atau OpenCode dari terminal yang sama. Perlu psql, yang belum terpasang di laptop ini. Bila belum siap, salin isi folder ops/v1/fixtures/skill/repo ke folder kosong dan lakukan langkah 1 di sana, tanpa database.\n3. Ketik: periksa table yang tidak terpakai\nPertanyaan: apakah alur dan bahasanya cocok untuk tim data Anda?",
-    "jenis": "coba",
-    "putaran": 2,
-    "waktu": "2027-01-01T10:42:23.523Z"
-  },
+  "breaker": null,
   "keputusan": [
     {
       "id": "M2",
@@ -318,6 +312,15 @@
       "waktu": "2027-01-01T08:32:22.670Z",
       "jawab": "boleh",
       "dijawab": "2027-01-01T09:57:50.382Z"
+    },
+    {
+      "id": "M2",
+      "tanya": "Coba skill-nya di repo Anda sendiri:\n1. Di terminal, dari folder repo Anda: npx skills add /Users/haniperkasa/Documents/Alamanda/housekeepers/skills/data-housekeeping --skill data-housekeeping -a claude-code -a opencode\n2. Isi HOUSEKEEPERS_DATABASE_URL di terminal itu dengan user PostgreSQL yang hanya bisa membaca, lalu buka Claude Code atau OpenCode dari terminal yang sama. Perlu psql, yang belum terpasang di laptop ini. Bila belum siap, salin isi folder ops/v1/fixtures/skill/repo ke folder kosong dan lakukan langkah 1 di sana, tanpa database.\n3. Ketik: periksa table yang tidak terpakai\nPertanyaan: apakah alur dan bahasanya cocok untuk tim data Anda?",
+      "jenis": "coba",
+      "putaran": 2,
+      "waktu": "2027-01-01T10:42:23.523Z",
+      "jawab": "sudah sesuai",
+      "dijawab": "2027-01-01T10:48:05.564Z"
     }
   ],
   "milestone": [
@@ -804,10 +807,10 @@
         }
       ],
       "coba_manusia": "Pasang skill di repo Anda sendiri, minta \"periksa table yang tidak terpakai\", dan nilai apakah alur serta bahasanya cocok untuk tim data Anda.",
-      "status": "diperiksa",
+      "status": "selesai",
       "putaran": 2,
       "basis": "3e6425e5d4649fec88f384d11a317c82f92d8001",
-      "serah_terima": null,
+      "serah_terima": "bukti/M2-serah-terima.md",
       "perbaikan": [
         {
           "id": "M2-R1",
