@@ -145,6 +145,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
       table_ident: quoteIdent(table),
       quarantine_ident: quoteIdent(quarantine),
       archive_file: archiveFile,
+      quarantine_days: "30",
     };
 
     const archive = psql(version, db, renderScript("1-archive.sql", values));
@@ -160,7 +161,8 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
       db,
       `SELECT to_regclass('${schema}.${quoteIdent(table)}') IS NULL AS original_gone,
               to_regclass('${schema}.${quoteIdent(quarantine)}') IS NOT NULL AS quarantine_present;
-       SELECT obj_description(c.oid, 'pg_class') LIKE '%reads_baseline%' AS has_metadata
+       SELECT obj_description(c.oid, 'pg_class') LIKE '%reads_baseline%' AS has_metadata,
+              obj_description(c.oid, 'pg_class') LIKE '%quarantine_days%' AS has_quarantine_days
        FROM pg_class c
        JOIN pg_namespace n ON n.oid = c.relnamespace
        WHERE n.nspname = '${schema}' AND c.relname = '${quarantine}';`,
@@ -169,7 +171,20 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     );
     expect(afterQuarantine.status, afterQuarantine.stderr).toBe(0);
     expect(afterQuarantine.stdout).toContain("t,t");
-    expect(afterQuarantine.stdout).toContain("t\n");
+    expect(afterQuarantine.stdout).toContain("t,t\n");
+
+    // M2-R1: dropping before quarantine_days has elapsed is refused.
+    const tooEarly = psql(version, db, renderScript("4-drop.sql", values));
+    expect(tooEarly.status).not.toBe(0);
+    expect(`${tooEarly.stdout}\n${tooEarly.stderr}`).toMatch(/quarantine period|quarantine_days/i);
+    const stillQuarantined = psql(
+      version,
+      db,
+      `SELECT to_regclass('${schema}.${quoteIdent(quarantine)}') IS NOT NULL AS quarantine_present;`,
+      "housekeepers",
+      true,
+    );
+    expect(stillQuarantined.stdout).toContain("t");
 
     const rollback = psql(version, db, renderScript("rollback.sql", values));
     expect(rollback.status, rollback.stderr).toBe(0);
@@ -189,7 +204,9 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     expect(afterRollback.stdout).toContain("rows\n3\ncomment\noriginal comment\nquarantine_gone\nt\n");
 
     // M2-N6: a read during quarantine must stop the drop script.
-    const quarantineAgain = psql(version, db, renderScript("3-quarantine.sql", values));
+    // quarantine_days is set to 0 for the legitimate-drop cases in this test.
+    const zeroDays = { ...values, quarantine_days: "0" };
+    const quarantineAgain = psql(version, db, renderScript("3-quarantine.sql", zeroDays));
     expect(quarantineAgain.status, quarantineAgain.stderr).toBe(0);
     const readDuringQuarantine = psql(
       version,
@@ -198,7 +215,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
        SELECT pg_sleep(1.5);`,
     );
     expect(readDuringQuarantine.status, readDuringQuarantine.stderr).toBe(0);
-    const refused = psql(version, db, renderScript("4-drop.sql", values));
+    const refused = psql(version, db, renderScript("4-drop.sql", zeroDays));
     expect(refused.status).not.toBe(0);
     expect(`${refused.stdout}\n${refused.stderr}`).toMatch(
       /read during quarantine|scan at .* after quarantine|refusing to drop/i,
@@ -215,9 +232,9 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     // A rollback still works after the refused drop, then an unread quarantine may drop.
     const rollback2 = psql(version, db, renderScript("rollback.sql", values));
     expect(rollback2.status, rollback2.stderr).toBe(0);
-    const quarantine3 = psql(version, db, renderScript("3-quarantine.sql", values));
+    const quarantine3 = psql(version, db, renderScript("3-quarantine.sql", zeroDays));
     expect(quarantine3.status, quarantine3.stderr).toBe(0);
-    const dropped = psql(version, db, renderScript("4-drop.sql", values));
+    const dropped = psql(version, db, renderScript("4-drop.sql", zeroDays));
     expect(dropped.status, dropped.stderr).toBe(0);
     const afterDrop = psql(
       version,
@@ -235,6 +252,66 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
       `M2-L3 template skrip lima bagian berjalan di PostgreSQL ${version} termasuk M2-N6`,
       async () => {
         await runScripts(version);
+      },
+      35_000,
+    );
+  }
+
+  async function runPartitioned(version: Version) {
+    const db = `hk_m2_part_${version}_${process.pid}`.toLowerCase();
+    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
+    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
+    created.push({ version, name: db });
+    const schema = "m2 part";
+    const table = "Events PART";
+    const quarantine = `${table}__quarantine`;
+    const setup = psql(
+      version,
+      db,
+      `CREATE SCHEMA ${quoteIdent(schema)};
+       CREATE TABLE ${quoteIdent(schema)}.${quoteIdent(table)} (id int, d date) PARTITION BY RANGE (d);
+       CREATE TABLE ${quoteIdent(schema)}.${quoteIdent(`${table}_2026`)} PARTITION OF ${quoteIdent(schema)}.${quoteIdent(table)}
+         FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
+       INSERT INTO ${quoteIdent(schema)}.${quoteIdent(table)} VALUES (1, '2026-06-01');`,
+    );
+    expect(setup.status, setup.stderr).toBe(0);
+    const values = {
+      decision_id: `2027-01-05-${schema}.${table}`,
+      approved_by: "QA Approver",
+      approved_at: "2027-01-05",
+      schema,
+      table,
+      quarantine_table: quarantine,
+      schema_ident: quoteIdent(schema),
+      table_ident: quoteIdent(table),
+      quarantine_ident: quoteIdent(quarantine),
+      quarantine_days: "0",
+      archive_file: `/tmp/hk_m2_part_${version}_${process.pid}.csv`,
+    };
+    const quarantineRun = psql(version, db, renderScript("3-quarantine.sql", values));
+    expect(quarantineRun.status, quarantineRun.stderr).toBe(0);
+    const rollback = psql(version, db, renderScript("rollback.sql", values));
+    expect(rollback.status, rollback.stderr).toBe(0);
+    const quarantineAgain = psql(version, db, renderScript("3-quarantine.sql", values));
+    expect(quarantineAgain.status, quarantineAgain.stderr).toBe(0);
+    const dropped = psql(version, db, renderScript("4-drop.sql", values));
+    expect(dropped.status, dropped.stderr).toBe(0);
+    const afterDrop = psql(
+      version,
+      db,
+      `SELECT to_regclass('${quoteIdent(schema)}.${quoteIdent(table)}') IS NULL AS original_gone,
+              to_regclass('${quoteIdent(schema)}.${quoteIdent(`${table}_2026`)}') IS NULL AS child_gone;`,
+      "housekeepers",
+      true,
+    );
+    expect(afterDrop.stdout).toContain("t,t");
+  }
+
+  for (const version of ["14", "16"] as const) {
+    it(
+      `M2-R1 karantina memeriksa quarantine_days dan mendukung table berpartisi di PostgreSQL ${version}`,
+      async () => {
+        await runPartitioned(version);
       },
       35_000,
     );

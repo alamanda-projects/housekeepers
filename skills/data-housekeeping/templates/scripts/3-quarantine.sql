@@ -5,26 +5,32 @@
 --   - Decision status is approved.
 --   - 1-archive.sql and 2-verify.sql succeeded.
 --   - The table still exists under its original name and the quarantine name is free.
---   - Wait quarantine_days before running 4-drop.sql.
+--   - quarantine_days is the policy/decision value (default 30) and is recorded
+--     in the quarantine metadata; 4-drop.sql refuses until it has elapsed.
 --   - Renames the table and records quarantine metadata in its comment. No CASCADE.
 -- Table: {{schema}}.{{table}}
 -- Quarantine name: {{schema}}.{{quarantine_table}}
+-- Quarantine days: {{quarantine_days}}
 \set ON_ERROR_STOP on
 \set hk_schema '{{schema}}'
 \set hk_table '{{table}}'
 \set hk_quarantine_table '{{quarantine_table}}'
 \set hk_decision_id '{{decision_id}}'
+\set hk_quarantine_days '{{quarantine_days}}'
 BEGIN;
 SELECT set_config('housekeeping.schema', :'hk_schema', true),
        set_config('housekeeping.table', :'hk_table', true),
        set_config('housekeeping.quarantine_table', :'hk_quarantine_table', true),
-       set_config('housekeeping.decision_id', :'hk_decision_id', true);
+       set_config('housekeeping.decision_id', :'hk_decision_id', true),
+       set_config('housekeeping.quarantine_days', :'hk_quarantine_days', true);
 DO $$
 DECLARE
   v_schema text := current_setting('housekeeping.schema');
   v_table text := current_setting('housekeeping.table');
   v_qtable text := current_setting('housekeeping.quarantine_table');
   v_decision text := current_setting('housekeeping.decision_id');
+  v_quarantine_days_text text := current_setting('housekeeping.quarantine_days');
+  v_quarantine_days int;
   v_oid oid;
   v_kind "char";
   v_original_comment text;
@@ -32,6 +38,10 @@ DECLARE
   v_stats_reset timestamptz;
   v_meta jsonb;
 BEGIN
+  IF v_quarantine_days_text !~ '^[0-9]+$' THEN
+    RAISE EXCEPTION 'quarantine_days must be a non-negative integer, got %', v_quarantine_days_text;
+  END IF;
+  v_quarantine_days := v_quarantine_days_text::int;
   SELECT c.oid, c.relkind, obj_description(c.oid, 'pg_class')
     INTO v_oid, v_kind, v_original_comment
   FROM pg_class c
@@ -57,6 +67,7 @@ BEGIN
   v_meta := jsonb_build_object(
     'decision_id', v_decision,
     'started_at', now(),
+    'quarantine_days', v_quarantine_days,
     'reads_baseline', v_reads,
     'stats_reset', v_stats_reset,
     'original_comment', v_original_comment

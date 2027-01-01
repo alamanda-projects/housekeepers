@@ -229,10 +229,13 @@ describe("paket skill data-housekeeping", () => {
     expect(verify).toContain("row checksum mismatch");
     const quarantine = readSkill("templates/scripts/3-quarantine.sql");
     expect(quarantine).toContain("reads_baseline");
+    expect(quarantine).toContain("quarantine_days");
     expect(quarantine).toContain("RENAME TO");
     expect(quarantine).toContain("COMMENT ON TABLE");
     const drop = readSkill("templates/scripts/4-drop.sql");
     expect(drop).toContain("read during quarantine");
+    expect(drop).toContain("quarantine_days");
+    expect(drop).toContain("LOCK TABLE");
     expect(drop).toContain("refusing to drop");
     expect(drop).toContain("pg_stat_clear_snapshot");
     expect(drop).toContain("DROP TABLE");

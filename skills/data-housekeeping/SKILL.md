@@ -75,10 +75,10 @@ If the user requests something that violates a hard rule or a higher rule (for e
 
 Only an `approved` decision gets scripts. The agent writes scripts; a human runs them. For an approved table create `housekeeping/scripts/<YYYY-MM-DD>-<schema>.<table>/` containing the five scripts derived from `templates/scripts/`:
 
-1. `1-archive.sql` — export to the owner-specified location (`archive_location` from policy; ask if null).
-2. `2-verify.sql` — restore to a separate temporary place and compare row count and checksum. Do not propose step 3 or 4 until this passes.
-3. `3-quarantine.sql` — revoke access or rename, wait `quarantine_days` (default 30).
-4. `4-drop.sql` — only for `dispose`, or for `archive` whose restore test passed. It rechecks that the table was not read during quarantine and stops if it was.
+1. `1-archive.sql` — export structure and data to the owner-specified location (`archive_location` from policy; ask if null).
+2. `2-verify.sql` — rebuild from the archive alone in a separate temporary place and compare row count and checksum. Do not propose step 3 or 4 until this passes.
+3. `3-quarantine.sql` — revoke access or rename, record `quarantine_days` from policy (default 30), and wait that period.
+4. `4-drop.sql` — only for `dispose`, or for `archive` whose restore test passed. It refuses until the recorded `quarantine_days` have passed, locks the table, then rechecks that the table was not read during quarantine and stops if it was.
 5. `rollback.sql` — restore the original name and state.
 
 Every script starts with a comment header containing the decision ID, approver, and prerequisites. Never use `CASCADE`. Replace all template placeholders (see the placeholder list in `references/postgres.md`) with quoted identifiers and literals that are safe for the actual names; the human runs them with `psql -v ON_ERROR_STOP=1 -f <script>`. Never run the scripts yourself.

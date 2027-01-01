@@ -58,7 +58,9 @@ Placeholders to replace:
 - `{{schema}}`, `{{table}}` — raw names inside psql `\set` string literals; double any single quote.
 - `{{schema_ident}}`, `{{table_ident}}` — SQL identifiers with double quotes, for example `"sales"` and `"Orders ARCHIVE"`.
 - `{{quarantine_table}}`, `{{quarantine_ident}}` — quarantine name (normally `<table>__quarantine`), raw and quoted.
-- `{{archive_file}}` — absolute path inside single quotes; use `archive_location` from `policy.yaml`, never a URL or credential. Ask the owner if `archive_location` is null.
+- `{{quarantine_days}}` — non-negative integer number of days from `policy.yaml` or the decision (default 30); recorded by `3-quarantine.sql` and enforced by `4-drop.sql`.
+- `{{archive_file}}` — absolute data file path inside single quotes; use `archive_location` from `policy.yaml`, never a URL or credential. Ask the owner if `archive_location` is null.
+- `{{archive_schema_file}}` — absolute structure file path inside single quotes; use the same `archive_location` directory as `{{archive_file}}`, for example `<archive_file>.schema.sql`.
 
 Example run:
 
@@ -70,10 +72,16 @@ psql "$HOUSEKEEPERS_SCRIPT_URL" -v ON_ERROR_STOP=1 -f \
 
 Script behavior:
 
-1. `1-archive.sql` exports the table to CSV with psql `\copy` inside a read-only transaction.
-2. `2-verify.sql` loads the CSV into a separate temporary table and compares row count and checksum. It fails if they differ.
-3. `3-quarantine.sql` renames the table to `<table>__quarantine` and stores quarantine metadata in the table comment (`started_at`, read baseline, `stats_reset`, original comment). Wait `quarantine_days` before dropping.
-4. `4-drop.sql` reads the quarantine metadata, refuses if statistics were reset or if reads increased / a last scan happened after quarantine started, then runs `DROP TABLE` or `DROP MATERIALIZED VIEW` without `CASCADE`. On PostgreSQL 14 it waits briefly for statistics to flush so recent reads are visible.
+1. `1-archive.sql` writes two files inside a read-only transaction: structure DDL to `{{archive_schema_file}}` (columns, types, defaults, identity and generated expressions, not-null, primary key/unique/check constraints, extra indexes, table and column comments) and data CSV to `{{archive_file}}` with psql `\copy`.
+2. `2-verify.sql` builds the table from the archive structure file alone in a separate temporary schema, loads the archive CSV, then compares row count and an order-independent checksum with the source table. It fails if they differ. It does not copy the source table structure.
+3. `3-quarantine.sql` renames the table to `<table>__quarantine` and stores quarantine metadata in the table comment (`started_at`, `quarantine_days`, read baseline, `stats_reset`, original comment). Wait `quarantine_days` before dropping.
+4. `4-drop.sql` reads the quarantine metadata, refuses before `quarantine_days` has elapsed since `started_at`, locks the quarantined table (and all partitions) with `ACCESS EXCLUSIVE`, then rechecks `stats_reset`, reads, and last scan after the lock so no read can slip in before the drop, and finally runs `DROP TABLE` without `CASCADE`. On PostgreSQL 14 it waits briefly for statistics to flush so recent reads are visible.
 5. `rollback.sql` renames the quarantined table back and restores its original comment. It is safe to run before a successful drop.
 
-If a script fails, stop and report the exact error to the user; do not edit or bypass the safety check. The scripts were tested with `psql` on PostgreSQL 14 and 16.
+## 4. Script support and limitations
+
+- Table names with spaces, uppercase letters, and other special characters are supported everywhere; `{{schema_ident}}`, `{{table_ident}}`, and `{{quarantine_ident}}` must be properly double-quoted.
+- Identity columns (`GENERATED ALWAYS/BY DEFAULT AS IDENTITY`) and stored generated columns are supported by archive and verify. Identity columns keep their values; custom identity sequence options (`START`, `INCREMENT`, etc.) are not preserved, and generated column values are recomputed by PostgreSQL on restore. `1-archive.sql` and `2-verify.sql` stop with a clear error for partitioned tables and materialized views, because rebuilding partition bounds or materialized view contents from a file is not implemented.
+- `3-quarantine.sql`, `4-drop.sql`, and `rollback.sql` support ordinary and partitioned tables. `4-drop.sql` stops with a clear error for materialized views because PostgreSQL cannot lock a materialized view for the post-lock read check; quarantine and rollback of a materialized view still work, but do not offer a drop script for it.
+- Serial columns backed by a separate sequence: the default expression is archived, but the sequence itself is not recreated; use an identity column or record the sequence separately.
+- These limits are deliberate stops, not silent failures: read the error and use a different method or ask for a decision.
