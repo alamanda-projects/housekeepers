@@ -28,7 +28,7 @@ The app runs from source with Docker Compose and stores its SQLite history in a 
    cp .env.example .env
    ```
 
-   Edit `housekeepers.yaml` and set the connection URLs in `.env`. The config is mounted read-only at `/config/housekeepers.yaml` and `/data` uses the `housekeepers-data` volume. The Compose project is named `housekeepers`, separate from the test databases in `ops/dev` (`housekeepers-dev`).
+   Remove the connections you do not need; MySQL is not supported yet. Edit `housekeepers.yaml` and set the connection URLs in `.env`. If the database runs on this same computer, use `host.docker.internal` as the host instead of `localhost` (Docker Desktop and Colima), because `localhost` inside the container is the container itself. The config is mounted read-only at `/config/housekeepers.yaml` and `/data` uses the `housekeepers-data` volume. The Compose project is named `housekeepers`, separate from the test databases in `ops/dev` (`housekeepers-dev`).
 
 2. Start it (with Colima or Docker Desktop):
 

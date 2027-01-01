@@ -1,6 +1,76 @@
 {
-  "diperbarui": "2027-01-01T12:35:39.201Z",
+  "diperbarui": "2027-01-01T12:51:10.670Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T12:51:10.670Z",
+      "id": "M3",
+      "status": "breaker"
+    },
+    {
+      "waktu": "2027-01-01T12:51:10.435Z",
+      "id": "M3",
+      "status": "diperiksa"
+    },
+    {
+      "waktu": "2027-01-01T12:46:58.064Z",
+      "id": "M3-N5",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T12:46:57.820Z",
+      "id": "M3-N4",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T12:46:57.581Z",
+      "id": "M3-N3",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T12:46:57.346Z",
+      "id": "M3-N2",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T12:46:57.111Z",
+      "id": "M3-N1",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T12:46:56.720Z",
+      "id": "M3-P7",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T12:46:56.435Z",
+      "id": "M3-P6",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T12:46:56.176Z",
+      "id": "M3-P5",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T12:46:55.939Z",
+      "id": "M3-P4",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T12:46:55.692Z",
+      "id": "M3-P3",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T12:46:55.456Z",
+      "id": "M3-P2",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T12:46:55.193Z",
+      "id": "M3-P1",
+      "status": "lolos"
+    },
     {
       "waktu": "2027-01-01T12:35:39.201Z",
       "id": "M3",
@@ -230,79 +300,15 @@
       "waktu": "2027-01-01T10:37:01.514Z",
       "id": "M2-N6",
       "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:37:01.241Z",
-      "id": "M2-N5",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:37:00.958Z",
-      "id": "M2-N4",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:37:00.725Z",
-      "id": "M2-N3",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:37:00.450Z",
-      "id": "M2-N2",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:37:00.095Z",
-      "id": "M2-N1",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:36:59.754Z",
-      "id": "M2-P7",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:36:59.463Z",
-      "id": "M2-P6",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:36:59.185Z",
-      "id": "M2-P5",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:36:58.832Z",
-      "id": "M2-P4",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:36:58.556Z",
-      "id": "M2-P3",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:36:58.299Z",
-      "id": "M2-P2",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:36:57.986Z",
-      "id": "M2-P1",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:14:16.359Z",
-      "id": "M2",
-      "status": "qa"
-    },
-    {
-      "waktu": "2027-01-01T10:14:16.104Z",
-      "id": "M2-R14",
-      "status": "selesai"
     }
   ],
-  "breaker": null,
+  "breaker": {
+    "id": "M3",
+    "tanya": "1. Buka http://127.0.0.1:3200. Isinya database contoh buatan.\n2. Klik beberapa kotak, lalu coba tombol Daftar.\n3. Bila ingin memakai database sendiri, ikuti petunjuk di chat.\nPertanyaan: dalam lima detik pertama, apakah terlihat apa yang paling memenuhi storage?",
+    "jenis": "coba",
+    "putaran": 2,
+    "waktu": "2027-01-01T12:51:10.670Z"
+  },
   "keputusan": [
     {
       "id": "M2",
@@ -931,100 +937,100 @@
           "isi": "Tata letak dari D3",
           "harapan": "Luas tiap kotak sebanding byte, selisih paling banyak 1%; jumlah luas = kotak luar",
           "kontrol_negatif": true,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M3-P1.md"
         },
         {
           "id": "M3-P2",
           "isi": "Dua snapshot dengan ukuran berubah 1%",
           "harapan": "Urutan schema dan table tidak berubah",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M3-P2.md"
         },
         {
           "id": "M3-P3",
           "isi": "Klik table, kembali, perbesar schema, `Esc`",
           "harapan": "Hanya panel kanan yang berganti; tombol kembali browser berfungsi",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M3-P3.md"
         },
         {
           "id": "M3-P4",
           "isi": "Seluruh alur M3-P3 dengan keyboard saja",
           "harapan": "Bisa; fokus selalu terlihat",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M3-P4.md"
         },
         {
           "id": "M3-P5",
           "isi": "5.000 table",
           "harapan": "Tampil di bawah 2 detik; jumlah di \"+N lain\" benar",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M3-P5.md"
         },
         {
           "id": "M3-P6",
           "isi": "Ganti bahasa",
           "harapan": "Semua teks berganti; tidak ada kunci mentah",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M3-P6.md"
         },
         {
           "id": "M3-P7",
           "isi": "`docker compose up` dari kode sumber",
           "harapan": "Peta tampil di `127.0.0.1:3200` dan tidak terjangkau dari alamat jaringan",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M3-P7.md"
         },
         {
           "id": "M3-N1",
           "isi": "Nama table `<b>`",
           "harapan": "Tampil sebagai teks",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M3-N1.md"
         },
         {
           "id": "M3-N2",
           "isi": "Kapasitas tidak diketahui",
           "harapan": "Tanpa persen dan area kosong; ada cara mengisinya",
           "kontrol_negatif": true,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M3-N2.md"
         },
         {
           "id": "M3-N3",
           "isi": "Kapasitas terlampaui",
           "harapan": "Peringatan \"12 GB di atas kapasitas\"; tidak ada luas negatif",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M3-N3.md"
         },
         {
           "id": "M3-N4",
           "isi": "Database tanpa table, gagal terhubung, data lama",
           "harapan": "Sesuai 07 §5",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M3-N4.md"
         },
         {
           "id": "M3-N5",
           "isi": "`rowEstimate` `null`",
           "harapan": "\"tidak tersedia\", bukan 0",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M3-N5.md"
         }
       ],
       "coba_manusia": "Jalankan dengan database Anda sendiri. Dalam lima detik pertama, apakah terlihat apa yang paling memenuhi storage?",
-      "status": "qa",
+      "status": "diperiksa",
       "putaran": 2,
       "basis": "6d477c376541029c25465802ec6b8df66ef8b63d",
       "serah_terima": null,

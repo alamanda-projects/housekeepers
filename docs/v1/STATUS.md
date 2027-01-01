@@ -1,6 +1,6 @@
 # Status
 
-**2027-01-01 · M0, M1, dan M2 selesai dan sudah di `main`. M3 (Peta) sedang dikerjakan di `feat/m3-map`; butir perbaikan M3-R1 sampai M3-R10 selesai dan menunggu QA. Pindah laptop: [LANJUT.md](LANJUT.md).**
+**2027-01-01 · M0, M1, dan M2 selesai dan sudah di `main`. M3 (Peta) lolos QA dan pemeriksaan di `feat/m3-map` (PR #4, draf); menunggu owner mencoba. Pindah laptop: [LANJUT.md](LANJUT.md).**
 
 ## Selesai
 
@@ -10,15 +10,13 @@
 
 ## Berikutnya
 
-1. M3: dev, pemeriksaan, QA, lalu owner mencoba peta dengan database sendiri.
-2. Push, PR, dan merge M3 atas perintah owner.
+1. M3: owner mencoba peta dan menjawab breaker; lalu lengkapi `ops/v1/bukti/M3-serah-terima.md` dan tandai `selesai`.
+2. Merge PR #4 atas perintah owner.
 3. Bila spec berubah: `node ops/v1/tracker.mjs sinkron`. Mengubah kalimat skenario mengosongkan hasil ujinya.
 
 ## Wajib dibereskan di milestone nanti
 
-- M3: pemeriksaan Host untuk halaman, bukan hanya API; `allowed_hosts` dipakai `apiHandler`.
-- M3: uji bahwa password, user, dan host tidak muncul di respons API koneksi (sisa M1-N2).
-- M3: tampilan persen saat kapasitas terlampaui; penyimpanan peringatan `REPLICA_STATS`.
+- M6: pesan untuk koneksi MySQL; sekarang "sebab yang tidak dikenal".
 - Sebelum M6: uji MySQL 8.4 (database uji memakai 8.0), dan perilaku MySQL di `02-architecture.md` §4.
 - `check-conventions.sh` meloloskan `export * from` bila di file yang sama ada method yang benar.
 - PostgreSQL 14: skrip karantina tepat sesudah uji pulih membuat skrip hapus menolak; lihat batasan di serah terima M2.
