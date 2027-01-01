@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2027-01-01T10:03:43.912Z",
+  "diperbarui": "2027-01-01T10:04:59.510Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T10:04:59.510Z",
+      "id": "M2-R12",
+      "status": "selesai"
+    },
     {
       "waktu": "2027-01-01T10:03:43.912Z",
       "id": "M2-R11",
@@ -294,11 +299,6 @@
     {
       "waktu": "2027-01-01T04:12:48.695Z",
       "id": "M1-N7",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T04:12:48.625Z",
-      "id": "M1-N6",
       "status": "lolos"
     }
   ],
@@ -861,7 +861,7 @@
         {
           "id": "M2-R12",
           "isi": "Hasil skill tidak seragam antar sesi: laporan ditulis ke report.md, report-TANGGAL.md, atau reports/TANGGAL.md, dan pada satu uji (M2-N9) agent membuat catatan keputusan untuk table yang hanya keep, observe, atau optimize. Tetapkan di SKILL.md: laporan selalu di housekeeping/reports/<YYYY-MM-DD>.md, dan catatan keputusan hanya dibuat untuk archive, dispose, atau dispose_due. Untuk keep_until yang lebih lambat dari dispose_by, kolom recommendation dibiarkan seperti semula sampai steward memperbaikinya.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M2-R13",
