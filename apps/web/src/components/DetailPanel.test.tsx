@@ -176,4 +176,73 @@ describe("panel detail (M3-L4)", () => {
     expect(screen.getByText(/REPLICA_STATS/)).toBeTruthy();
     expect(screen.getByText(/hanya mencatat pembacaan di replica ini/)).toBeTruthy();
   });
+
+  it("M4-R4 selisih null pada seri tampil sebagai hari tanpa data", () => {
+    renderPanel({
+      series: [
+        {
+          day: "2027-01-15",
+          lastSizeBytes: 84_000_000_000,
+          readsDelta: null,
+          writesDelta: null,
+        },
+      ],
+    });
+    const chart = document.querySelector("[data-reads-chart]") as HTMLElement;
+    const cell = chart.querySelector<HTMLElement>(
+      '[data-chart-day="2027-01-15"]',
+    );
+    expect(cell?.dataset.chartMissing).toBe("true");
+    expect(cell?.dataset.reads).toBeUndefined();
+  });
+
+  it("M4-R7 reset sebelum pengamatan dimulai tidak ditulis sebagai reset selama pengamatan", () => {
+    const observedSince = NOW - 240 * 86_400_000;
+    renderPanel({
+      table: {
+        ...table,
+        observedSince,
+        firstSeenAt: observedSince,
+      },
+      connectionObservedSince: observedSince,
+      snapshot: { ...snapshot, statsResetAt: NOW - 300 * 86_400_000 },
+    });
+    expect(screen.queryByText(/statistik direset/)).toBeNull();
+    expect(screen.getByText("Diamati 240 hari, tanpa reset statistik.")).toBeTruthy();
+  });
+
+  it("M4-R7 reset setelah pengamatan dimulai menampilkan waktunya", () => {
+    const observedSince = NOW - 240 * 86_400_000;
+    renderPanel({
+      table: {
+        ...table,
+        observedSince,
+        firstSeenAt: observedSince,
+      },
+      connectionObservedSince: observedSince,
+      snapshot: { ...snapshot, statsResetAt: NOW - 100 * 86_400_000 },
+    });
+    expect(screen.getByText(/Diamati 240 hari, statistik direset/)).toBeTruthy();
+  });
+
+  it("M4-R7 waktu reset tidak diketahui tidak ditulis sebagai tanpa reset bila reset terdeteksi", () => {
+    const observedSince = NOW - 120 * 86_400_000;
+    renderPanel({
+      table: {
+        ...table,
+        observedSince,
+        firstSeenAt: observedSince,
+        reset: true,
+        resetSeenAt: NOW - 86_400_000,
+      },
+      connectionObservedSince: observedSince,
+      snapshot: { ...snapshot, statsResetAt: null },
+    });
+    expect(screen.queryByText(/tanpa reset statistik/)).toBeNull();
+    expect(
+      screen.getByText(
+        "Diamati 120 hari, reset statistik terdeteksi tetapi waktunya tidak diketahui.",
+      ),
+    ).toBeTruthy();
+  });
 });

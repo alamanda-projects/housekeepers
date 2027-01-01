@@ -138,6 +138,8 @@ const en: Copy = {
     chartTitle: "Reads, last 30 days",
     observedDays: "Observed {n} days, no statistics reset.",
     observedDaysWithReset: "Observed {n} days, statistics reset {when}.",
+    observedDaysResetUnknown:
+      "Observed {n} days, a statistics reset was detected but its time is unknown.",
     rowApprox: "± {n}",
     rowUnits: {
       thousand: "thousand",

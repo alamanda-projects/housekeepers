@@ -33,7 +33,8 @@ function chartDays(
   const days: Array<{ day: string; reads: number | null }> = [];
   for (let offset = 29; offset >= 0; offset -= 1) {
     const day = new Date(endDate - offset * DAY_MS).toISOString().slice(0, 10);
-    days.push({ day, reads: byDay.has(day) ? (byDay.get(day) as number) : null });
+    const reads = byDay.has(day) ? byDay.get(day) ?? null : null;
+    days.push({ day, reads });
   }
   return days;
 }
@@ -98,12 +99,21 @@ export default function DetailPanel({
     0,
     Math.floor((now - table.observedSince) / DAY_MS),
   );
-  const observedNote =
-    snapshot?.statsResetAt !== null && snapshot?.statsResetAt !== undefined
-      ? fill(copy.detail.observedDaysWithReset, {
-          n: observedDays,
-          when: formatTimestamp(snapshot.statsResetAt),
-        })
+  const statsResetAt = snapshot?.statsResetAt ?? null;
+  const resetAfterStart =
+    statsResetAt !== null && statsResetAt > table.observedSince;
+  const resetDetected =
+    table.reset ||
+    (table.resetSeenAt !== null &&
+      table.resetSeenAt !== undefined &&
+      table.resetSeenAt > table.observedSince);
+  const observedNote = resetAfterStart
+    ? fill(copy.detail.observedDaysWithReset, {
+        n: observedDays,
+        when: formatTimestamp(statsResetAt as number),
+      })
+    : resetDetected
+      ? fill(copy.detail.observedDaysResetUnknown, { n: observedDays })
       : fill(copy.detail.observedDays, { n: observedDays });
   const days = chartDays(snapshot?.takenAt ?? now, series);
   const maxReads = days.reduce(

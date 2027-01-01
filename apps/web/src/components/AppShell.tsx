@@ -745,7 +745,7 @@ export default function AppShell({
               query={state.q}
               sort={state.sort}
               schemaFilter={state.schema}
-              now={now}
+              now={snapshot?.takenAt ?? now}
               connectionObservedSince={overview.connectionObservedSince}
               onClearSchemaFilter={() =>
                 applyState({ ...state, schema: null }, "replace")
@@ -851,7 +851,7 @@ export default function AppShell({
               <p>{copy.summary.fillCapacityHelp}</p>
             </div>
           )}
-          {overview?.snapshotCount === 1 && (
+          {overview?.snapshotCount === 1 && !overview.hasHistory && (
             <p className="mt-1 text-sm text-[var(--muted-foreground)]">
               {copy.nav.oneSnapshotNote}
             </p>
@@ -867,7 +867,7 @@ export default function AppShell({
             table={selectedTable}
             snapshot={snapshot}
             series={detailSeries}
-            now={now}
+            now={snapshot?.takenAt ?? now}
             connectionObservedSince={overview?.connectionObservedSince ?? null}
             onBack={closeTable}
             copy={copy}

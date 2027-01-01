@@ -80,6 +80,7 @@ export interface Copy {
     chartTitle: string;
     observedDays: string;
     observedDaysWithReset: string;
+    observedDaysResetUnknown: string;
     rowApprox: string;
     rowUnits: {
       thousand: string;

@@ -227,4 +227,16 @@ describe("keadaan lain dan bahasa (M3-L6)", () => {
     expect(html).toContain(en.detail.hint);
     expect(html).not.toContain(getCopy("id").detail.hint);
   });
+
+  it("M4-R8 catatan satu snapshot tidak muncul bila riwayatnya ada walau rincian lama dibersihkan", () => {
+    const withHistory = render({
+      initialOverview: overview({ snapshotCount: 1, hasHistory: true }),
+    });
+    expect(withHistory).not.toContain("Keaktifan mulai terbaca setelah snapshot berikutnya");
+
+    const trulyNew = render({
+      initialOverview: overview({ snapshotCount: 1, hasHistory: false }),
+    });
+    expect(trulyNew).toContain("Keaktifan mulai terbaca setelah snapshot berikutnya");
+  });
 });

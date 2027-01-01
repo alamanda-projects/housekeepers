@@ -138,6 +138,8 @@ const id: Copy = {
     chartTitle: "Baca, 30 hari terakhir",
     observedDays: "Diamati {n} hari, tanpa reset statistik.",
     observedDaysWithReset: "Diamati {n} hari, statistik direset {when}.",
+    observedDaysResetUnknown:
+      "Diamati {n} hari, reset statistik terdeteksi tetapi waktunya tidak diketahui.",
     rowApprox: "± {n}",
     rowUnits: {
       thousand: "ribu",
