@@ -106,6 +106,99 @@ describe("panel perlu perhatian (M5-L2)", () => {
     expect(onShowAll).toHaveBeenCalled();
   });
 
+  it("M5-L3 tiap butir punya alasan, byte terlibat, dan bukti; M5-P3 masih ditulis", () => {
+    const observed = NOW - 240 * 86_400_000;
+    const detailed = [
+      item({
+        id: 1,
+        schema: "logs",
+        name: "audit_2023",
+        involvedBytes: 84 * GB,
+        status: { kind: "noReads", ageDays: 210, reference: "lastRead", referenceAt: NOW - 210 * 86_400_000 },
+        lastReadAt: NOW - 210 * 86_400_000,
+        observedSince: observed,
+        firstSeenAt: observed,
+        observedDays: 240,
+        stillWritten: null,
+      }),
+      item({
+        id: 2,
+        schema: "sales",
+        name: "orders",
+        involvedBytes: 22 * GB,
+        involvedBasis: "growth",
+        bytes: 96 * GB,
+        reasons: ["growingFast"],
+        status: { kind: "active", ageDays: 0, reference: "lastRead", referenceAt: NOW },
+        growth: { deltaBytes: 22 * GB, baselineBytes: 74 * GB, isNew: false, growingFast: true },
+        lastReadAt: NOW - 2 * 3_600_000,
+        observedSince: observed,
+        firstSeenAt: observed,
+        observedDays: 240,
+        stillWritten: null,
+      }),
+      item({
+        id: 3,
+        schema: "sales",
+        name: "items",
+        involvedBytes: 11 * GB,
+        involvedBasis: "growth",
+        bytes: 58 * GB,
+        reasons: ["growingFast"],
+        status: { kind: "active", ageDays: 0, reference: "lastRead", referenceAt: NOW },
+        growth: { deltaBytes: 11 * GB, baselineBytes: 47 * GB, isNew: false, growingFast: true },
+        lastReadAt: NOW - 2 * 3_600_000,
+        observedSince: observed,
+        firstSeenAt: observed,
+        observedDays: 240,
+        stillWritten: null,
+      }),
+      item({
+        id: 4,
+        schema: "crm",
+        name: "customers_old",
+        involvedBytes: 5 * GB,
+        status: { kind: "noReads", ageDays: 95, reference: "lastRead", referenceAt: NOW - 95 * 86_400_000 },
+        lastReadAt: NOW - 95 * 86_400_000,
+        observedSince: observed,
+        firstSeenAt: observed,
+        observedDays: 240,
+        stillWritten: true,
+      }),
+      item({
+        id: 5,
+        schema: "logs",
+        name: "log_c",
+        involvedBytes: 2_666_666_666,
+        status: { kind: "noReads", ageDays: 240, reference: "observed", referenceAt: observed },
+        lastReadAt: null,
+        lastReadSource: null,
+        observedSince: observed,
+        firstSeenAt: observed,
+        observedDays: 240,
+        stillWritten: null,
+      }),
+    ];
+    renderPanel({
+      items: detailed,
+      snapshotTakenAt: NOW,
+      connectionObservedSince: observed,
+    });
+    const panel = document.querySelector("[data-needs-attention]") as HTMLElement;
+    const text = panel.textContent ?? "";
+    expect(text).toContain("tidak terbaca 210 hari");
+    expect(text).toContain("Dibaca 210 hari lalu");
+    expect(text).toContain("Diamati 240 hari");
+    expect(text).toContain("30 hari lalu 74 GB, sekarang 96 GB");
+    expect(text).toContain("tumbuh paling cepat");
+    expect(text).toContain("tumbuh cepat");
+    expect(text).toContain("tidak terbaca 95 hari");
+    expect(text).toContain("masih ditulis");
+    expect(text).toContain("tidak terbaca > 240 hari");
+    expect(text).toContain("Dibaca > 240 hari lalu");
+    expect(text).not.toMatch(/aman dihapus|safe to delete/i);
+  });
+
   it("M5-N3 keadaan kosong menampilkan kalimat yang diminta", () => {
     renderPanel({ items: [], unassessedCount: 0 });
     expect(screen.getByText("Tidak ada yang perlu dibereskan sekarang")).toBeTruthy();

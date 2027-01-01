@@ -77,6 +77,14 @@ export interface Copy {
     filterNoReads: string;
     filterGrowingFast: string;
     growthInvolved: string;
+    noReadsReason: string;
+    noReadsObserved: string;
+    growingFastest: string;
+    stillWritten: string;
+    evidenceRead: string;
+    evidenceObserved: string;
+    evidenceGrowthBaseline: string;
+    evidenceGrowthNew: string;
   };
   detail: {
     back: string;

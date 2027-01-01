@@ -8,10 +8,13 @@ import type { AttentionFilter, AttentionItem } from "@/lib/history/attention";
 import { matchesAttentionFilter } from "@/lib/history/attention";
 import { fill, formatBytesValue } from "@/lib/format";
 import {
+  attentionEvidenceLines,
+  attentionReasonLines,
   formatAttentionInvolved,
   formatLastSeen,
   formatListGrowth,
   statusCopy,
+  topGrowingFastBytes,
 } from "@/lib/display";
 
 export type SortKey = "size-desc" | "size-asc" | "name-asc" | "name-desc";
@@ -102,7 +105,7 @@ export default function ListView({
   copy,
   locale,
 }: ListViewProps) {
-  void snapshotTakenAt;
+  const topGrowthBytes = topGrowingFastBytes(attentionItems);
   const rows = filteredAndSorted(tables, query, sort, schemaFilter, filter);
   const totalInScope = schemaFilter
     ? tables.filter((table) => table.schema === schemaFilter).length
@@ -197,13 +200,27 @@ export default function ListView({
                     {formatAttentionInvolved(item, locale, copy)}
                   </td>
                   <td className="px-2 py-1">
-                    {item.reasons
-                      .map((reason) =>
-                        reason === "noReads"
-                          ? copy.status.noReads.label
-                          : copy.status.growingFast,
-                      )
-                      .join(" · ")}
+                    {attentionReasonLines(item, topGrowthBytes, copy).map(
+                      (line, lineIndex) => (
+                        <span key={`reason:${lineIndex}`} className="block">
+                          {line}
+                        </span>
+                      ),
+                    )}
+                    {attentionEvidenceLines(
+                      item,
+                      snapshotTakenAt,
+                      connectionObservedSince,
+                      copy,
+                      locale,
+                    ).map((line, lineIndex) => (
+                      <span
+                        key={`evidence:${lineIndex}`}
+                        className="block text-xs text-[var(--muted-foreground)]"
+                      >
+                        {line}
+                      </span>
+                    ))}
                   </td>
                 </tr>
               ))}

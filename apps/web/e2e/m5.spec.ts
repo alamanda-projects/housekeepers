@@ -11,14 +11,22 @@ test.describe("M5 perlu perhatian", () => {
     const texts = await items.allInnerTexts();
     expect(texts[0]).toContain("audit_2023");
     expect(texts[0]).toContain("84 GB");
+    expect(texts[0]).toContain("tidak terbaca 210 hari");
+    expect(texts[0]).toContain("Dibaca 210 hari lalu");
+    expect(texts[0]).toContain("Diamati 240 hari");
     expect(texts[1]).toContain("orders");
     expect(texts[1]).toContain("+22 GB/30 hari");
+    expect(texts[1]).toContain("tumbuh paling cepat");
+    expect(texts[1]).toContain("30 hari lalu 74 GB, sekarang 96 GB");
     expect(texts[2]).toContain("items");
     expect(texts[2]).toContain("+11 GB/30 hari");
+    expect(texts[2]).toContain("tumbuh cepat");
     expect(texts[3]).toContain("customers_old");
     expect(texts[3]).toContain("5 GB");
+    expect(texts[3]).toContain("tidak terbaca 95 hari");
     expect(texts[4]).toContain("log_c");
     expect(texts[4]).toContain("2,7 GB");
+    expect(texts[4]).toContain("tidak terbaca > 240 hari");
     await expect(panel.getByRole("button", { name: "Lihat semua" })).toBeVisible();
   });
 

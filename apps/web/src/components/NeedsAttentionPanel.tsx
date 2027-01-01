@@ -4,7 +4,12 @@ import type { Copy } from "@/lib/copy/types";
 import type { Locale } from "@/lib/copy";
 import type { AttentionItem } from "@/lib/history/attention";
 import { fill } from "@/lib/format";
-import { formatAttentionInvolved } from "@/lib/display";
+import {
+  attentionEvidenceLines,
+  attentionReasonLines,
+  formatAttentionInvolved,
+  topGrowingFastBytes,
+} from "@/lib/display";
 
 const PANEL_LIMIT = 5;
 
@@ -30,8 +35,7 @@ export default function NeedsAttentionPanel({
   locale,
 }: NeedsAttentionPanelProps) {
   const top = items.slice(0, PANEL_LIMIT);
-  void snapshotTakenAt;
-  void connectionObservedSince;
+  const topGrowthBytes = topGrowingFastBytes(items);
   return (
     <section aria-labelledby="needs-attention-title" data-needs-attention>
       <h2 id="needs-attention-title" className="text-sm font-semibold uppercase tracking-wide">
@@ -59,6 +63,25 @@ export default function NeedsAttentionPanel({
                     {formatAttentionInvolved(item, locale, copy)}
                   </span>
                 </span>
+                {attentionReasonLines(item, topGrowthBytes, copy).map((line, lineIndex) => (
+                  <span key={`reason:${lineIndex}`} className="mt-0.5 block text-sm">
+                    {line}
+                  </span>
+                ))}
+                {attentionEvidenceLines(
+                  item,
+                  snapshotTakenAt,
+                  connectionObservedSince,
+                  copy,
+                  locale,
+                ).map((line, lineIndex) => (
+                  <span
+                    key={`evidence:${lineIndex}`}
+                    className="block text-xs text-[var(--muted-foreground)]"
+                  >
+                    {line}
+                  </span>
+                ))}
               </button>
             </li>
           ))}

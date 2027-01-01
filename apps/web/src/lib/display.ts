@@ -101,3 +101,77 @@ export function formatAttentionInvolved(
   }
   return formatBytesValue(item.involvedBytes, locale);
 }
+
+export function topGrowingFastBytes(items: AttentionItem[]): number | null {
+  let top: number | null = null;
+  for (const item of items) {
+    if (!item.reasons.includes("growingFast")) continue;
+    const delta = item.growth.deltaBytes;
+    if (delta === null || delta <= 0) continue;
+    if (top === null || delta > top) top = delta;
+  }
+  return top;
+}
+
+export function attentionReasonLines(
+  item: AttentionItem,
+  topGrowthBytes: number | null,
+  copy: Copy,
+): string[] {
+  const lines: string[] = [];
+  if (item.reasons.includes("noReads")) {
+    if (item.lastReadAt !== null || item.status.reference === "lastRead") {
+      lines.push(fill(copy.attention.noReadsReason, { days: item.status.ageDays }));
+    } else {
+      lines.push(fill(copy.attention.noReadsObserved, { days: item.status.ageDays }));
+    }
+  }
+  if (item.reasons.includes("growingFast")) {
+    const delta = item.growth.deltaBytes ?? item.involvedBytes;
+    lines.push(
+      topGrowthBytes !== null && delta >= topGrowthBytes
+        ? copy.attention.growingFastest
+        : copy.status.growingFast,
+    );
+  }
+  if (item.stillWritten === true) lines.push(copy.attention.stillWritten);
+  return lines;
+}
+
+export function attentionEvidenceLines(
+  item: AttentionItem,
+  snapshotTakenAt: number,
+  connectionObservedSince: number | null,
+  copy: Copy,
+  locale: Locale,
+): string[] {
+  const lines: string[] = [];
+  const readWhen = formatLastSeen(
+    {
+      at: item.lastReadAt,
+      observedSince: item.observedSince,
+      firstSeenAt: item.firstSeenAt,
+      connectionObservedSince,
+      now: snapshotTakenAt,
+      observedUntil: snapshotTakenAt,
+    },
+    copy,
+    false,
+  );
+  lines.push(fill(copy.attention.evidenceRead, { when: readWhen }));
+  lines.push(fill(copy.attention.evidenceObserved, { n: item.observedDays }));
+  if (item.reasons.includes("growingFast")) {
+    const current = formatBytesValue(item.bytes, locale);
+    if (item.growth.isNew) {
+      lines.push(fill(copy.attention.evidenceGrowthNew, { current }));
+    } else if (item.growth.baselineBytes !== null) {
+      lines.push(
+        fill(copy.attention.evidenceGrowthBaseline, {
+          baseline: formatBytesValue(item.growth.baselineBytes, locale),
+          current,
+        }),
+      );
+    }
+  }
+  return lines;
+}
