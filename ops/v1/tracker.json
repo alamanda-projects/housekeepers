@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2027-01-01T10:04:59.510Z",
+  "diperbarui": "2027-01-01T10:05:06.170Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T10:05:06.170Z",
+      "id": "M2-R13",
+      "status": "selesai"
+    },
     {
       "waktu": "2027-01-01T10:04:59.510Z",
       "id": "M2-R12",
@@ -294,11 +299,6 @@
     {
       "waktu": "2027-01-01T04:12:48.765Z",
       "id": "M1-N8",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T04:12:48.695Z",
-      "id": "M1-N7",
       "status": "lolos"
     }
   ],
@@ -866,7 +866,7 @@
         {
           "id": "M2-R13",
           "isi": "Repo contoh bertentangan dengan dirinya: kelas retensi finance di policy.yaml menyimpan 10 tahun, sedangkan legacy_ledger berkelas finance sudah boleh dimusnahkan 2026-11-30. Samakan supaya contoh tidak menyesatkan; rekomendasi yang diharapkan tidak berubah.",
-          "status": "belum"
+          "status": "selesai"
         }
       ]
     },
