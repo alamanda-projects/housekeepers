@@ -65,8 +65,8 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
       `INSERT INTO snapshots
         (connection, taken_at, ok, error_code, database_bytes, capacity_bytes,
          capacity_source, capacity_avail_bytes, capacity_status, capacity_mounts,
-         stats_reset_at, started_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         stats_reset_at, started_at, warnings)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       connection.name,
@@ -81,6 +81,7 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
       reading !== null && capacity.mounts ? JSON.stringify(capacity.mounts) : null,
       reading?.statsResetAt ?? null,
       reading?.startedAt ?? null,
+      reading !== null && reading.warnings.length > 0 ? JSON.stringify(reading.warnings) : null,
     );
   const snapshotId = Number(snapshotResult.lastInsertRowid);
 

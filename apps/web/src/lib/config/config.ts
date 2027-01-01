@@ -430,3 +430,24 @@ export function loadConfig(
   }
   return parseConfigText(text, env);
 }
+
+/** Loads config without throwing; returns null when missing or invalid. */
+export function tryLoadConfig(
+  env: Record<string, string | undefined> = process.env,
+): AppConfig | null {
+  try {
+    return loadConfig(env);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Extra allowed Host names from housekeepers.yaml. Missing or invalid config
+ * falls back to the built-in localhost defaults (never opens the app up).
+ */
+export function allowedHostsFromConfig(
+  env: Record<string, string | undefined> = process.env,
+): string[] {
+  return tryLoadConfig(env)?.allowedHosts ?? [];
+}

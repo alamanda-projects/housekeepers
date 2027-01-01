@@ -77,6 +77,11 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (connection, day)
   );
   `,
+  // M3: warnings reported by the source (for example REPLICA_STATS).
+  // Kept as a new migration so databases created by M1 still open unchanged.
+  `
+  ALTER TABLE snapshots ADD COLUMN warnings TEXT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
