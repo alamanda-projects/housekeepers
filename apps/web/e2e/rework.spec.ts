@@ -183,4 +183,62 @@ test.describe("M3 rework layar", () => {
     await expect(page.getByRole("button", { name: /^sales\.orders / })).toBeVisible();
   });
 
+  test("M3-R4 Kembali dan Esc menutup panel tanpa mengubah tampilan, riwayat browser tetap mengikuti riwayat", async ({ page }) => {
+    await page.goto("/?connection=toko-produksi&view=map");
+    await page.getByRole("button", { name: /^sales\.orders / }).click();
+    await expect(page.getByRole("heading", { name: "sales.orders" })).toBeVisible();
+    await page.getByRole("button", { name: /^sales\.items / }).click();
+    await expect(page.getByRole("heading", { name: "sales.items" })).toBeVisible();
+    await page.getByRole("button", { name: "< Kembali" }).click();
+    await expect(page).not.toHaveURL(/table=\d+/);
+    await expect(page.getByRole("heading", { name: "sales.items" })).toHaveCount(0);
+    await expect(page.getByText("Klik kotak untuk melihat detail table.")).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/table=\d+/);
+    await expect(page.getByRole("heading", { name: "sales.orders" })).toBeVisible();
+
+    await page.getByRole("button", { name: "< Kembali" }).click();
+    await expect(page).not.toHaveURL(/table=\d+/);
+    await page.getByRole("button", { name: /^sales\.orders / }).click();
+    await expect(page.getByRole("heading", { name: "sales.orders" })).toBeVisible();
+    await page.getByRole("button", { name: "Daftar" }).click();
+    await expect(page).toHaveURL(/view=list/);
+    await expect(page).toHaveURL(/table=\d+/);
+    await page.getByRole("button", { name: "< Kembali" }).click();
+    await expect(page).toHaveURL(/view=list/);
+    await expect(page).not.toHaveURL(/table=\d+/);
+    await expect(page.getByText("Klik kotak untuk melihat detail table.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "sales.orders" })).toBeVisible();
+
+    await page.getByRole("link", { name: "sales.items" }).click();
+    await expect(page.getByRole("heading", { name: "sales.items" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/table=\d+/);
+    await expect(page).toHaveURL(/view=list/);
+    await expect(page.getByText("Klik kotak untuk melihat detail table.")).toBeVisible();
+  });
+
+  test("M3-R4 Semua schema konsisten dengan Esc dan tombol kembali browser", async ({ page }) => {
+    await page.goto("/?connection=toko-produksi&view=map");
+    await page.getByRole("button", { name: /^\+14 lain/ }).click();
+    await expect(page).toHaveURL(/schema=sales/);
+    await page.getByRole("button", { name: "Semua schema" }).click();
+    await expect(page).not.toHaveURL(/schema=sales/);
+    await expect(page.getByRole("button", { name: "Semua schema" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: /^\+14 lain/ }).click();
+    await expect(page).toHaveURL(/schema=sales/);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/schema=sales/);
+    await expect(page.getByRole("button", { name: "Semua schema" })).toHaveCount(0);
+
+    const before = page.url();
+    await page.getByRole("button", { name: /^\+14 lain/ }).click();
+    await expect(page).toHaveURL(/schema=sales/);
+    await page.goBack();
+    await expect(page).not.toHaveURL(/schema=sales/);
+    expect(before).not.toContain("schema=sales");
+  });
+
 });

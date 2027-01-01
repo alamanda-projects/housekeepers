@@ -196,19 +196,13 @@ export default function AppShell({
   };
 
   const closeTable = () => {
-    if (typeof window !== "undefined" && window.history.state?.housekeepers === true) {
-      window.history.back();
-    } else {
-      applyState({ ...state, table: null }, "replace");
-    }
+    if (state.table === null) return;
+    applyState({ ...state, table: null }, "replace");
   };
 
   const closeSchema = () => {
-    if (typeof window !== "undefined" && window.history.state?.housekeepers === true) {
-      window.history.back();
-    } else {
-      applyState({ ...state, schema: null, table: null }, "replace");
-    }
+    if (state.schema === null) return;
+    applyState({ ...state, schema: null }, "replace");
   };
 
   const zoomSchema = (schema: string) => {
