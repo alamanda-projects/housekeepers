@@ -58,6 +58,19 @@ describe("penjadwal", () => {
     expect(runs).toBe(2);
   });
 
+  it("M4-L5 HOUSEKEEPERS_DISABLE_SCHEDULER=1 tidak memulai penjadwal", () => {
+    let runs = 0;
+    const handle = startScheduler({
+      env: { HOUSEKEEPERS_DISABLE_SCHEDULER: "1" },
+      intervalMs: 1000,
+      run: async () => {
+        runs += 1;
+      },
+    });
+    expect(handle).toBeNull();
+    expect(runs).toBe(0);
+  });
+
   it("M1-L6 scheduledSnapshot membaca env dan menulis snapshot", async () => {
     const { env, dataDir } = workspace();
     const result = await scheduledSnapshot({ env, now: () => 1_800_000_000_000 });
