@@ -62,6 +62,7 @@ export function startScheduler(options: SchedulerOptions = {}): SchedulerHandle 
   if (existing?.running) return existing;
 
   const env = options.env ?? process.env;
+  if (env.HOUSEKEEPERS_DISABLE_SCHEDULER === "1") return null;
   let intervalMs = options.intervalMs;
   if (intervalMs === undefined) {
     try {

@@ -17,6 +17,24 @@ BigQuery support is planned as a separate release.
 
 Design documents (in Indonesian): [docs/v1](docs/v1/README.md). License: [MIT](LICENSE).
 
+## Try with demo data (no database needed)
+
+The demo writes a SQLite history of 240 days to `apps/web/demo/` and never touches any source database. It refuses to overwrite a SQLite file that was not produced by `demo:seed`.
+
+From `apps/web`:
+
+```sh
+npm ci
+npm run demo:seed
+HOUSEKEEPERS_CONFIG=demo/housekeepers.yaml \
+HOUSEKEEPERS_DATA=demo \
+DEMO_DB_URL=postgresql://demo:demo@127.0.0.1:1/demo \
+HOUSEKEEPERS_DISABLE_SCHEDULER=1 \
+npm run dev
+```
+
+Open <http://127.0.0.1:3200/?connection=toko-produksi>. Run `npm run demo:seed` again to reset the demo database. The connection URL in the demo config is a placeholder: the scheduler is disabled for this view, so no database is contacted.
+
 ## Run with Docker
 
 The app runs from source with Docker Compose and stores its SQLite history in a named volume. Only `127.0.0.1:3200` is published on the host, so it is not reachable from other machines.

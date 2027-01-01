@@ -21,6 +21,9 @@ describe("format tampilan", () => {
 
   it("M3-L3 umur data dan byte null aman", () => {
     expect(formatAge(5 * 60_000, id.time)).toBe("5 menit lalu");
+    expect(
+      formatAge(((12 * 24 + 13) * 3_600 + 36 * 60 + 40) * 1000, id.time),
+    ).toBe("12 hari lalu");
     expect(formatAge(3 * 3_600_000, en.time)).toBe("3 hours ago");
     expect(formatAge(10_000, id.time)).toBe("baru saja");
     expect(formatBytes(null, "id", id.common.unavailable)).toBe("tidak tersedia");

@@ -72,6 +72,7 @@ const id: Copy = {
     loading: "Memuat…",
     retry: "Coba lagi",
     appErrorFix: "Coba lagi beberapa saat lagi. Bila tetap gagal, periksa log aplikasi.",
+    new: "baru",
   },
   nav: {
     map: "Peta",
@@ -108,6 +109,9 @@ const id: Copy = {
     fillCapacityTitle: "Mengisi kapasitas",
     fillCapacityHelp:
       "Tambahkan capacity: 500GB di housekeepers.yaml untuk koneksi ini, atau isi node_exporter bila kapasitas disk dibaca otomatis. Simpan file lalu jalankan snapshot berikutnya.",
+    growth30: "{growth} / 30 hari",
+    fullEstimateMonths: "perkiraan penuh ± {n} bulan lagi",
+    fullEstimateDays: "perkiraan penuh ± {n} hari lagi",
   },
   map: {
     allSchemas: "Semua schema",
@@ -127,6 +131,15 @@ const id: Copy = {
     size: "Ukuran",
     dataIndex: "data {data} · index {index}",
     rows: "Baris",
+    growth: "Tumbuh",
+    growthWindow: "{growth} / 30 hari",
+    reads: "Dibaca",
+    writes: "Ditulis",
+    chartTitle: "Baca, 30 hari terakhir",
+    observedDays: "Diamati {n} hari, tanpa reset statistik.",
+    observedDaysWithReset: "Diamati {n} hari, statistik direset {when}.",
+    observedDaysResetUnknown:
+      "Diamati {n} hari, reset statistik terdeteksi tetapi waktunya tidak diketahui.",
     rowApprox: "± {n}",
     rowUnits: {
       thousand: "ribu",
@@ -158,6 +171,9 @@ const id: Copy = {
     searchPlaceholder: "Cari…",
     tableHeader: "TABLE",
     sizeHeader: "UKURAN",
+    growthHeader: "30 HARI",
+    readsHeader: "DIBACA",
+    writesHeader: "DITULIS",
     statusHeader: "STATUS",
     showing: "Menampilkan {shown} dari {total} · klik baris untuk membuka panel detail yang sama",
     noMatches: "Tidak ada table yang cocok.",
@@ -172,6 +188,9 @@ const id: Copy = {
     minutesAgo: "{n} menit lalu",
     hoursAgo: "{n} jam lalu",
     daysAgo: "{n} hari lalu",
+    today: "hari ini",
+    yesterday: "kemarin",
+    moreThanDaysAgo: "> {n} hari lalu",
   },
   help: {
     title: "Sumber angka",

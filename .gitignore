@@ -3,6 +3,7 @@ node_modules/
 .env.*
 !.env.example
 /housekeepers.yaml
+/apps/web/demo/
 .next/
 coverage/
 *.tsbuildinfo

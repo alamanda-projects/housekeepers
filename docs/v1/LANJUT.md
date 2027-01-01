@@ -1,6 +1,6 @@
 # Melanjutkan di laptop lain
 
-Semua status ada di git. Tidak ada milestone yang perlu diulang.
+Milestone yang sudah di-merge lengkap di `main`. Status tiket yang masih berjalan hanya ada di laptop yang mengerjakannya, jadi selesaikan dulu di sana sebelum berpindah.
 
 ## Siapkan
 
@@ -19,14 +19,13 @@ Di macOS, simpan repo di bawah `$HOME`; Colima tidak membaca folder di luar itu.
 ## Pastikan siap
 
 ```sh
-node ops/v1/tracker.mjs ringkas      # M0 sampai M3 selesai
 cd apps/web && npm run check         # semua gerbang hijau
 ```
 
 ## Lanjutkan
 
-1. Layar pantau: `node ops/v1/pantau.mjs`, lalu buka http://127.0.0.1:4530.
-2. Buka Claude Code di folder repo dan tulis: **"Baca docs/v1/STATUS.md, lalu mulai M4."**
+1. Pasang skill tracker, sekali per laptop: `git clone https://github.com/alamanda-projects/agent-tracker ~/.claude/skills/agent-tracker`
+2. Buka Claude Code di folder repo dan tulis: **"Baca docs/v1/STATUS.md, lalu kerjakan milestone berikutnya dengan skill agent-tracker, satu tiket, pengaturan lokal, port 4540."**
 
 Claude Code menulis rancangan dan memeriksa; OpenCode mengerjakan kode, tes, dan QA (`AGENTS.md` §4). Branch milestone baru dibuat dari `main`.
 

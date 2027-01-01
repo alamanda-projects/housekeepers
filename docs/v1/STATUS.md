@@ -1,18 +1,19 @@
 # Status
 
-**2027-01-01 · M0 sampai M3 selesai dan di `main`. M4 (Riwayat dan status) ditahan owner; jangan dimulai sebelum ada perintah. Pindah laptop: [LANJUT.md](LANJUT.md).**
+**2027-01-02 · M0 sampai M4 selesai. M4 (Riwayat dan status) ada di PR untuk tiket [#6](https://github.com/alamanda-projects/housekeepers/issues/6); merge menunggu perintah owner. Pindah laptop: [LANJUT.md](LANJUT.md).**
 
 ## Selesai
 
 - Rancangan v1 di `docs/v1/`, spec M0 sampai M7 di `ops/v1/spec.md`.
-- Sembilan skill Osmani diadaptasi (`housekeepers-*`), `agent-tracker` terpasang di `ops/v1` (port 4530).
+- Sembilan skill Osmani diadaptasi (`housekeepers-*`), tracker M0 sampai M3 di `ops/v1` (arsip).
 - M0 Fondasi, M1 Snapshot PostgreSQL, M2 Skill `data-housekeeping`, dan M3 Peta: QA dan pemeriksaan lolos; M2 sudah dicoba owner ("sudah sesuai"). Lihat `ops/v1/bukti/M<N>-serah-terima.md`.
+- M4 Riwayat dan status: QA 11 dari 11 dan pemeriksaan lolos. Ringkasan serah terima ada di PR-nya.
 
 ## Berikutnya
 
-1. Owner menguji agent tracker yang baru.
-2. M4 dimulai dari `main` setelah ada perintah owner.
-3. Bila spec berubah: `node ops/v1/tracker.mjs sinkron`. Mengubah kalimat skenario mengosongkan hasil ujinya.
+1. Merge M4 atas perintah owner.
+2. M5 dimulai dari `main` setelah M4 digabung dan ada perintah owner; satu tiket, statusnya di tracker tiket itu.
+3. Bila spec berubah: ubah `ops/v1/spec.md`, salin ke spec tiket, lalu `sinkron` di tracker tiket. Mengubah kalimat skenario mengosongkan hasil ujinya.
 
 ## Wajib dibereskan di milestone nanti
 

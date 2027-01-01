@@ -3,20 +3,48 @@
 import { useEffect, useState } from "react";
 import type { Copy } from "@/lib/copy/types";
 import type { Locale } from "@/lib/copy";
-import type { OverviewTable, SnapshotInfo } from "@/lib/app-data";
+import type { OverviewTable, SnapshotInfo, TableSeriesPoint } from "@/lib/app-data";
 import { fill, formatBytesValue, formatRowEstimate, formatTimestamp } from "@/lib/format";
+import {
+  formatDetailGrowth,
+  formatLastSeen,
+  statusCopy,
+} from "@/lib/display";
+import { DAY_MS } from "@/lib/history/status";
 
 interface DetailPanelProps {
   table: OverviewTable | null;
   snapshot: SnapshotInfo | null;
+  series: TableSeriesPoint[];
+  now: number;
+  connectionObservedSince: number | null;
   onBack: () => void;
   copy: Copy;
   locale: Locale;
 }
 
+function chartDays(
+  endMs: number,
+  series: TableSeriesPoint[],
+): Array<{ day: string; reads: number | null }> {
+  const endDay = new Date(endMs).toISOString().slice(0, 10);
+  const endDate = Date.parse(`${endDay}T00:00:00.000Z`);
+  const byDay = new Map(series.map((point) => [point.day, point.readsDelta]));
+  const days: Array<{ day: string; reads: number | null }> = [];
+  for (let offset = 29; offset >= 0; offset -= 1) {
+    const day = new Date(endDate - offset * DAY_MS).toISOString().slice(0, 10);
+    const reads = byDay.has(day) ? byDay.get(day) ?? null : null;
+    days.push({ day, reads });
+  }
+  return days;
+}
+
 export default function DetailPanel({
   table,
   snapshot,
+  series,
+  now,
+  connectionObservedSince,
   onBack,
   copy,
   locale,
@@ -32,9 +60,69 @@ export default function DetailPanel({
     return <p className="text-sm text-[var(--muted-foreground)]">{copy.detail.hint}</p>;
   }
 
-  const status = copy.status.notEnoughData;
+  const status = statusCopy(copy, table.status?.kind ?? "notEnoughData");
+  const growth = table.growth ?? {
+    deltaBytes: null,
+    isNew: false,
+    growingFast: false,
+  };
   const warnings = snapshot?.warnings ?? [];
   const fullName = `${table.schema}.${table.name}`;
+  const snapshotAt = snapshot?.takenAt ?? now;
+  const lastRead = formatLastSeen(
+    {
+      at: table.lastReadAt,
+      observedSince: table.observedSince,
+      firstSeenAt: table.firstSeenAt,
+      connectionObservedSince,
+      now,
+      observedUntil: snapshotAt,
+    },
+    copy,
+    false,
+  );
+  const lastWrite = formatLastSeen(
+    {
+      at: table.lastWriteAt,
+      observedSince: table.observedSince,
+      firstSeenAt: table.firstSeenAt,
+      connectionObservedSince,
+      now,
+      observedUntil: snapshotAt,
+    },
+    copy,
+    false,
+  );
+  const growthValue = formatDetailGrowth(growth, locale, copy);
+  const growthText =
+    growth.deltaBytes === null && !growth.isNew
+      ? growthValue
+      : fill(copy.detail.growthWindow, { growth: growthValue });
+  const observedDays = Math.max(
+    0,
+    Math.floor((snapshotAt - table.observedSince) / DAY_MS),
+  );
+  const statsResetAt = snapshot?.statsResetAt ?? null;
+  const resetAfterStart =
+    statsResetAt !== null && statsResetAt > table.observedSince;
+  const resetDetected =
+    table.reset ||
+    (table.resetSeenAt !== null &&
+      table.resetSeenAt !== undefined &&
+      table.resetSeenAt > table.observedSince);
+  const observedNote = resetAfterStart
+    ? fill(copy.detail.observedDaysWithReset, {
+        n: observedDays,
+        when: formatTimestamp(statsResetAt as number),
+      })
+    : resetDetected
+      ? fill(copy.detail.observedDaysResetUnknown, { n: observedDays })
+      : fill(copy.detail.observedDays, { n: observedDays });
+  const days = chartDays(snapshot?.takenAt ?? now, series);
+  const maxReads = days.reduce(
+    (max, point) => (point.reads !== null && point.reads > max ? point.reads : max),
+    0,
+  );
 
   const handleCopyName = async () => {
     try {
@@ -91,7 +179,51 @@ export default function DetailPanel({
             locale,
           )}
         </dd>
+        <dt className="text-[var(--muted-foreground)]">{copy.detail.growth}</dt>
+        <dd>{growthText}</dd>
+        <dt className="text-[var(--muted-foreground)]">{copy.detail.reads}</dt>
+        <dd>{lastRead}</dd>
+        <dt className="text-[var(--muted-foreground)]">{copy.detail.writes}</dt>
+        <dd>{lastWrite}</dd>
       </dl>
+
+      <section className="space-y-1">
+        <h3 className="text-sm text-[var(--muted-foreground)]">{copy.detail.chartTitle}</h3>
+        <div
+          role="img"
+          aria-label={copy.detail.chartTitle}
+          data-reads-chart
+          className="flex h-12 items-end gap-px border-b border-[var(--border)]"
+        >
+          {days.map((point) => {
+            if (point.reads === null) {
+              return (
+                <span
+                  key={point.day}
+                  data-chart-day={point.day}
+                  data-chart-missing="true"
+                  className="block w-full"
+                />
+              );
+            }
+            const height =
+              point.reads <= 0 || maxReads <= 0
+                ? 2
+                : Math.max(2, Math.round((point.reads / maxReads) * 44));
+            return (
+              <span
+                key={point.day}
+                data-chart-day={point.day}
+                data-reads={point.reads}
+                className="block w-full bg-current"
+                style={{ height: `${height}px` }}
+              />
+            );
+          })}
+        </div>
+      </section>
+
+      <p className="text-xs text-[var(--muted-foreground)]">{observedNote}</p>
 
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap gap-2">

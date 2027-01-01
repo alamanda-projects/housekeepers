@@ -1,0 +1,88 @@
+import type { Copy } from "./copy/types";
+import type { Locale } from "./copy";
+import { fill, formatBytesValue } from "./format";
+import { DAY_MS, type StatusKind } from "./history/status";
+
+export function statusCopy(copy: Copy, kind: StatusKind): { symbol: string; label: string } {
+  if (kind === "active") return copy.status.active;
+  if (kind === "rare") return copy.status.rare;
+  if (kind === "noReads") return copy.status.noReads;
+  return copy.status.notEnoughData;
+}
+
+export interface GrowthDisplay {
+  deltaBytes: number | null;
+  isNew: boolean;
+  growingFast: boolean;
+}
+
+function signedBytes(bytes: number, locale: Locale): string {
+  const sign = bytes > 0 ? "+" : bytes < 0 ? "-" : "";
+  return `${sign}${formatBytesValue(Math.abs(bytes), locale)}`;
+}
+
+export function formatSummaryGrowth(bytes: number, locale: Locale): string {
+  if (bytes === 0) return "0 GB";
+  return signedBytes(bytes, locale);
+}
+
+export function formatListGrowth(growth: GrowthDisplay, locale: Locale, copy: Copy): string {
+  if (growth.isNew) return copy.common.new;
+  if (growth.deltaBytes === null) return copy.common.unavailable;
+  if (growth.deltaBytes === 0) return "0";
+  return signedBytes(growth.deltaBytes, locale);
+}
+
+export function formatDetailGrowth(growth: GrowthDisplay, locale: Locale, copy: Copy): string {
+  if (growth.deltaBytes === null && !growth.isNew) return copy.common.unavailable;
+  if (growth.isNew && growth.deltaBytes !== null) {
+    return `${formatBytesValue(growth.deltaBytes, locale)} (${copy.common.new})`;
+  }
+  if (growth.deltaBytes === 0) return "0 GB";
+  if (growth.deltaBytes === null) return copy.common.unavailable;
+  return signedBytes(growth.deltaBytes, locale);
+}
+
+export function formatFullEstimate(
+  estimate: { days: number; months: number },
+  copy: Copy,
+): string {
+  if (estimate.days < 30) {
+    return fill(copy.summary.fullEstimateDays, { n: estimate.days });
+  }
+  return fill(copy.summary.fullEstimateMonths, { n: estimate.months });
+}
+
+export interface LastSeenInput {
+  at: number | null;
+  observedSince: number;
+  firstSeenAt: number;
+  connectionObservedSince: number | null;
+  now: number;
+  observedUntil?: number;
+}
+
+export function formatLastSeen(
+  input: LastSeenInput,
+  copy: Copy,
+  short: boolean,
+): string {
+  if (input.at !== null) {
+    const days = Math.max(0, Math.floor((input.now - input.at) / DAY_MS));
+    if (days < 1) return copy.time.today;
+    if (days === 1) return copy.time.yesterday;
+    return fill(copy.time.daysAgo, { n: days });
+  }
+
+  const observedDays = Math.max(
+    0,
+    Math.floor(((input.observedUntil ?? input.now) - input.observedSince) / DAY_MS),
+  );
+  const sinceStart =
+    input.connectionObservedSince !== null &&
+    input.firstSeenAt <= input.connectionObservedSince;
+  if (sinceStart && observedDays >= 1) {
+    return fill(copy.time.moreThanDaysAgo, { n: observedDays });
+  }
+  return short ? "-" : copy.common.unavailable;
+}

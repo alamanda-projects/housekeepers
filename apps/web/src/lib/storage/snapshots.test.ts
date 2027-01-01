@@ -161,15 +161,15 @@ describe("penulisan snapshot SQLite", () => {
         name: "events",
         day: "2027-01-15",
         last_size_bytes: 21_000_000_000,
-        reads_delta: 0,
-        writes_delta: 0,
+        reads_delta: null,
+        writes_delta: null,
       },
       {
         name: "orders",
         day: "2027-01-15",
         last_size_bytes: 100_000_000_000,
-        reads_delta: 0,
-        writes_delta: 0,
+        reads_delta: null,
+        writes_delta: null,
       },
     ]);
 
