@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2027-01-01T11:13:20.342Z",
+  "diperbarui": "2027-01-01T11:19:04.063Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T11:19:04.063Z",
+      "id": "M3-L3",
+      "status": "selesai"
+    },
     {
       "waktu": "2027-01-01T11:13:20.342Z",
       "id": "M3-L2",
@@ -295,11 +300,6 @@
       "waktu": "2027-01-01T08:04:28.377Z",
       "id": "M2-R8",
       "status": "selesai"
-    },
-    {
-      "waktu": "2027-01-01T07:55:38.206Z",
-      "id": "M2-R10",
-      "status": "ditambahkan"
     }
   ],
   "breaker": null,
@@ -902,7 +902,7 @@
         {
           "id": "M3-L3",
           "isi": "Layar utama sesuai 07 §1, zoom schema, dan pilihan yang tersimpan di URL. Skala abu-abu.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M3-L4",
