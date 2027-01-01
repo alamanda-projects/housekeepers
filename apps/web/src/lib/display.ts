@@ -120,7 +120,7 @@ export function attentionReasonLines(
 ): string[] {
   const lines: string[] = [];
   if (item.reasons.includes("noReads")) {
-    if (item.lastReadAt !== null || item.status.reference === "lastRead") {
+    if (item.status.reference === "lastRead") {
       lines.push(fill(copy.attention.noReadsReason, { days: item.status.ageDays }));
     } else {
       lines.push(fill(copy.attention.noReadsObserved, { days: item.status.ageDays }));
@@ -148,18 +148,21 @@ export function attentionEvidenceLines(
   locale: Locale,
 ): string[] {
   const lines: string[] = [];
-  const readWhen = formatLastSeen(
-    {
-      at: item.lastReadAt,
-      observedSince: item.observedSince,
-      firstSeenAt: item.firstSeenAt,
-      connectionObservedSince,
-      now: snapshotTakenAt,
-      observedUntil: snapshotTakenAt,
-    },
-    copy,
-    false,
-  );
+  const readWhen =
+    item.status.reference === "observed"
+      ? fill(copy.time.moreThanDaysAgo, { n: item.status.ageDays })
+      : formatLastSeen(
+          {
+            at: item.lastReadAt,
+            observedSince: item.observedSince,
+            firstSeenAt: item.firstSeenAt,
+            connectionObservedSince,
+            now: snapshotTakenAt,
+            observedUntil: snapshotTakenAt,
+          },
+          copy,
+          false,
+        );
   lines.push(fill(copy.attention.evidenceRead, { when: readWhen }));
   lines.push(fill(copy.attention.evidenceObserved, { n: item.observedDays }));
   if (item.reasons.includes("growingFast")) {
