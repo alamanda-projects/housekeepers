@@ -143,6 +143,18 @@ describe("keadaan lain dan bahasa (M3-L6)", () => {
     expect(html).not.toMatch(/\(\d+%\)/);
   });
 
+  it("M3-R3 pemakaian di atas 0 tetapi di bawah 1% ditulis <1%", () => {
+    const box = computeOuterBox({
+      databaseBytes: 300_000_000,
+      tableBytes: 100_000_000,
+      capacity: { source: "manual", capacityBytes: 500 * GB },
+    });
+    expect(box.usedPercent).toBe(0);
+    const html = render({ initialOverview: overview({ box }) });
+    expect(html).toContain("(&lt;1%)");
+    expect(html).not.toContain("(0%)");
+  });
+
   it("M3-L6 tidak menampilkan pertumbuhan, perkiraan penuh, grafik, filter kandidat, atau daftar perhatian", () => {
     const html = render({ initialOverview: overview({ snapshotCount: 2 }) });
     expect(html).not.toContain("Perlu perhatian");

@@ -147,6 +147,16 @@ export default function MapView({
   const status = copy.status.notEnoughData;
   const statusText = `${status.symbol} ${status.label}`;
 
+  const schemaOptions = useMemo(() => {
+    const bytesBySchema = new Map<string, number>();
+    for (const table of tables) {
+      bytesBySchema.set(table.schema, (bytesBySchema.get(table.schema) ?? 0) + table.bytes);
+    }
+    return [...bytesBySchema.entries()].sort((a, b) =>
+      a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0,
+    );
+  }, [tables]);
+
   useEffect(() => {
     const previous = previousZoomRef.current;
     if (previous === zoomSchema) return;
@@ -184,7 +194,7 @@ export default function MapView({
           data-schema={schemaName}
           data-other-count={boxLayout.count}
           data-bytes={boxLayout.bytes}
-          className="map-box absolute z-10 flex flex-col overflow-hidden border border-[var(--border)] bg-[var(--background)] p-1 text-left hover:bg-[var(--muted)]"
+          className="map-box absolute z-10 flex flex-col overflow-hidden map-outline bg-[var(--background)] p-1 text-left hover:bg-[var(--muted)]"
           style={{
             ...rectStyle(boxLayout, layout.width, layout.height),
             paddingTop: `${4 + boxLayout.insetTop}px`,
@@ -234,10 +244,10 @@ export default function MapView({
         data-table-id={boxLayout.id}
         data-schema={schemaName}
         data-bytes={boxLayout.bytes}
-        className={`map-box absolute z-10 flex flex-col overflow-hidden border p-1 text-left ${
+        className={`map-box absolute z-10 flex flex-col overflow-hidden p-1 text-left ${
           selected
-            ? "border-current bg-[var(--muted)] outline outline-2 outline-current"
-            : "border-[var(--border)] bg-[var(--background)] hover:bg-[var(--muted)]"
+            ? "map-selected bg-[var(--muted)]"
+            : "map-outline bg-[var(--background)] hover:bg-[var(--muted)]"
         }`}
         style={{
           ...rectStyle(boxLayout, layout.width, layout.height),
@@ -272,24 +282,46 @@ export default function MapView({
 
   return (
     <div>
-      {zoomSchema && (
-        <div className="mb-2 flex items-center gap-3">
-          <button
-            ref={resetRef}
-            type="button"
-            onClick={onClearZoom}
-            className="focus-always border border-current px-2 py-1 text-sm"
+      <div className="mb-2 flex flex-wrap items-center gap-3 text-sm">
+        <label className="flex items-center gap-2">
+          <span>{copy.map.schemaLabel}</span>
+          <select
+            aria-label={copy.map.schemaLabel}
+            value={zoomSchema ?? ""}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (next) onZoomSchema(next);
+              else onClearZoom();
+            }}
+            className="border border-[var(--border)] bg-[var(--background)] px-2 py-1"
           >
-            {copy.map.allSchemas}
-          </button>
-          <span className="truncate text-sm">
-            {zoomSchema} · {formatBytesValue(
-              layout.schemas.reduce((sum, schema) => sum + schema.bytes, 0),
-              locale,
-            )}
-          </span>
-        </div>
-      )}
+            <option value="">{copy.map.allSchemas}</option>
+            {schemaOptions.map(([name, bytes]) => (
+              <option key={name} value={name}>
+                {name} ({formatBytesValue(bytes, locale)})
+              </option>
+            ))}
+          </select>
+        </label>
+        {zoomSchema && (
+          <div className="flex items-center gap-3">
+            <button
+              ref={resetRef}
+              type="button"
+              onClick={onClearZoom}
+              className="focus-always border border-current px-2 py-1 text-sm"
+            >
+              {copy.map.allSchemas}
+            </button>
+            <span className="truncate">
+              {zoomSchema} · {formatBytesValue(
+                layout.schemas.reduce((sum, schema) => sum + schema.bytes, 0),
+                locale,
+              )}
+            </span>
+          </div>
+        )}
+      </div>
       <div className="w-full border border-[var(--border)]">
         <div
           ref={containerRef}
@@ -305,7 +337,7 @@ export default function MapView({
           {layout.schemas.map((schema) => (
             <div
               key={`schema:${schema.schema}`}
-              className="pointer-events-none absolute border border-[var(--border)]"
+              className="pointer-events-none absolute map-outline"
               data-schema-region={schema.schema}
               data-bytes={schema.bytes}
               style={rectStyle(schema, layout.width, layout.height)}
@@ -331,7 +363,7 @@ export default function MapView({
                 data-map-box="category"
                 data-category={category.key}
                 data-bytes={category.bytes}
-                className="pointer-events-none absolute flex flex-col justify-center overflow-hidden border border-[var(--border)] bg-[var(--muted)] p-1"
+                className="pointer-events-none absolute flex flex-col justify-center overflow-hidden map-outline bg-[var(--muted)] p-1"
                 style={rectStyle(category, layout.width, layout.height)}
               >
                 {showLabel && (
@@ -361,7 +393,7 @@ export default function MapView({
               <div
                 key={`title:${schema.schema}`}
                 data-schema-title={schema.schema}
-                className="pointer-events-none absolute z-30 flex items-center overflow-hidden border-b border-r border-[var(--border)] bg-[var(--background)] px-1 font-semibold"
+                className="pointer-events-none absolute z-30 flex items-center overflow-hidden map-outline bg-[var(--background)] px-1 font-semibold"
                 style={{
                   ...rectStyle(schema.titleRect, layout.width, layout.height),
                   fontSize: MAP_MIN_FONT_PX,
@@ -376,6 +408,24 @@ export default function MapView({
           )}
         </div>
       </div>
+      {layout.categories.length > 0 && (
+        <ul data-map-legend className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+          {layout.categories.map((category) => {
+            const label =
+              category.key === "system"
+                ? copy.map.system
+                : category.key === "outside"
+                  ? copy.map.outside
+                  : copy.map.free;
+            return (
+              <li key={category.key} data-legend-category={category.key}>
+                <span className="font-medium">{label}</span> ·{" "}
+                {formatBytesValue(category.bytes, locale)}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

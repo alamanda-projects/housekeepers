@@ -89,6 +89,7 @@ const en: Copy = {
     outside: "outside this database",
     free: "free",
     mapRegion: "Storage map",
+    schemaLabel: "Schema",
   },
   detail: {
     back: "< Back",

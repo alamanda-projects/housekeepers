@@ -89,6 +89,7 @@ const id: Copy = {
     outside: "di luar database ini",
     free: "kosong",
     mapRegion: "Peta storage",
+    schemaLabel: "Schema",
   },
   detail: {
     back: "< Kembali",

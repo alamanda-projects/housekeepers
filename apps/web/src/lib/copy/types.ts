@@ -54,6 +54,7 @@ export interface Copy {
     outside: string;
     free: string;
     mapRegion: string;
+    schemaLabel: string;
   };
   detail: {
     back: string;

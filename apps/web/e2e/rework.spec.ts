@@ -125,4 +125,62 @@ test.describe("M3 rework layar", () => {
     await expect(page.getByRole("link", { name: "crm.customers" })).toBeVisible();
   });
 
+  test("M3-R3 database jauh lebih kecil dari kapasitas: persen <1, pemilih schema, legenda, dan geometri kotak", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/?connection=kecil&view=map");
+    await expect(page.getByText(/terpakai \(<1%\)/)).toBeVisible();
+    const region = page.locator("[data-map-region]");
+    await expect(region).toBeVisible();
+    const legend = page.locator("[data-map-legend]");
+    await expect(legend).toBeVisible();
+    await expect(legend).toContainText("sistem dan lainnya");
+    await expect(legend).toContainText("kosong");
+    await expect(legend).toContainText("0,2 GB");
+    await expect(legend).toContainText("500 GB");
+
+    const geometry = await page.evaluate(() => {
+      const map = document.querySelector("[data-map-region]") as HTMLElement;
+      const frame = map.parentElement as HTMLElement;
+      const mapRect = map.getBoundingClientRect();
+      const frameRect = frame.getBoundingClientRect();
+      const boxes = [...map.querySelectorAll<HTMLElement>("[data-map-box]")].map((el) => {
+        const rect = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return {
+          kind: el.dataset.mapBox,
+          boxSizing: style.boxSizing,
+          width: rect.width,
+          height: rect.height,
+          within:
+            rect.left >= mapRect.left - 0.5 &&
+            rect.top >= mapRect.top - 0.5 &&
+            rect.right <= mapRect.right + 0.5 &&
+            rect.bottom <= mapRect.bottom + 0.5,
+        };
+      });
+      return {
+        frameBorder: frameRect.width - mapRect.width,
+        boxes,
+        mapWidth: mapRect.width,
+        mapHeight: mapRect.height,
+      };
+    });
+    expect(geometry.frameBorder).toBeGreaterThan(0);
+    for (const box of geometry.boxes) {
+      expect(box.boxSizing).toBe("border-box");
+      expect(box.within).toBe(true);
+      expect(box.width).toBeLessThanOrEqual(geometry.mapWidth + 0.5);
+      expect(box.height).toBeLessThanOrEqual(geometry.mapHeight + 0.5);
+    }
+
+    const selector = page.getByLabel("Schema");
+    await expect(selector).toBeVisible();
+    await selector.focus();
+    await expect(selector).toBeFocused();
+    await selector.selectOption("sales");
+    await expect(page).toHaveURL(/schema=sales/);
+    await expect(page.getByRole("button", { name: "Semua schema" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^sales\.orders / })).toBeVisible();
+  });
+
 });

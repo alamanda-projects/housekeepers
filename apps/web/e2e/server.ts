@@ -42,6 +42,10 @@ connections:
     type: postgres
     url: \${TOKO_DB_URL}
     capacity: 500GB
+  - name: kecil
+    type: postgres
+    url: \${TOKO_DB_URL}
+    capacity: 500GB
 `,
   );
   const db = openDatabase(join(dataDir, "housekeepers.db"));
@@ -89,6 +93,29 @@ connections:
     };
     saveSnapshot(db, input);
   }
+  const kecilTakenAt = now - 5 * 60_000;
+  saveSnapshot(db, {
+    connection: { name: "kecil", type: "postgres" },
+    takenAt: kecilTakenAt,
+    reading: {
+      takenAt: kecilTakenAt,
+      databaseBytes: 300_000_000,
+      statsResetAt: null,
+      startedAt: null,
+      readUnit: "scan",
+      writeUnit: "row",
+      warnings: [],
+      tables: [makeTable("k1", "sales", "orders", 100_000_000)],
+    },
+    errorCode: null,
+    capacity: {
+      source: "manual",
+      capacityBytes: 500 * GB,
+      availBytes: null,
+      status: null,
+      mounts: null,
+    },
+  });
   db.close();
   process.env.HOUSEKEEPERS_CONFIG = configFile;
   process.env.HOUSEKEEPERS_DATA = dataDir;

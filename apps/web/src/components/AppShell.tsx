@@ -316,12 +316,16 @@ export default function AppShell({
           </span>
         );
       } else {
+        const percentText =
+          box.usedPercent === 0 && box.usedBytes > 0
+            ? "<1"
+            : String(box.usedPercent);
         summaryContent = (
           <span>
             {fill(copy.summary.usedOfCapacity, {
               used,
               capacity: formatBytesValue(box.outerBytes, state.lang),
-              percent: box.usedPercent,
+              percent: percentText,
             })}
           </span>
         );
