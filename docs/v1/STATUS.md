@@ -1,6 +1,6 @@
 # Status
 
-**2027-01-01 · M0, M1, dan M2 selesai dan sudah di `main`. M3 (Peta) sedang dikerjakan di `feat/m3-map`. Pindah laptop: [LANJUT.md](LANJUT.md).**
+**2027-01-01 · M0, M1, dan M2 selesai dan sudah di `main`. M3 (Peta) sedang dikerjakan di `feat/m3-map`; butir perbaikan M3-R1 sampai M3-R10 selesai dan menunggu QA. Pindah laptop: [LANJUT.md](LANJUT.md).**
 
 ## Selesai
 
