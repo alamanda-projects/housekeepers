@@ -73,6 +73,7 @@ function overview(overrides: Partial<OverviewData> = {}): OverviewData {
     connectionObservedSince: 1000,
     usedGrowth30Bytes: null,
     fullEstimate: null,
+    attention: { items: [], unassessedCount: 0 },
     ...overrides,
   };
 }

@@ -10,6 +10,10 @@ import {
 } from "./history/growth";
 import { computeFullEstimate, type FullEstimateResult } from "./history/estimate";
 import { computeStatus, DAY_MS, type StatusResult } from "./history/status";
+import {
+  computeNeedsAttention,
+  type AttentionResult,
+} from "./history/attention";
 
 export interface SnapshotAttempt {
   takenAt: number;
@@ -73,6 +77,7 @@ export interface OverviewData {
   usedGrowth30Bytes: number | null;
   fullEstimate: FullEstimateResult | null;
   hasHistory?: boolean;
+  attention: AttentionResult;
 }
 
 export interface TableSeriesPoint {
@@ -419,6 +424,7 @@ export function getConnectionOverview(
       usedGrowth30Bytes: null,
       fullEstimate: null,
       hasHistory: false,
+      attention: { items: [], unassessedCount: 0 },
     };
   }
 
@@ -459,6 +465,11 @@ export function getConnectionOverview(
       )
     : null;
 
+  const attention = computeNeedsAttention(tables, referenceNow, {
+    idleDays: config.rules.idleDays,
+    minSizeBytes: config.rules.minSizeBytes,
+  });
+
   return {
     connection: { name, type },
     snapshot: snapshotInfo(success),
@@ -470,6 +481,7 @@ export function getConnectionOverview(
     usedGrowth30Bytes,
     fullEstimate,
     hasHistory: hasEarlierHistory(db, name, success),
+    attention,
   };
 }
 
