@@ -1,0 +1,21 @@
+# Salin menjadi housekeepers.yaml. Aman di-commit karena tidak memuat rahasia.
+language: id                # id | en
+snapshot_interval: 15m
+
+rules:
+  active_days: 7            # dibaca dalam 7 hari = aktif
+  idle_days: 90             # tidak terbaca 90 hari = tidak terlihat dipakai
+  min_size: 1GB             # lebih kecil dari ini tidak masuk "Perlu perhatian"
+
+connections:
+  - name: toko-produksi
+    type: postgres
+    url: ${TOKO_DB_URL}
+    capacity: 500GB         # ukuran disk, diisi manual
+    threshold: 400GB        # opsional, garis peringatan
+
+  - name: erp
+    type: mysql
+    url: ${ERP_DB_URL}
+    node_exporter: http://10.0.0.5:9100/metrics   # opsional, pengganti capacity
+    exclude_schemas: [tmp]  # opsional

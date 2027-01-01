@@ -1,6 +1,186 @@
 {
-  "diperbarui": "2026-12-31T14:22:05.405Z",
+  "diperbarui": "2027-01-01T04:14:35.458Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T04:14:35.458Z",
+      "id": "M1",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2027-01-01T04:14:35.383Z",
+      "id": "M1",
+      "status": "diperiksa"
+    },
+    {
+      "waktu": "2027-01-01T04:12:48.765Z",
+      "id": "M1-N8",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T04:12:48.695Z",
+      "id": "M1-N7",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T04:12:48.625Z",
+      "id": "M1-N6",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T04:12:48.554Z",
+      "id": "M1-N5",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T04:12:48.477Z",
+      "id": "M1-N4",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T04:12:48.408Z",
+      "id": "M1-N3",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T04:12:48.337Z",
+      "id": "M1-N2",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T04:12:48.267Z",
+      "id": "M1-N1",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T04:12:48.197Z",
+      "id": "M1-P6",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T04:12:48.125Z",
+      "id": "M1-P5",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T04:12:48.055Z",
+      "id": "M1-P4",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T04:12:47.984Z",
+      "id": "M1-P3",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T04:12:47.914Z",
+      "id": "M1-P2",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T04:12:47.844Z",
+      "id": "M1-P1",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T15:30:34.797Z",
+      "id": "M1",
+      "status": "qa"
+    },
+    {
+      "waktu": "2026-12-31T15:30:13.992Z",
+      "id": "M1-R5",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T15:29:47.719Z",
+      "id": "M1-R4",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T15:29:15.635Z",
+      "id": "M1-R3",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T15:28:47.764Z",
+      "id": "M1-R2",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T15:28:23.551Z",
+      "id": "M1-R1",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T15:24:28.975Z",
+      "id": "M1-R5",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2026-12-31T15:24:28.910Z",
+      "id": "M1-R4",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2026-12-31T15:24:28.846Z",
+      "id": "M1-R3",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2026-12-31T15:24:28.779Z",
+      "id": "M1-R2",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2026-12-31T15:24:28.716Z",
+      "id": "M1-R1",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2026-12-31T15:24:28.638Z",
+      "id": "M1",
+      "status": "dikerjakan"
+    },
+    {
+      "waktu": "2026-12-31T15:21:39.929Z",
+      "id": "M1",
+      "status": "qa"
+    },
+    {
+      "waktu": "2026-12-31T15:06:14.193Z",
+      "id": "M1-L6",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T15:05:16.578Z",
+      "id": "M1-L5",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T14:43:05.689Z",
+      "id": "M1-L4",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T14:35:06.311Z",
+      "id": "M1-L3",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T14:33:13.261Z",
+      "id": "M1-L2",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T14:32:52.326Z",
+      "id": "M1-L1",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T14:23:13.432Z",
+      "id": "M1",
+      "status": "dikerjakan"
+    },
     {
       "waktu": "2026-12-31T14:22:05.405Z",
       "id": "M0",
@@ -120,66 +300,6 @@
       "waktu": "2026-12-31T13:48:13.858Z",
       "id": "M0-N1",
       "status": "lolos"
-    },
-    {
-      "waktu": "2026-12-31T13:48:13.792Z",
-      "id": "M0-P4",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2026-12-31T13:48:13.724Z",
-      "id": "M0-P3",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2026-12-31T13:48:13.656Z",
-      "id": "M0-P2",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2026-12-31T13:48:13.589Z",
-      "id": "M0-P1",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2026-12-31T13:39:33.161Z",
-      "id": "M0",
-      "status": "qa"
-    },
-    {
-      "waktu": "2026-12-31T13:39:10.967Z",
-      "id": "M0-L6",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T13:39:05.552Z",
-      "id": "M0-L5",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T13:14:06.005Z",
-      "id": "M0-L4",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T12:34:08.948Z",
-      "id": "M0-L3",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T12:33:45.981Z",
-      "id": "M0-L2",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T12:32:39.372Z",
-      "id": "M0-L1",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T12:26:50.739Z",
-      "id": "M0",
-      "status": "dikerjakan"
     }
   ],
   "breaker": null,
@@ -197,7 +317,7 @@
         },
         {
           "id": "M0-L2",
-          "isi": "`apiHandler`, registry error, pemeriksaan header `Host`, dan `GET /api/health`. Tiru pola `beescout-cv/apps/web/src/lib/api`, tanpa fitur yang tidak dipakai.",
+          "isi": "`apiHandler`, registry error, pemeriksaan header `Host`, dan `GET /api/health`. Tanpa fitur yang tidak dipakai.",
           "status": "selesai"
         },
         {
@@ -241,7 +361,7 @@
         {
           "id": "M0-P3",
           "isi": "Nyalakan database uji, hitung table per schema, matikan, nyalakan lagi",
-          "harapan": "Jumlahnya sama; container `beescout-*` tetap berjalan",
+          "harapan": "Jumlahnya sama; container proyek lain tetap berjalan",
           "kontrol_negatif": false,
           "status": "lolos",
           "bukti": "bukti/M0-P3.md"
@@ -323,32 +443,32 @@
         {
           "id": "M1-L1",
           "isi": "Pembaca konfigurasi sesuai 02 §1, satuan ukuran dan durasi, `.env.example`, `housekeepers.example.yaml`, serta validasinya di gerbang.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M1-L2",
           "isi": "`skills/data-housekeeping/queries/postgres/{tables,database}.sql` persis dari 02 §3, `queries:build`, dan `queries:check`.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M1-L3",
           "isi": "Konektor PostgreSQL sesuai kontrak 02 §2, termasuk pemetaan error.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M1-L4",
           "isi": "Pembaca `node_exporter` dan perhitungan kotak luar (D3).",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M1-L5",
           "isi": "Skema SQLite dan migrasinya, penulisan snapshot dalam satu transaksi.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M1-L6",
           "isi": "Penjadwal, dan `npm run snapshot` untuk satu kali ambil dari terminal.",
-          "status": "belum"
+          "status": "selesai"
         }
       ],
       "skenario": [
@@ -357,120 +477,146 @@
           "isi": "Snapshot PostgreSQL 14 dan 16 dengan user tanpa grant",
           "harapan": "Tiap table: data + index sama persis dengan jumlah `pg_total_relation_size` dari query langsung",
           "kontrol_negatif": true,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M1-P1.md"
         },
         {
           "id": "M1-P2",
           "isi": "Table berpartisi",
           "harapan": "Satu baris; ukuran jumlah semua partisi; baris tidak terhitung dua kali",
           "kontrol_negatif": true,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M1-P2.md"
         },
         {
           "id": "M1-P3",
           "isi": "Kotak luar dari D3",
           "harapan": "Keempat baris sama persis",
           "kontrol_negatif": true,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M1-P3.md"
         },
         {
           "id": "M1-P4",
           "isi": "`node_exporter` sungguhan di container",
           "harapan": "Ukuran sama dengan `df -B1` untuk mount yang sama",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M1-P4.md"
         },
         {
           "id": "M1-P5",
           "isi": "Dua koneksi, satu mati",
           "harapan": "Yang hidup tetap tersimpan; yang mati tercatat gagal",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M1-P5.md"
         },
         {
           "id": "M1-P6",
           "isi": "Contoh konfigurasi di repo",
           "harapan": "Lolos validasi",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M1-P6.md"
         },
         {
           "id": "M1-N1",
           "isi": "Password salah, host salah, database tidak ada",
           "harapan": "`AUTH_FAILED`, `UNREACHABLE`, `DATABASE_NOT_FOUND`",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M1-N1.md"
         },
         {
           "id": "M1-N2",
           "isi": "Cari password, user, dan host di log, SQLite, dan respons API setelah M1-N1",
           "harapan": "Tidak ditemukan",
           "kontrol_negatif": true,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M1-N2.md"
         },
         {
           "id": "M1-N3",
           "isi": "`CREATE TABLE` lewat koneksi milik konektor, dengan user yang punya hak tulis",
           "harapan": "Ditolak database karena sesi read-only",
           "kontrol_negatif": true,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M1-N3.md"
         },
         {
           "id": "M1-N4",
           "isi": "`node_exporter` mati",
           "harapan": "Kapasitas `null`, bukan 0; snapshot table tetap tersimpan",
           "kontrol_negatif": true,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M1-N4.md"
         },
         {
           "id": "M1-N5",
           "isi": "`node_exporter` dengan dua disk tanpa `mount`",
           "harapan": "`MOUNT_AMBIGUOUS` beserta daftar mount; kapasitas `null`",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M1-N5.md"
         },
         {
           "id": "M1-N6",
           "isi": "Kunci salah ketik, `${…}` kosong, URL ditulis langsung di YAML",
           "harapan": "Pesan menyebut kunci dan baris, tanpa nilainya",
           "kontrol_negatif": true,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M1-N6.md"
         },
         {
           "id": "M1-N7",
           "isi": "Table yang belum di-analyze",
           "harapan": "`rowEstimate` `null`",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M1-N7.md"
         },
         {
           "id": "M1-N8",
           "isi": "Proses dimatikan paksa saat menulis snapshot",
           "harapan": "Tidak ada snapshot setengah jadi",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M1-N8.md"
         }
       ],
       "coba_manusia": null,
-      "status": "belum",
-      "putaran": 0,
-      "basis": null,
-      "serah_terima": null,
-      "perbaikan": []
+      "status": "selesai",
+      "putaran": 2,
+      "basis": "9b614a78db194045b3832f0e27c51aaf7958b076",
+      "serah_terima": "bukti/M1-serah-terima.md",
+      "perbaikan": [
+        {
+          "id": "M1-R1",
+          "isi": "Jaringan yang macet di tengah query membuat snapshot menunggu selamanya: koneksi lain ikut tertahan dan penjadwal berhenti. Beri batas waktu keseluruhan per koneksi (90 detik) lewat AbortSignal; hasilnya TIMEOUT dan koneksi berikutnya tetap jalan. Tes dengan proxy TCP yang berhenti meneruskan data setelah login; batas waktunya harus bisa diperkecil di tes.",
+          "status": "selesai"
+        },
+        {
+          "id": "M1-R2",
+          "isi": "connection_daily.capacity_bytes diisi ukuran database saat kapasitas tidak diketahui (harus NULL) dan saat kapasitas terlampaui (harus kapasitas aslinya, misalnya 300, bukan 312). Simpan kapasitas yang sebenarnya, bukan kotak luar.",
+          "status": "selesai"
+        },
+        {
+          "id": "M1-R3",
+          "isi": "Nomor baris di pesan konfigurasi salah: kunci salah ketik yang isinya blok bertingkat (misalnya conections: lalu daftar di bawahnya) menunjuk baris berikutnya, dan YAML rusak atau kunci ganda selalu disebut baris 1. Harus menunjuk baris kunci atau baris kesalahannya, tetap tanpa nilainya.",
+          "status": "selesai"
+        },
+        {
+          "id": "M1-R4",
+          "isi": "Hasil gagal dilaporkan berhasil: npm run snapshot mencetak ok true dan exit 0 walau semua koneksi gagal, dan konfigurasi tanpa connections diterima diam-diam. ok harus false dan exit 1 bila ada koneksi gagal; connections yang tidak ada atau kosong harus ditolak dengan pesan jelas.",
+          "status": "selesai"
+        },
+        {
+          "id": "M1-R5",
+          "isi": "Table yang dihapus saat query berjalan menghasilkan ukuran null, lalu dicatat 0 byte di konektor. Ukuran null tidak boleh menjadi 0: lewati table itu dari snapshot. Kontrak dan SQL tidak berubah.",
+          "status": "selesai"
+        }
+      ]
     },
     {
       "id": "M2",
