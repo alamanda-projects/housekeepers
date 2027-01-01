@@ -33,7 +33,7 @@ These rules do not replace database permissions. Always check the connection use
 
 Before using a connection, verify the user is read-only by running `queries/postgres/privileges.sql` (details in `references/postgres.md`). If the user can write, or is a superuser, warn them and ask for a read-only user; do not proceed to decisions or scripts with a writable user.
 
-Use the metadata queries in `queries/postgres/` with a read-only PostgreSQL user. Never use a query that selects table data. Write one inventory file per check to `housekeeping/inventory/<YYYY-MM-DD>.csv` using the columns in `references/evidence.md`. If the user has existing inventory files and no database connection, use the latest inventory as evidence and state its date and source. Compare earlier inventory files to derive observation time and read activity; never invent missing history.
+Use the metadata queries in `queries/postgres/` with a read-only PostgreSQL user. Never use a query that selects table data. Write one inventory file per check to `housekeeping/inventory/<YYYY-MM-DD>.csv` using the columns in `references/evidence.md`. If the user has existing inventory files and no database connection, use the latest inventory as evidence and state its date and source; never fabricate a new snapshot, date, or source_id. Compare earlier inventory files to derive observation time and read activity; never invent missing history.
 
 ### 2. Classify
 
@@ -61,7 +61,7 @@ Every recommendation states: estimated bytes that could be returned (label as es
 
 ### 4. Decide
 
-A decision is a human act. Fill `approved_by` and `approved_at` only from the user's explicit statement (name and date), never from a guess. For destruction, both the data owner and the data steward must approve; if one person holds both roles, record that fact.
+A decision is a human act. Fill `approved_by` and `approved_at` only from the user's explicit statement (name and the date of the statement), never from a guess. Record the approval and set `status: approved` only when the required approvals are present (for `dispose`, both the data owner and the data steward, plus the copies list below). For destruction, both the data owner and the data steward must approve; if one person holds both roles, record that fact.
 
 - Status flow: `proposed` → `approved` → `executed` → `verified`, or `rejected`.
 - Use `templates/decision.md` for `housekeeping/decisions/<YYYY-MM-DD>-<schema>.<table>.md`.
@@ -81,7 +81,7 @@ Only an `approved` decision gets scripts. The agent writes scripts; a human runs
 4. `4-drop.sql` — only for `dispose`, or for `archive` whose restore test passed. It rechecks that the table was not read during quarantine and stops if it was.
 5. `rollback.sql` — restore the original name and state.
 
-Every script starts with a comment header containing the decision ID, approver, and prerequisites. Never use `CASCADE`. Replace all template placeholders with quoted identifiers and literals that are safe for the actual names; the human runs them with `psql -v ON_ERROR_STOP=1 -f <script>`. Never run the scripts yourself.
+Every script starts with a comment header containing the decision ID, approver, and prerequisites. Never use `CASCADE`. Replace all template placeholders (see the placeholder list in `references/postgres.md`) with quoted identifiers and literals that are safe for the actual names; the human runs them with `psql -v ON_ERROR_STOP=1 -f <script>`. Never run the scripts yourself.
 
 ### 6. Evidence and review
 

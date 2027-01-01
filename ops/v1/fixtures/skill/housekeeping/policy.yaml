@@ -11,4 +11,4 @@ retention_classes:
     keep_for: 10y
     dispose_after: null
     basis: "fixture example only"
-archive_location: /tmp/housekeeping-archive
+archive_location: /tmp
