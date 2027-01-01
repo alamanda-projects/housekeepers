@@ -240,4 +240,36 @@ describe("paket skill data-housekeeping", () => {
     expect(rollback).toContain("RENAME TO");
     expect(rollback).toContain("original_comment");
   });
+
+  it("M2-L4 marketplace memasang hanya data-housekeeping dan petunjuk pemasangan resmi", () => {
+    const marketplace = JSON.parse(
+      readSkill(".claude-plugin/marketplace.json"),
+    ) as {
+      name: string;
+      owner: { name?: string };
+      plugins: Array<{ name: string; source: string; version?: string }>;
+    };
+    expect(marketplace.name).toBe("housekeepers");
+    expect(marketplace.owner.name).toBeTruthy();
+    expect(marketplace.plugins).toHaveLength(1);
+    expect(marketplace.plugins[0]).toMatchObject({
+      name: "data-housekeeping",
+      source: "./",
+      version: "0.1.0",
+    });
+
+    const readme = readSkill("README.md");
+    expect(readme).toContain(
+      "npx skills add ./skills/data-housekeeping --skill data-housekeeping -a claude-code -a opencode",
+    );
+    expect(readme).toContain(
+      "gh skill install . data-housekeeping --from-local --agent claude-code",
+    );
+    expect(readme).toContain(
+      "gh skill install . data-housekeeping --from-local --agent opencode",
+    );
+    expect(readme).toContain("claude plugin marketplace add ./skills/data-housekeeping");
+    expect(readme).toContain("claude plugin install data-housekeeping@housekeepers");
+    expect(readme).toContain("claude plugin validate --strict ./skills/data-housekeeping");
+  });
 });
