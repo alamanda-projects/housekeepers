@@ -1,0 +1,163 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import AppShell from "./AppShell";
+import type { ConnectionSummary, OverviewData } from "@/lib/app-data";
+import { computeOuterBox } from "@/lib/capacity/outerBox";
+import { getCopy } from "@/lib/copy";
+
+const GB = 1_000_000_000;
+
+const connection: ConnectionSummary = {
+  name: "toko-produksi",
+  type: "postgres",
+  capacityBytes: 500 * GB,
+  thresholdBytes: null,
+  lastSnapshot: { takenAt: 1_000, ok: true, errorCode: null },
+  lastSuccessAt: 1_000,
+  snapshotCount: 1,
+};
+
+const table = {
+  id: 1,
+  schema: "sales",
+  name: "orders",
+  kind: "table" as const,
+  partitions: 0,
+  dataBytes: 96 * GB,
+  indexBytes: 0,
+  bytes: 96 * GB,
+  rowEstimate: 1000,
+  readsTotal: null,
+  writesTotal: null,
+  lastReadAt: null,
+  lastWriteAt: null,
+  firstSeenAt: 1000,
+  observedSince: 1000,
+};
+
+function overview(overrides: Partial<OverviewData> = {}): OverviewData {
+  const box = computeOuterBox({
+    databaseBytes: 312 * GB,
+    tableBytes: 96 * GB,
+    capacity: { source: "manual", capacityBytes: 500 * GB },
+  });
+  return {
+    connection: { name: "toko-produksi", type: "postgres" },
+    snapshot: {
+      takenAt: 1_000,
+      databaseBytes: 312 * GB,
+      statsResetAt: null,
+      startedAt: null,
+      warnings: [],
+    },
+    latestAttempt: { takenAt: 1_000, ok: true, errorCode: null },
+    snapshotCount: 2,
+    box,
+    tables: [table],
+    ...overrides,
+  };
+}
+
+function render(props: Partial<React.ComponentProps<typeof AppShell>> = {}) {
+  const initialOverview = props.initialOverview ?? overview();
+  return renderToStaticMarkup(
+    <AppShell
+      connections={[connection]}
+      initialOverview={initialOverview}
+      initialQuery={{ connection: initialOverview.connection.name }}
+      defaultLang="id"
+      initialNow={1_000 + 3 * 3_600_000}
+      {...props}
+    />,
+  );
+}
+
+describe("keadaan lain dan bahasa (M3-L6)", () => {
+  it("M3-L6 snapshot pertama berjalan menampilkan pesan mengambil data pertama", () => {
+    const html = render({
+      initialOverview: overview({
+        snapshot: null,
+        latestAttempt: null,
+        snapshotCount: 0,
+        box: null,
+        tables: [],
+      }),
+    });
+    expect(html).toContain("Mengambil data pertama dari toko-produksi…");
+  });
+
+  it("M3-L6 gagal terhubung tanpa data menyebut penyebab dan satu langkah perbaikan", () => {
+    const html = render({
+      initialOverview: overview({
+        snapshot: null,
+        latestAttempt: { takenAt: 1000, ok: false, errorCode: "AUTH_FAILED" },
+        snapshotCount: 0,
+        box: null,
+        tables: [],
+      }),
+    });
+    expect(html).toContain("Password atau user ditolak oleh database.");
+    expect(html).toContain("Periksa user dan password di file .env");
+  });
+
+  it("M3-L6 gagal terhubung dengan data lama tetap menampilkan data dan umur datanya", () => {
+    const html = render({
+      initialOverview: overview({
+        latestAttempt: { takenAt: 1000 + 3 * 3_600_000, ok: false, errorCode: "UNREACHABLE" },
+      }),
+    });
+    expect(html).toContain("Data 3 jam lalu · gagal memperbarui");
+    expect(html).toContain("sales.orders");
+  });
+
+  it("M3-L6 database tanpa table menampilkan pesannya", () => {
+    const html = render({ initialOverview: overview({ tables: [] }) });
+    expect(html).toContain("Belum ada table yang bisa dilihat user ini");
+  });
+
+  it("M3-L6 baru satu snapshot menampilkan catatan keaktifan", () => {
+    const html = render({ initialOverview: overview({ snapshotCount: 1 }) });
+    expect(html).toContain("Keaktifan mulai terbaca setelah snapshot berikutnya");
+  });
+
+  it("M3-N3 kapasitas terlampaui tampil tanpa persen dengan kalimat peringatan", () => {
+    const box = computeOuterBox({
+      databaseBytes: 312 * GB,
+      tableBytes: 96 * GB,
+      capacity: { source: "manual", capacityBytes: 300 * GB },
+    });
+    const html = render({ initialOverview: overview({ box }) });
+    expect(html).toContain("12 GB di atas kapasitas yang diisi. Periksa nilai capacity.");
+    expect(html).not.toMatch(/\(\d+%\)/);
+  });
+
+  it("M3-N2 kapasitas tidak diketahui tampil tanpa persen dan punya cara mengisi", () => {
+    const box = computeOuterBox({
+      databaseBytes: 312 * GB,
+      tableBytes: 96 * GB,
+      capacity: { source: "unknown" },
+    });
+    const html = render({ initialOverview: overview({ box }) });
+    expect(html).toContain("kapasitas belum diisi");
+    expect(html).toContain("Cara mengisi");
+    expect(html).not.toMatch(/\(\d+%\)/);
+  });
+
+  it("M3-L6 tidak menampilkan pertumbuhan, perkiraan penuh, grafik, filter kandidat, atau daftar perhatian", () => {
+    const html = render({ initialOverview: overview({ snapshotCount: 2 }) });
+    expect(html).not.toContain("Perlu perhatian");
+    expect(html).not.toContain("Tidak ada yang perlu dibereskan");
+    expect(html).not.toContain("perkiraan penuh");
+    expect(html).not.toContain("Tumbuh cepat");
+  });
+
+  it("M3-L6 bahasa Inggris memakai istilah dari 07 §7", () => {
+    const html = render({ defaultLang: "en", initialQuery: { connection: "toko-produksi", lang: "en" } });
+    const en = getCopy("en");
+    expect(html).toContain(en.nav.map);
+    expect(html).toContain(en.nav.list);
+    expect(html).toContain(en.status.notEnoughData.label);
+    expect(html).toContain(en.detail.hint);
+    expect(html).not.toContain(getCopy("id").detail.hint);
+  });
+});

@@ -462,7 +462,7 @@ export default function AppShell({
                 state.lang === "id" ? "border-current font-semibold" : "border-[var(--border)]"
               }`}
             >
-              ID
+              {copy.nav.idButton}
             </button>
             <button
               type="button"
@@ -472,7 +472,7 @@ export default function AppShell({
                 state.lang === "en" ? "border-current font-semibold" : "border-[var(--border)]"
               }`}
             >
-              EN
+              {copy.nav.enButton}
             </button>
           </div>
           <button

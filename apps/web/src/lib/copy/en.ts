@@ -51,6 +51,8 @@ const en: Copy = {
     list: "List",
     connection: "Connection",
     language: "Language",
+    idButton: "ID",
+    enButton: "EN",
     help: "Help",
     close: "Close",
     dataLabel: "Data {age}",

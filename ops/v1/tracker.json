@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2027-01-01T11:19:23.640Z",
+  "diperbarui": "2027-01-01T11:19:42.019Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T11:19:42.019Z",
+      "id": "M3-L5",
+      "status": "selesai"
+    },
     {
       "waktu": "2027-01-01T11:19:23.640Z",
       "id": "M3-L4",
@@ -294,11 +299,6 @@
     {
       "waktu": "2027-01-01T08:08:00.828Z",
       "id": "M2-R10",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2027-01-01T08:07:27.873Z",
-      "id": "M2-R9",
       "status": "selesai"
     }
   ],
@@ -912,7 +912,7 @@
         {
           "id": "M3-L5",
           "isi": "Daftar yang bisa diurutkan, dicari, dan dipakai lewat keyboard, sesuai 07 §3.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M3-L6",

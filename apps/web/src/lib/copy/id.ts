@@ -51,6 +51,8 @@ const id: Copy = {
     list: "Daftar",
     connection: "Koneksi",
     language: "Bahasa",
+    idButton: "ID",
+    enButton: "EN",
     help: "Bantuan",
     close: "Tutup",
     dataLabel: "Data {age}",

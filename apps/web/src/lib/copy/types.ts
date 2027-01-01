@@ -17,6 +17,8 @@ export interface Copy {
     list: string;
     connection: string;
     language: string;
+    idButton: string;
+    enButton: string;
     help: string;
     close: string;
     dataLabel: string;
