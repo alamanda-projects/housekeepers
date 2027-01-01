@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2027-01-01T10:14:16.104Z",
+  "diperbarui": "2027-01-01T10:14:16.359Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T10:14:16.359Z",
+      "id": "M2",
+      "status": "qa"
+    },
     {
       "waktu": "2027-01-01T10:14:16.104Z",
       "id": "M2-R14",
@@ -294,11 +299,6 @@
     {
       "waktu": "2027-01-01T07:34:44.982Z",
       "id": "M2-L2",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2027-01-01T07:33:18.027Z",
-      "id": "M2-L1",
       "status": "selesai"
     }
   ],
@@ -798,7 +798,7 @@
         }
       ],
       "coba_manusia": "Pasang skill di repo Anda sendiri, minta \"periksa table yang tidak terpakai\", dan nilai apakah alur serta bahasanya cocok untuk tim data Anda.",
-      "status": "dikerjakan",
+      "status": "qa",
       "putaran": 2,
       "basis": "3e6425e5d4649fec88f384d11a317c82f92d8001",
       "serah_terima": null,
