@@ -10,10 +10,13 @@
 --   - Regular tables are supported, including quoted names, identity columns, serial
 --     columns, stored generated columns, and sequences owned by the table. Partitioned
 --     tables and materialized views stop with a clear error (see references/postgres.md).
---   - Sequences owned by the table are archived with their last value. Foreign keys
---     are written to a separate archive file and applied only during a real restore;
---     the restore test never creates them. Other objects outside the table are
---     listed in the script output; see references/postgres.md.
+--   - Sequences owned by the table are archived with their last value and restored
+--     into the target schema; their defaults are not schema-qualified. External
+--     objects (custom types, functions, extensions, unowned sequences/tables) are
+--     written with full schema names in the structure and listed in the script
+--     output. Foreign keys are written to a separate archive file and applied only
+--     during a real restore; the restore test never creates them. See
+--     references/postgres.md.
 -- Table: {{schema}}.{{table}}
 -- Archive file: {{archive_file}}
 -- Archive structure: {{archive_schema_file}}
@@ -48,7 +51,11 @@ BEGIN
     RAISE EXCEPTION 'materialized view %.% is not supported by 1-archive.sql: materialized view contents cannot be restored from a CSV archive; see references/postgres.md', v_schema, v_table;
   END IF;
 END $$;
-SELECT set_config('search_path', quote_ident(:'hk_schema') || ', pg_catalog', true);
+-- Only pg_catalog is visible while reading metadata expressions so that every
+-- type, function, operator, or owned sequence outside pg_catalog is written
+-- schema-qualified. Owned sequences are localized back to the target schema
+-- below; other external objects stay explicitly qualified.
+SELECT set_config('search_path', 'pg_catalog', true);
 WITH rel AS (
   SELECT c.oid, n.nspname, c.relname
   FROM pg_class c
@@ -82,9 +89,8 @@ dep_objs AS (
   FROM pg_index i
   JOIN rel ON i.indrelid = rel.oid
 ),
-external_objects AS (
-  SELECT 'type ' || format('%I.%I', bn.nspname, bt.typname)
-         || CASE WHEN t.typelem <> 0 THEN '[]' ELSE '' END AS obj
+referenced_objs AS (
+  SELECT 'pg_type'::regclass AS classid, bt.oid AS objid
   FROM rel
   JOIN pg_attribute a ON a.attrelid = rel.oid AND a.attnum > 0 AND NOT a.attisdropped
   JOIN pg_type t ON t.oid = a.atttypid
@@ -93,41 +99,56 @@ external_objects AS (
   WHERE bn.nspname NOT IN ('pg_catalog','information_schema','pg_toast')
     AND t.oid <> rel.oid
   UNION
-  SELECT CASE
-           WHEN dg.refclassid = 'pg_proc'::regclass
-             THEN 'function ' || format('%I.%I', pn.nspname, p.proname)
-                  || '(' || pg_get_function_identity_arguments(p.oid) || ')'
-           WHEN dg.refclassid = 'pg_type'::regclass
-             THEN 'type ' || format('%I.%I', tn.nspname, ty.typname)
-           WHEN dg.refclassid = 'pg_class'::regclass
-             THEN CASE rc.relkind WHEN 'S' THEN 'sequence ' ELSE 'table ' END
-                  || format('%I.%I', rn.nspname, rc.relname)
-         END AS obj
+  SELECT dg.refclassid, dg.refobjid
   FROM rel
   JOIN dep_objs dep ON true
   JOIN pg_depend dg ON dg.classid = dep.classid AND dg.objid = dep.objid
-  LEFT JOIN pg_proc p ON dg.refclassid = 'pg_proc'::regclass AND p.oid = dg.refobjid
-  LEFT JOIN pg_namespace pn ON pn.oid = p.pronamespace
-  LEFT JOIN pg_type ty ON dg.refclassid = 'pg_type'::regclass AND ty.oid = dg.refobjid
-  LEFT JOIN pg_namespace tn ON tn.oid = ty.typnamespace
-  LEFT JOIN pg_class rc ON dg.refclassid = 'pg_class'::regclass AND rc.oid = dg.refobjid
-  LEFT JOIN pg_namespace rn ON rn.oid = rc.relnamespace
   WHERE dg.refclassid IN ('pg_proc'::regclass, 'pg_type'::regclass, 'pg_class'::regclass)
     AND NOT (dg.refclassid = 'pg_class'::regclass AND dg.refobjid = rel.oid)
     AND NOT EXISTS (
       SELECT 1 FROM owned o
       WHERE dg.refclassid = 'pg_class'::regclass AND o.seq_oid = dg.refobjid
     )
-    AND (
-      (dg.refclassid = 'pg_proc'::regclass
+),
+filtered_objs AS (
+  SELECT r.classid, r.objid
+  FROM referenced_objs r
+  LEFT JOIN pg_proc p ON r.classid = 'pg_proc'::regclass AND p.oid = r.objid
+  LEFT JOIN pg_namespace pn ON pn.oid = p.pronamespace
+  LEFT JOIN pg_type ty ON r.classid = 'pg_type'::regclass AND ty.oid = r.objid
+  LEFT JOIN pg_namespace tn ON tn.oid = ty.typnamespace
+  LEFT JOIN pg_class rc ON r.classid = 'pg_class'::regclass AND rc.oid = r.objid
+  LEFT JOIN pg_namespace rn ON rn.oid = rc.relnamespace
+  LEFT JOIN rel ON true
+  WHERE (
+      (r.classid = 'pg_proc'::regclass
        AND pn.nspname NOT IN ('pg_catalog','information_schema'))
-      OR (dg.refclassid = 'pg_type'::regclass
+      OR (r.classid = 'pg_type'::regclass
           AND tn.nspname NOT IN ('pg_catalog','information_schema','pg_toast')
           AND ty.oid <> rel.oid)
-      OR (dg.refclassid = 'pg_class'::regclass
+      OR (r.classid = 'pg_class'::regclass
           AND rn.nspname NOT IN ('pg_catalog','information_schema','pg_toast')
           AND rc.relkind IN ('S','r','p','v','m','f'))
     )
+),
+object_labels AS (
+  SELECT CASE r.classid
+           WHEN 'pg_proc'::regclass
+             THEN 'function ' || format('%I.%I', pn.nspname, p.proname)
+                  || '(' || pg_get_function_identity_arguments(p.oid) || ')'
+           WHEN 'pg_type'::regclass
+             THEN 'type ' || format('%I.%I', tn.nspname, ty.typname)
+           WHEN 'pg_class'::regclass
+             THEN CASE rc.relkind WHEN 'S' THEN 'sequence ' ELSE 'table ' END
+                  || format('%I.%I', rn.nspname, rc.relname)
+         END AS obj
+  FROM filtered_objs r
+  LEFT JOIN pg_proc p ON r.classid = 'pg_proc'::regclass AND p.oid = r.objid
+  LEFT JOIN pg_namespace pn ON pn.oid = p.pronamespace
+  LEFT JOIN pg_type ty ON r.classid = 'pg_type'::regclass AND ty.oid = r.objid
+  LEFT JOIN pg_namespace tn ON tn.oid = ty.typnamespace
+  LEFT JOIN pg_class rc ON r.classid = 'pg_class'::regclass AND rc.oid = r.objid
+  LEFT JOIN pg_namespace rn ON rn.oid = rc.relnamespace
   UNION
   SELECT 'table ' || format('%I.%I', rn.nspname, rc.relname) AS obj
   FROM rel
@@ -135,9 +156,17 @@ external_objects AS (
   JOIN pg_class rc ON rc.oid = con.confrelid
   JOIN pg_namespace rn ON rn.oid = rc.relnamespace
   WHERE con.confrelid <> rel.oid
+  UNION
+  SELECT DISTINCT 'extension ' || e.extname || ' (schema ' || en.nspname || ')' AS obj
+  FROM filtered_objs r
+  JOIN pg_depend dg ON dg.classid = r.classid AND dg.objid = r.objid
+                   AND dg.deptype = 'e'
+                   AND dg.refclassid = 'pg_extension'::regclass
+  JOIN pg_extension e ON e.oid = dg.refobjid
+  JOIN pg_namespace en ON en.oid = e.extnamespace
 )
 SELECT coalesce(string_agg(obj, ', ' ORDER BY obj), '') AS hk_external_objects
-FROM external_objects
+FROM object_labels
 WHERE obj IS NOT NULL
 \gset
 SELECT set_config('housekeeping.external_objects', :'hk_external_objects', true) AS hk_set
@@ -145,7 +174,7 @@ SELECT set_config('housekeeping.external_objects', :'hk_external_objects', true)
 \a
 \t on
 \o '{{archive_schema_file}}'
-WITH rel AS (
+WITH RECURSIVE rel AS (
   SELECT c.oid, n.nspname, c.relname
   FROM pg_class c
   JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -156,6 +185,7 @@ WITH rel AS (
 owned AS (
   SELECT s.oid AS seq_oid,
          s.relname AS seq_name,
+         rel.nspname AS schema_name,
          rel.relname AS table_name,
          d.deptype,
          d.refobjsubid AS attnum,
@@ -176,6 +206,12 @@ owned AS (
   JOIN pg_namespace sn ON sn.oid = s.relnamespace AND sn.nspname = rel.nspname
   JOIN pg_sequence sq ON sq.seqrelid = s.oid
   JOIN pg_attribute a ON a.attrelid = rel.oid AND a.attnum = d.refobjsubid
+),
+owned_pairs AS (
+  SELECT row_number() OVER (ORDER BY seq_name) AS rn,
+         format('%I.%I', schema_name, seq_name) AS qualified_name,
+         quote_ident(seq_name) AS local_name
+  FROM owned
 ),
 owned_seq_create AS (
   SELECT 'CREATE SEQUENCE ' || quote_ident(seq_name)
@@ -264,13 +300,12 @@ comments AS (
   WHERE col_description(rel.oid, a.attnum) IS NOT NULL
 ),
 external_comment AS (
-  SELECT '-- External objects required (not included in this archive): '
+  SELECT '-- External objects required (schema-qualified, not included in this archive): '
          || current_setting('housekeeping.external_objects') AS stmt,
          '0' AS sub
   WHERE coalesce(current_setting('housekeeping.external_objects', true), '') <> ''
-)
-SELECT string_agg(stmt, E'\n' ORDER BY ord, sub)
-FROM (
+),
+raw_lines AS (
   SELECT stmt, 0 AS ord, sub FROM external_comment
   UNION ALL
   SELECT stmt, 1 AS ord, sub FROM owned_seq_create
@@ -284,7 +319,17 @@ FROM (
   SELECT stmt, 5 AS ord, sub FROM comments
   UNION ALL
   SELECT stmt, 6 AS ord, sub FROM seq_values
-) lines;
+),
+replaced_lines AS (
+  SELECT stmt, ord, sub, 0 AS rn FROM raw_lines
+  UNION ALL
+  SELECT replace(r.stmt, p.qualified_name, p.local_name), r.ord, r.sub, r.rn + 1
+  FROM replaced_lines r
+  JOIN owned_pairs p ON p.rn = r.rn + 1
+)
+SELECT string_agg(stmt, E'\n' ORDER BY ord, sub)
+FROM replaced_lines
+WHERE rn = (SELECT count(*) FROM owned_pairs);
 \o
 \o '{{archive_schema_file}}.foreign_keys.sql'
 WITH rel AS (
@@ -302,7 +347,11 @@ fk_lines AS (
   UNION ALL
   SELECT 'ALTER TABLE ' || quote_ident(rel.relname)
     || ' ADD CONSTRAINT ' || quote_ident(con.conname) || ' '
-    || pg_get_constraintdef(con.oid) || ';' AS stmt,
+    || replace(
+         pg_get_constraintdef(con.oid),
+         format('%I.%I', rel.nspname, rel.relname),
+         quote_ident(rel.relname)
+       ) || ';' AS stmt,
     1 AS ord,
     con.conname AS sub
   FROM pg_constraint con

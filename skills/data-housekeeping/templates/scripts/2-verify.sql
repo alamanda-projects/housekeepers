@@ -6,8 +6,9 @@
 --   - The human executor has SELECT on the table and can create a temporary schema.
 --   - Rebuilds the table from the archive structure alone in a separate temporary
 --     schema, loads the archive data, and compares row count and checksum. The
---     original schema is not on search_path; objects outside the archive must be
---     installed in the restore schema or verification fails instead of borrowing them.
+--     original schema is not on search_path; external objects are resolved by the
+--     full schema names recorded in the archive while the table and its owned
+--     sequences are recreated in the temporary restore schema.
 --   - Foreign keys live in the separate archive file and are not applied here, so
 --     verification never locks referenced tables beyond AccessShare.
 --   - Regular tables only; partitioned tables and materialized views stop with a

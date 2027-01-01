@@ -764,8 +764,8 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     expect(restore.stdout).toContain("Serial Table_id_seq");
     expect(restore.stdout).toContain("restored_sequence_owned\nt\n");
 
-    // External objects are named in the archive output, and verify must not silently
-    // borrow the custom type or function from the original schema.
+    // External objects are named in the archive output and schema-qualified in the
+    // structure, so verification resolves them explicitly instead of guessing.
     const extArchiveFile = `/tmp/hk_m2_r8_ext_${version}_${process.pid}.csv`;
     const extSchemaFile = `${extArchiveFile}.schema.sql`;
     const extValues = {
@@ -787,8 +787,8 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     expect(extStructure).toContain("r8.mood");
     expect(extStructure).toContain("r8.norm");
     const extVerify = psql(version, db, renderScript("2-verify.sql", extValues));
-    expect(extVerify.status).not.toBe(0);
-    expect(`${extVerify.stdout}\n${extVerify.stderr}`).toMatch(/does not exist/i);
+    expect(extVerify.status, extVerify.stderr).toBe(0);
+    expect(`${extVerify.stdout}\n${extVerify.stderr}`).toContain("restore verification passed: 1 rows");
   }
 
   for (const version of ["14", "16"] as const) {
@@ -1010,6 +1010,137 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
         await runInventoryCommand(version);
       },
       30_000,
+    );
+  }
+
+  async function runExternalObjects(version: Version) {
+    const db = `hk_m2_r11_${version}_${process.pid}`.toLowerCase();
+    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
+    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
+    created.push({ version, name: db });
+    const schema = "r11";
+    const table = "External Table";
+    const qualified = `${quoteIdent(schema)}.${quoteIdent(table)}`;
+    const setup = psql(
+      version,
+      db,
+      `CREATE SCHEMA ${quoteIdent(schema)};
+       CREATE SCHEMA r11_ext;
+       CREATE EXTENSION citext SCHEMA r11_ext;
+       CREATE EXTENSION "uuid-ossp" SCHEMA r11_ext;
+       CREATE TYPE r11.mood AS ENUM ('ok', 'sad');
+       CREATE FUNCTION r11.norm(text) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT lower($1) $$;
+       CREATE TABLE ${qualified} (
+         id serial PRIMARY KEY,
+         feeling r11.mood NOT NULL DEFAULT 'ok',
+         label text NOT NULL DEFAULT r11.norm('X'),
+         email r11_ext.citext,
+         token uuid NOT NULL DEFAULT r11_ext.uuid_generate_v4(),
+         CONSTRAINT external_label_ck CHECK (r11.norm(label) <> '')
+       );
+       INSERT INTO ${qualified} (feeling, label, email)
+         VALUES ('ok', 'A', 'User@Example.com'), ('sad', 'B', 'b@example.com');
+       SELECT nextval(pg_get_serial_sequence('r11."External Table"', 'id'));`,
+    );
+    expect(setup.status, setup.stderr).toBe(0);
+
+    const archiveFile = `/tmp/hk_m2_r11_${version}_${process.pid}.csv`;
+    const schemaFile = `${archiveFile}.schema.sql`;
+    const values = {
+      decision_id: `2027-01-05-${schema}.${table}`,
+      approved_by: "QA Approver",
+      approved_at: "2027-01-05",
+      schema,
+      table,
+      quarantine_table: `${table}__quarantine`,
+      schema_ident: quoteIdent(schema),
+      table_ident: quoteIdent(table),
+      quarantine_ident: quoteIdent(`${table}__quarantine`),
+      archive_file: archiveFile,
+      archive_schema_file: schemaFile,
+      quarantine_days: "0",
+    };
+
+    const archive = psql(version, db, renderScript("1-archive.sql", values));
+    expect(archive.status, archive.stderr).toBe(0);
+    const archiveOutput = `${archive.stdout}\n${archive.stderr}`;
+    for (const expected of [
+      "type r11.mood",
+      "function r11.norm(text)",
+      "type r11_ext.citext",
+      "function r11_ext.uuid_generate_v4()",
+      "extension citext",
+      "extension uuid-ossp",
+    ]) {
+      expect(archiveOutput, expected).toContain(expected);
+    }
+
+    const structure = readContainerFile(version, schemaFile);
+    expect(structure).toContain("r11.mood");
+    expect(structure).toContain("r11.norm");
+    expect(structure).toContain("r11_ext.citext");
+    expect(structure).toContain("r11_ext.uuid_generate_v4()");
+    expect(structure).toContain('CREATE TABLE "External Table"');
+    expect(structure).not.toContain('CREATE TABLE r11."External Table"');
+    expect(structure).toContain('CREATE SEQUENCE "External Table_id_seq"');
+    expect(structure).not.toContain("nextval('r11.");
+    expect(structure).toContain('nextval(\'"External Table_id_seq"\'::regclass)');
+
+    const verify = psql(version, db, renderScript("2-verify.sql", values));
+    expect(verify.status, verify.stderr).toBe(0);
+    expect(`${verify.stdout}\n${verify.stderr}`).toContain("restore verification passed: 2 rows");
+
+    // Drop the original table and its owned sequence, then restore from the archive
+    // into a fresh schema. The enum/function/extension objects stay in their named
+    // schemas and are referenced explicitly, not borrowed from the original schema.
+    const drop = psql(
+      version,
+      db,
+      `DROP TABLE ${qualified};
+       SELECT to_regclass('r11."External Table_id_seq"') IS NULL AS sequence_gone,
+              to_regclass('r11."External Table"') IS NULL AS table_gone;`,
+      "housekeepers",
+      true,
+    );
+    expect(drop.status, drop.stderr).toBe(0);
+    expect(drop.stdout).toContain("t,t");
+
+    const restore = psql(
+      version,
+      db,
+      `CREATE SCHEMA restored_r11;
+       SET search_path TO restored_r11, pg_catalog;
+       \\i '${schemaFile}'
+       CREATE TEMP TABLE hk_restore AS SELECT * FROM "External Table" WITH NO DATA;
+       \\copy hk_restore FROM '${archiveFile}' WITH (FORMAT csv, HEADER true)
+       INSERT INTO "External Table" (id, feeling, label, email, token)
+         SELECT id, feeling, label, email, token FROM pg_temp.hk_restore;
+       DROP TABLE pg_temp.hk_restore;
+       SELECT id || ':' || label || ':' || email FROM restored_r11."External Table" ORDER BY id;
+       SELECT nextval(pg_get_serial_sequence('restored_r11."External Table"', 'id')) AS next_id;
+       SELECT pg_get_serial_sequence('restored_r11."External Table"', 'id') AS seq_name;
+       SELECT to_regclass('r11."External Table_id_seq"') IS NULL AS original_sequence_still_gone;
+       DROP TABLE restored_r11."External Table";
+       SELECT to_regclass('restored_r11."External Table_id_seq"') IS NULL AS restored_sequence_owned;`,
+      "housekeepers",
+      true,
+    );
+    expect(restore.status, restore.stderr).toBe(0);
+    expect(restore.stdout).toContain("1:A:User@Example.com");
+    expect(restore.stdout).toContain("2:B:b@example.com");
+    expect(restore.stdout).toContain("next_id\n4\n");
+    expect(restore.stdout).toContain("External Table_id_seq");
+    expect(restore.stdout).toContain("original_sequence_still_gone\nt\n");
+    expect(restore.stdout).toContain("restored_sequence_owned\nt\n");
+  }
+
+  for (const version of ["14", "16"] as const) {
+    it(
+      `M2-R11 arsip menyebut objek luar lengkap dengan schema dan memulihkan table serial/enum/fungsi/extension di PostgreSQL ${version}`,
+      async () => {
+        await runExternalObjects(version);
+      },
+      45_000,
     );
   }
 });
