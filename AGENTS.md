@@ -59,7 +59,7 @@ Temuan pemeriksa dikembalikan ke dev lewat `node ops/v1/tracker.mjs perbaikan`.
 | Spec | `housekeepers-spec-driven-development` |
 | Rencana | `housekeepers-planning-and-task-breakdown` |
 | Bangun | `housekeepers-test-driven-development`, `housekeepers-debugging-and-error-recovery` |
-| Uji | `agent-tracker` |
+| Uji | `agent-tracker` (dipasang per laptop, tidak disimpan di repo ini) |
 | Periksa | `housekeepers-code-review-and-quality`, `housekeepers-security-and-hardening`, `housekeepers-doubt-driven-development` |
 | Rilis | `housekeepers-shipping-and-launch`, `housekeepers-deprecation-and-migration` |
 
