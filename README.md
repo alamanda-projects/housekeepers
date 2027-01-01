@@ -16,3 +16,32 @@ Both read metadata only. They never read the contents of your tables, and never 
 BigQuery support is planned as a separate release.
 
 Design documents (in Indonesian): [docs/v1](docs/v1/README.md). License: [MIT](LICENSE).
+
+## Run with Docker
+
+The app runs from source with Docker Compose and stores its SQLite history in a named volume. Only `127.0.0.1:3200` is published on the host, so it is not reachable from other machines.
+
+1. Copy the example configuration and environment file (never commit `.env`):
+
+   ```sh
+   cp housekeepers.example.yaml housekeepers.yaml
+   cp .env.example .env
+   ```
+
+   Edit `housekeepers.yaml` and set the connection URLs in `.env`. The config is mounted read-only at `/config/housekeepers.yaml` and `/data` uses the `housekeepers-data` volume. The Compose project is named `housekeepers`, separate from the test databases in `ops/dev` (`housekeepers-dev`).
+
+2. Start it (with Colima or Docker Desktop):
+
+   ```sh
+   docker compose up --build
+   ```
+
+3. Open <http://127.0.0.1:3200>. Stop it with Ctrl+C or:
+
+   ```sh
+   docker compose down
+   ```
+
+   `docker compose down -v` also removes the saved SQLite data.
+
+`better-sqlite3` and the generated query files are built into the image; the container runs as the non-root `node` user. To fill in capacity, set `capacity: 500GB` (or `node_exporter`) in `housekeepers.yaml`.

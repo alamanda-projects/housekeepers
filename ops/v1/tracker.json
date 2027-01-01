@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2027-01-01T11:19:42.019Z",
+  "diperbarui": "2027-01-01T11:20:22.995Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T11:20:22.995Z",
+      "id": "M3-L6",
+      "status": "selesai"
+    },
     {
       "waktu": "2027-01-01T11:19:42.019Z",
       "id": "M3-L5",
@@ -295,11 +300,6 @@
       "waktu": "2027-01-01T08:11:15.251Z",
       "id": "M2",
       "status": "qa"
-    },
-    {
-      "waktu": "2027-01-01T08:08:00.828Z",
-      "id": "M2-R10",
-      "status": "selesai"
     }
   ],
   "breaker": null,
@@ -917,7 +917,7 @@
         {
           "id": "M3-L6",
           "isi": "Keadaan lain dan lebar layar sesuai 07 §5 dan §6, dalam dua bahasa.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M3-L7",
