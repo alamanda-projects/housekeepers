@@ -5,7 +5,9 @@
 --   - 1-archive.sql succeeded and both archive files exist (structure and data).
 --   - The human executor has SELECT on the table and can create a temporary schema.
 --   - Rebuilds the table from the archive structure alone in a separate temporary
---     schema, loads the archive data, and compares row count and checksum.
+--     schema, loads the archive data, and compares row count and checksum. The
+--     original schema is not on search_path; objects outside the archive must be
+--     installed in the restore schema or verification fails instead of borrowing them.
 --   - Regular tables only; partitioned tables and materialized views stop with a
 --     clear error (see references/postgres.md).
 --   - No CASCADE; the source table is not modified.
@@ -49,8 +51,11 @@ DECLARE
 BEGIN
   EXECUTE format('CREATE SCHEMA %I', v_restore_schema);
   PERFORM set_config('housekeeping.restore_schema', v_restore_schema, true);
+  -- The original schema is deliberately not on search_path: the restore test
+  -- must rebuild from the archive alone and never silently resolve types,
+  -- functions, sequences, or tables from the source schema.
   PERFORM set_config('search_path',
-    quote_ident(v_restore_schema) || ', ' || quote_ident(v_schema) || ', pg_catalog', true);
+    quote_ident(v_restore_schema) || ', pg_catalog', true);
 END $$;
 \i '{{archive_schema_file}}'
 CREATE TEMP TABLE housekeeping_verify_restore AS

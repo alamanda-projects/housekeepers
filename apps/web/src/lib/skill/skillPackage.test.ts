@@ -276,6 +276,29 @@ describe("paket skill data-housekeeping", () => {
     expect(evidence).toContain("stats_reset");
   });
 
+  it("M2-R8 arsip memuat sequence dan panduan memulihkan setelah penghapusan", () => {
+    const archive = readSkill("templates/scripts/1-archive.sql");
+    for (const token of [
+      "CREATE SEQUENCE",
+      "OWNED BY",
+      "pg_get_serial_sequence",
+      "setval",
+      "query_to_xml",
+      "external objects",
+    ]) {
+      expect(archive, token).toContain(token);
+    }
+    const verify = readSkill("templates/scripts/2-verify.sql");
+    expect(verify).toMatch(/quote_ident\(v_restore_schema\) \|\| ', pg_catalog'/);
+    expect(verify).not.toMatch(/quote_ident\(v_restore_schema\) \|\| ', ' \|\| quote_ident\(v_schema\)/);
+    const postgres = readSkill("references/postgres.md");
+    expect(postgres).toContain("Restore after a drop");
+    expect(postgres).toContain("OWNED BY");
+    expect(postgres).toContain("OVERRIDING SYSTEM VALUE");
+    expect(postgres).toContain("dropped");
+    expect(postgres).not.toContain("the sequence itself is not recreated");
+  });
+
   it("M2-R3 checksum uji pulih tidak menggabungkan semua baris menjadi satu teks", () => {
     const verify = readSkill("templates/scripts/2-verify.sql");
     expect(verify).not.toMatch(/string_agg\s*\(\s*md5/i);

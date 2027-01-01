@@ -596,4 +596,167 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
       30_000,
     );
   }
+
+  async function runSerialRestore(version: Version) {
+    const db = `hk_m2_r8_${version}_${process.pid}`.toLowerCase();
+    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
+    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
+    created.push({ version, name: db });
+    const schema = "r8";
+    const table = "Serial Table";
+    const qualified = `${quoteIdent(schema)}.${quoteIdent(table)}`;
+    const setup = psql(
+      version,
+      db,
+      `CREATE SCHEMA ${quoteIdent(schema)};
+       CREATE TABLE ${qualified} (
+         id serial PRIMARY KEY,
+         label text NOT NULL DEFAULT 'x'
+       );
+       INSERT INTO ${qualified} (label) VALUES ('one'), ('two'), ('three');
+       SELECT nextval(pg_get_serial_sequence('r8."Serial Table"', 'id'));
+       CREATE TYPE r8.mood AS ENUM ('ok', 'sad');
+       CREATE FUNCTION r8.norm(text) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT lower($1) $$;
+       CREATE TABLE r8.external_dep (
+         id int,
+         feeling r8.mood,
+         label text DEFAULT r8.norm('X')
+       );
+       INSERT INTO r8.external_dep (id, feeling) VALUES (1, 'ok');`,
+    );
+    expect(setup.status, setup.stderr).toBe(0);
+
+    const archiveFile = `/tmp/hk_m2_r8_${version}_${process.pid}.csv`;
+    const schemaFile = `${archiveFile}.schema.sql`;
+    const values = {
+      decision_id: `2027-01-05-${schema}.${table}`,
+      approved_by: "QA Approver",
+      approved_at: "2027-01-05",
+      schema,
+      table,
+      quarantine_table: `${table}__quarantine`,
+      schema_ident: quoteIdent(schema),
+      table_ident: quoteIdent(table),
+      quarantine_ident: quoteIdent(`${table}__quarantine`),
+      archive_file: archiveFile,
+      archive_schema_file: schemaFile,
+      quarantine_days: "0",
+    };
+
+    // Empty serial table: sequence starts fresh (is_called false) and must stay fresh.
+    const emptySetup = psql(
+      version,
+      db,
+      `CREATE TABLE r8.empty_serial (id serial PRIMARY KEY, note text);`,
+    );
+    expect(emptySetup.status, emptySetup.stderr).toBe(0);
+    const emptyArchiveFile = `/tmp/hk_m2_r8_empty_${version}_${process.pid}.csv`;
+    const emptySchemaFile = `${emptyArchiveFile}.schema.sql`;
+    const emptyValues = {
+      ...values,
+      decision_id: `2027-01-05-${schema}.empty_serial`,
+      table: "empty_serial",
+      table_ident: quoteIdent("empty_serial"),
+      quarantine_table: "empty_serial__quarantine",
+      quarantine_ident: quoteIdent("empty_serial__quarantine"),
+      archive_file: emptyArchiveFile,
+      archive_schema_file: emptySchemaFile,
+    };
+    const emptyArchive = psql(version, db, renderScript("1-archive.sql", emptyValues));
+    expect(emptyArchive.status, emptyArchive.stderr).toBe(0);
+    const emptyStructure = readContainerFile(version, emptySchemaFile);
+    expect(emptyStructure).toContain("CREATE SEQUENCE");
+    expect(emptyStructure).toContain("OWNED BY");
+    expect(emptyStructure).toContain("pg_get_serial_sequence('empty_serial', 'id'), 1, false)");
+
+    const archive = psql(version, db, renderScript("1-archive.sql", values));
+    expect(archive.status, archive.stderr).toBe(0);
+    const structure = readContainerFile(version, schemaFile);
+    expect(structure).toContain('CREATE SEQUENCE "Serial Table_id_seq"');
+    expect(structure).toContain("ALTER SEQUENCE");
+    expect(structure).toContain("OWNED BY \"Serial Table\".id");
+    expect(structure).toContain(
+      "pg_get_serial_sequence('\"Serial Table\"', 'id'), 4, true)",
+    );
+
+    const verify = psql(version, db, renderScript("2-verify.sql", values));
+    expect(verify.status, verify.stderr).toBe(0);
+    expect(`${verify.stdout}\n${verify.stderr}`).toContain("restore verification passed: 3 rows");
+
+    // Drop the original table; its owned sequence is dropped with it.
+    const drop = psql(
+      version,
+      db,
+      `DROP TABLE ${qualified};
+       SELECT to_regclass('r8."Serial Table_id_seq"') IS NULL AS sequence_gone,
+              to_regclass('r8."Serial Table"') IS NULL AS table_gone;`,
+      "housekeepers",
+      true,
+    );
+    expect(drop.status, drop.stderr).toBe(0);
+    expect(drop.stdout).toContain("t,t");
+
+    // Restore only from the archive files into a fresh schema, with no access to r8.
+    const restore = psql(
+      version,
+      db,
+      `CREATE SCHEMA restored_r8;
+       SET search_path TO restored_r8, pg_catalog;
+       \\i '${schemaFile}'
+       CREATE TEMP TABLE hk_restore AS SELECT * FROM "Serial Table" WITH NO DATA;
+       \\copy hk_restore FROM '${archiveFile}' WITH (FORMAT csv, HEADER true)
+       INSERT INTO "Serial Table" (id, label) SELECT id, label FROM pg_temp.hk_restore;
+       DROP TABLE pg_temp.hk_restore;
+       SELECT id || ':' || label AS row_text FROM restored_r8."Serial Table" ORDER BY id;
+       SELECT nextval(pg_get_serial_sequence('restored_r8."Serial Table"', 'id')) AS next_id;
+       SELECT pg_get_serial_sequence('restored_r8."Serial Table"', 'id') AS seq_name;
+       DROP TABLE restored_r8."Serial Table";
+       SELECT to_regclass('restored_r8."Serial Table_id_seq"') IS NULL AS restored_sequence_owned;`,
+      "housekeepers",
+      true,
+    );
+    expect(restore.status, restore.stderr).toBe(0);
+    expect(restore.stdout).toContain("1:one");
+    expect(restore.stdout).toContain("2:two");
+    expect(restore.stdout).toContain("3:three");
+    expect(restore.stdout).toContain("5");
+    expect(restore.stdout).toContain("Serial Table_id_seq");
+    expect(restore.stdout).toContain("restored_sequence_owned\nt\n");
+
+    // External objects are named in the archive output, and verify must not silently
+    // borrow the custom type or function from the original schema.
+    const extArchiveFile = `/tmp/hk_m2_r8_ext_${version}_${process.pid}.csv`;
+    const extSchemaFile = `${extArchiveFile}.schema.sql`;
+    const extValues = {
+      ...values,
+      decision_id: `2027-01-05-${schema}.external_dep`,
+      table: "external_dep",
+      table_ident: quoteIdent("external_dep"),
+      quarantine_table: "external_dep__quarantine",
+      quarantine_ident: quoteIdent("external_dep__quarantine"),
+      archive_file: extArchiveFile,
+      archive_schema_file: extSchemaFile,
+    };
+    const extArchive = psql(version, db, renderScript("1-archive.sql", extValues));
+    expect(extArchive.status, extArchive.stderr).toBe(0);
+    const extOutput = `${extArchive.stdout}\n${extArchive.stderr}`;
+    expect(extOutput).toContain("r8.mood");
+    expect(extOutput).toContain("r8.norm");
+    const extStructure = readContainerFile(version, extSchemaFile);
+    expect(extStructure).toContain("r8.mood");
+    expect(extStructure).toContain("r8.norm");
+    const extVerify = psql(version, db, renderScript("2-verify.sql", extValues));
+    expect(extVerify.status).not.toBe(0);
+    expect(`${extVerify.stdout}\n${extVerify.stderr}`).toMatch(/does not exist/i);
+  }
+
+  for (const version of ["14", "16"] as const) {
+    it(
+      `M2-R8 arsip memuat sequence dan uji pulih tidak memakai schema asli di PostgreSQL ${version}`,
+      async () => {
+        await runSerialRestore(version);
+      },
+      45_000,
+    );
+  }
 });
