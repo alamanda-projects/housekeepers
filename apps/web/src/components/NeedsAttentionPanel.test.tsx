@@ -199,6 +199,44 @@ describe("panel perlu perhatian (M5-L2)", () => {
     expect(text).not.toMatch(/aman dihapus|safe to delete/i);
   });
 
+  it("M5-R1 keterangan masih ditulis hanya tampil bila alasan noReads ada", () => {
+    const observed = NOW - 240 * 86_400_000;
+    const growing = item({
+      id: 1,
+      schema: "sales",
+      name: "orders",
+      involvedBytes: 22 * GB,
+      involvedBasis: "growth",
+      bytes: 96 * GB,
+      reasons: ["growingFast"],
+      status: { kind: "active", ageDays: 0, reference: "lastRead", referenceAt: NOW },
+      growth: { deltaBytes: 22 * GB, baselineBytes: 74 * GB, isNew: false, growingFast: true },
+      lastReadAt: NOW - 2 * 3_600_000,
+      observedSince: observed,
+      firstSeenAt: observed,
+      observedDays: 240,
+      stillWritten: true,
+    });
+    const noReads = item({
+      id: 2,
+      schema: "crm",
+      name: "customers_old",
+      involvedBytes: 5 * GB,
+      reasons: ["noReads"],
+      status: { kind: "noReads", ageDays: 95, reference: "lastRead", referenceAt: NOW - 95 * 86_400_000 },
+      lastReadAt: NOW - 95 * 86_400_000,
+      observedSince: observed,
+      firstSeenAt: observed,
+      observedDays: 240,
+      stillWritten: true,
+    });
+    renderPanel({ items: [growing, noReads], snapshotTakenAt: NOW, connectionObservedSince: observed });
+    const rendered = [...document.querySelectorAll<HTMLElement>("[data-attention-item]")];
+    expect(rendered).toHaveLength(2);
+    expect(rendered[0].textContent ?? "").not.toContain("masih ditulis");
+    expect(rendered[1].textContent ?? "").toContain("masih ditulis");
+  });
+
   it("M5-N3 keadaan kosong menampilkan kalimat yang diminta", () => {
     renderPanel({ items: [], unassessedCount: 0 });
     expect(screen.getByText("Tidak ada yang perlu dibereskan sekarang")).toBeTruthy();

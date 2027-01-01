@@ -134,7 +134,9 @@ export function attentionReasonLines(
         : copy.status.growingFast,
     );
   }
-  if (item.stillWritten === true) lines.push(copy.attention.stillWritten);
+  if (item.reasons.includes("noReads") && item.stillWritten === true) {
+    lines.push(copy.attention.stillWritten);
+  }
   return lines;
 }
 

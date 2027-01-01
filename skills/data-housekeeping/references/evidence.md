@@ -58,11 +58,12 @@ Order candidates by **involved bytes** descending: size for condition 1, growth
 for condition 2, and the larger of the two when a table matches both. A table that
 matches both appears once with both reasons. Break ties by schema, then table name.
 
-A candidate is marked **still written** / **masih ditulis** only when the last
-write was seen less than `idle_days` before the snapshot (use the latest inventory
-date where `writes_total` increased when you only have inventories). When the last
-write time is unknown (`null`), make no claim either way; never turn unknown into
-"not written".
+A candidate with **no reads seen** is marked **still written** / **masih ditulis**
+only when the last write was seen less than `idle_days` before the snapshot (use
+the latest inventory date where `writes_total` increased when you only have
+inventories). The note is not added to tables that only match the growing-fast
+condition. When the last write time is unknown (`null`), make no claim either
+way; never turn unknown into "not written".
 
 Each candidate reports: the reason, involved bytes (label as an estimate when it
 is an estimate), and evidence with dates or ages: last read age/date, observation

@@ -58,6 +58,8 @@ Catatan:
 - `contoh.audit_lama` ditulis 130 hari lalu (lebih dari `idle_days`), jadi bukan
   "masih ditulis". `contoh.pelanggan_lama` ditulis pada snapshot terakhir, jadi
   masih ditulis. Waktu tulis yang tidak diketahui tidak diklaim salah satu arah.
+  Keterangan "masih ditulis" hanya ditampilkan untuk kandidat dengan alasan
+  tidak terlihat dipakai (bukan untuk kandidat yang hanya tumbuh cepat).
 - Nilai `null`: `contoh.log_c` dan `contoh.tanpa_hitung` tidak punya waktu baca;
   `contoh.tanpa_hitung` juga punya `row_estimate` kosong; `contoh.tanpa_pembanding`
   tidak punya pembanding 30 hari sehingga pertumbuhannya `null`; beberapa table
