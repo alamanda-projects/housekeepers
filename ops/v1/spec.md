@@ -85,7 +85,7 @@ Jumlah selisih: 85.
 ### M0 · Fondasi — `M`
 
 - **M0-L1** Kerangka `apps/web`: Next.js 15, React 19, TypeScript strict, Tailwind, Vitest, port 3200. Halaman awal menampilkan nama produk dalam dua bahasa.
-- **M0-L2** `apiHandler`, registry error, pemeriksaan header `Host`, dan `GET /api/health`. Tiru pola `beescout-cv/apps/web/src/lib/api`, tanpa fitur yang tidak dipakai.
+- **M0-L2** `apiHandler`, registry error, pemeriksaan header `Host`, dan `GET /api/health`. Tanpa fitur yang tidak dipakai.
 - **M0-L3** `src/lib/copy/{id,en}.ts` dengan tipe yang sama, `scripts/check-conventions.sh`, dan `npm run check`.
 - **M0-L4** `ops/dev/docker-compose.yml`: PostgreSQL 14 (127.0.0.1:55414), PostgreSQL 16 (127.0.0.1:55416), MySQL 8 (127.0.0.1:53306), nama project `housekeepers-dev`. Data uji deterministik: tiga schema, table berpartisi, table kosong, materialized view, dan nama dengan huruf besar, spasi, serta `<b>`.
 - **M0-L5** `better-sqlite3` terbukti terpasang dan menulis file, di macOS dan di image `node:22-slim`.
@@ -95,7 +95,7 @@ Jumlah selisih: 85.
 | :--- | :--- | :--- |
 | M0-P1 | `npm ci && npm run check` dari salinan repo yang bersih | Hijau |
 | M0-P2 | Buka `http://localhost:3200` lalu `/api/health` | Halaman tampil; health menjawab `{"ok":true,…}` |
-| M0-P3 | Nyalakan database uji, hitung table per schema, matikan, nyalakan lagi | Jumlahnya sama; container `beescout-*` tetap berjalan |
+| M0-P3 | Nyalakan database uji, hitung table per schema, matikan, nyalakan lagi | Jumlahnya sama; container proyek lain tetap berjalan |
 | M0-P4 | Pasang dan tulis file SQLite di `node:22-slim` | Berhasil |
 | M0-N1 | `/api/health` dengan header `Host: jahat.example` | Ditolak dengan kode error dari registry ◆ |
 | M0-N2 | Hapus satu kunci dari copy bahasa Inggris | Typecheck gagal dan menyebut kuncinya |

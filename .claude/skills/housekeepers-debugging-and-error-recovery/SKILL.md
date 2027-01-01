@@ -13,7 +13,7 @@ description: Guides systematic root-cause debugging. Use when tests fail, builds
 - Perintah dijalankan dari `apps/web`. Database uji: `docker compose -f ops/dev/docker-compose.yml up -d`.
 - Docker di mesin owner memakai Colima: bind mount di luar `$HOME` tampil kosong tanpa error. Cek `docker context show` sebelum menyimpulkan container hilang.
 - Angka aktivitas yang aneh: periksa dulu reset statistik, restart server, dan apakah membaca dari replica.
-- Jangan menghentikan container milik proyek lain (`beescout-*`).
+- Jangan menghentikan container milik proyek lain.
 <!-- housekeepers:end -->
 
 # Debugging and Error Recovery

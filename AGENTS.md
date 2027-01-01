@@ -81,4 +81,4 @@ npm run dev     # http://localhost:3200
 npm run check   # semua gerbang
 ```
 
-Database uji: `docker compose -f ops/dev/docker-compose.yml up -d`. Jangan menyentuh container proyek lain (`beescout-*`).
+Database uji: `docker compose -f ops/dev/docker-compose.yml up -d`. Jangan menyentuh repo, container, atau database proyek lain.
