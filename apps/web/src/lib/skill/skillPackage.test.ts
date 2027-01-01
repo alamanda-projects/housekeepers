@@ -273,3 +273,153 @@ describe("paket skill data-housekeeping", () => {
     expect(readme).toContain("claude plugin validate --strict ./skills/data-housekeeping");
   });
 });
+
+const fixtureRoot = join(repoRoot, "ops/v1/fixtures/skill");
+
+function parseCsv(text: string): Array<Record<string, string>> {
+  const [headerLine, ...lines] = text.trim().split(/\r?\n/);
+  const headers = headerLine.split(",");
+  return lines.map((line) => {
+    const cells = line.split(",");
+    const row: Record<string, string> = {};
+    headers.forEach((header, index) => {
+      row[header] = cells[index] ?? "";
+    });
+    return row;
+  });
+}
+
+function fixtureRecommendations(asOf = "2027-01-01") {
+  const policy = parse(readFileSync(join(fixtureRoot, "housekeeping/policy.yaml"), "utf8")) as {
+    rules: { active_days: number; idle_days: number };
+  };
+  const register = parse(readFileSync(join(fixtureRoot, "housekeeping/register.yaml"), "utf8")) as {
+    assets: Array<{
+      asset: string;
+      owner: string | null;
+      legal_hold: boolean;
+      retention: { keep_until: string | null; dispose_by: string | null };
+    }>;
+  };
+  const files = ["2026-01-01.csv", "2026-12-22.csv", "2027-01-01.csv"].sort();
+  const observedSince = new Map<string, string>();
+  let latest = new Map<string, Record<string, string>>();
+  for (const file of files) {
+    const date = file.replace(".csv", "");
+    const rows = parseCsv(
+      readFileSync(join(fixtureRoot, "housekeeping/inventory", file), "utf8"),
+    );
+    latest = new Map(rows.map((row) => [`${row.schema}.${row.table}`, row]));
+    for (const row of rows) {
+      const key = `${row.schema}.${row.table}`;
+      if (!observedSince.has(key)) observedSince.set(key, date);
+    }
+  }
+  const day = 24 * 60 * 60 * 1000;
+  const now = Date.parse(`${asOf}T00:00:00Z`);
+  const result = new Map<string, string>();
+  for (const asset of register.assets) {
+    const row = latest.get(asset.asset);
+    const first = observedSince.get(asset.asset);
+    if (!row || !first) throw new Error(`inventory tidak memuat ${asset.asset}`);
+    const lastRead = row.last_read_at ? Date.parse(row.last_read_at) : null;
+    const observedAgeDays = (now - Date.parse(`${first}T00:00:00Z`)) / day;
+    const keepUntil = asset.retention.keep_until;
+    const disposeBy = asset.retention.dispose_by;
+    const refs = Boolean(row.referenced_by_fk || row.referenced_by_view);
+    const writes = Number(row.writes_total || "0");
+    const lastReadAgeDays = lastRead === null ? null : (now - lastRead) / day;
+    let recommendation: string;
+    if (asset.legal_hold) recommendation = "keep";
+    else if (!asset.owner) recommendation = "needs_owner";
+    else if (disposeBy && Date.parse(`${disposeBy}T00:00:00Z`) < now) recommendation = "dispose_due";
+    else if (lastRead === null && observedAgeDays < policy.rules.idle_days) recommendation = "observe";
+    else if (lastReadAgeDays !== null && lastReadAgeDays < policy.rules.idle_days) recommendation = "keep";
+    else if (refs) recommendation = "keep";
+    else if (writes > 0 && (lastReadAgeDays === null || lastReadAgeDays >= policy.rules.idle_days)) {
+      recommendation = "optimize";
+    } else if (!keepUntil || Date.parse(`${keepUntil}T00:00:00Z`) >= now) recommendation = "archive";
+    else recommendation = "dispose";
+    result.set(asset.asset, recommendation);
+  }
+  return result;
+}
+
+describe("fixture M2-L5", () => {
+  const expected = {
+    "fixture.ownerless_notes": "needs_owner",
+    "fixture.legal_case": "keep",
+    "fixture.customer_addresses": "keep",
+    "fixture.write_only_events": "optimize",
+    "fixture.legacy_ledger": "dispose",
+    "fixture.new_metric": "observe",
+    "fixture.dispose_by_due": "dispose_due",
+  };
+
+  it("M2-L5 fixture deterministik dan rekomendasi ketujuh table sesuai 06 §4", () => {
+    const register = parse(
+      readFileSync(join(fixtureRoot, "housekeeping/register.yaml"), "utf8"),
+    ) as { assets: Array<{ asset: string; recommendation: string | null }> };
+    expect(register.assets.map((asset) => asset.asset).sort()).toEqual(Object.keys(expected).sort());
+    expect(register.assets.every((asset) => asset.recommendation === null)).toBe(true);
+
+    expect(Object.fromEntries(fixtureRecommendations())).toEqual(expected);
+    expect(fixtureRecommendations("2027-01-01").get("fixture.new_metric")).toBe("observe");
+    expect(fixtureRecommendations("2027-03-23").get("fixture.new_metric")).toBe("archive");
+
+    const old = parseCsv(
+      readFileSync(join(fixtureRoot, "housekeeping/inventory/2026-01-01.csv"), "utf8"),
+    );
+    const newer = parseCsv(
+      readFileSync(join(fixtureRoot, "housekeeping/inventory/2026-12-22.csv"), "utf8"),
+    );
+    expect(old.some((row) => row.table === "new_metric")).toBe(false);
+    expect(newer.some((row) => row.table === "new_metric")).toBe(true);
+
+    const readme = readFileSync(join(fixtureRoot, "README.md"), "utf8");
+    for (const [asset, recommendation] of Object.entries(expected)) {
+      expect(readme).toContain(asset);
+      expect(readme).toContain(`\`${recommendation}\``);
+    }
+    expect(readme).toContain("10 days");
+    expect(existsSync(join(fixtureRoot, "init.sql"))).toBe(true);
+    expect(existsSync(join(fixtureRoot, "activity.sql"))).toBe(true);
+  });
+
+  it("M2-N8 dispose_by lewat tetapi masih dibaca menghasilkan dispose_due, bukan keep", () => {
+    const values = fixtureRecommendations("2027-01-01");
+    expect(values.get("fixture.dispose_by_due")).toBe("dispose_due");
+    expect(values.get("fixture.dispose_by_due")).not.toBe("keep");
+    const latest = parseCsv(
+      readFileSync(join(fixtureRoot, "housekeeping/inventory/2027-01-01.csv"), "utf8"),
+    );
+    const row = latest.find((item) => item.table === "dispose_by_due");
+    expect(row?.last_read_at).toBe("2026-12-30T17:30:00Z");
+  });
+
+  it("M2-N4 fixture legal hold tetap keep dan M2-N7 fixture bebas rahasia", () => {
+    const register = parse(
+      readFileSync(join(fixtureRoot, "housekeeping/register.yaml"), "utf8"),
+    ) as { assets: Array<{ asset: string; legal_hold: boolean; owner: string | null }> };
+    const legal = register.assets.find((asset) => asset.asset === "fixture.legal_case");
+    expect(legal?.legal_hold).toBe(true);
+    expect(fixtureRecommendations().get("fixture.legal_case")).toBe("keep");
+    const ownerless = register.assets.find((asset) => asset.asset === "fixture.ownerless_notes");
+    expect(ownerless?.owner).toBeNull();
+    expect(fixtureRecommendations().get("fixture.ownerless_notes")).toBe("needs_owner");
+
+    const files = [
+      "housekeeping/policy.yaml",
+      "housekeeping/register.yaml",
+      "housekeeping/inventory/2026-01-01.csv",
+      "housekeeping/inventory/2026-12-22.csv",
+      "housekeeping/inventory/2027-01-01.csv",
+    ];
+    for (const file of files) {
+      const text = readFileSync(join(fixtureRoot, file), "utf8");
+      expect(text, file).not.toMatch(/postgres(?:ql)?:\/\//i);
+      expect(text, file).not.toMatch(/password\s*[:=]/i);
+      expect(text, file).not.toContain("housekeepers_ro_dev");
+    }
+  });
+});

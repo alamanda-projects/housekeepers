@@ -1,0 +1,8 @@
+schema,table,kind,source_id,partitions,data_bytes,index_bytes,row_estimate,reads_total,writes_total,last_read_at,referenced_by_fk,referenced_by_view
+fixture,ownerless_notes,table,10001,0,8192,16384,12,0,0,,,
+fixture,legal_case,table,10002,0,32768,16384,48,0,0,,,
+fixture,customer_addresses,table,10003,0,65536,16384,320,4,0,2026-08-25T09:00:00Z,fixture.write_only_events.write_only_events_address_fk,
+fixture,write_only_events,table,10004,0,131072,32768,5000,0,312,,,
+fixture,legacy_ledger,table,10005,0,49152,16384,240,0,0,,,
+fixture,new_metric,table,10007,0,16384,8192,25,0,0,,,
+fixture,dispose_by_due,table,10006,0,98304,16384,420,52,0,2026-12-30T17:30:00Z,,

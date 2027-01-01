@@ -1,0 +1,86 @@
+version: 1
+assets:
+  - asset: fixture.ownerless_notes
+    owner: null
+    steward: Rina
+    domain: notes
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+
+  - asset: fixture.legal_case
+    owner: Legal Team
+    steward: Rina
+    domain: legal
+    sensitivity: confidential
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: true
+    recommendation: null
+    decision: null
+    next_review: null
+
+  - asset: fixture.customer_addresses
+    owner: Customer Ops
+    steward: Dewi
+    domain: crm
+    sensitivity: confidential
+    retention: { class: operational, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+
+  - asset: fixture.write_only_events
+    owner: Platform Team
+    steward: Dewi
+    domain: platform
+    sensitivity: internal
+    retention: { class: operational, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+
+  - asset: fixture.legacy_ledger
+    owner: Finance
+    steward: Rudi
+    domain: finance
+    sensitivity: confidential
+    retention:
+      class: finance
+      keep_until: "2026-11-30"
+      dispose_by: "2027-06-30"
+      basis: "fixture example only"
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+
+  - asset: fixture.new_metric
+    owner: Analytics
+    steward: Dewi
+    domain: analytics
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+
+  - asset: fixture.dispose_by_due
+    owner: Marketing
+    steward: Rudi
+    domain: marketing
+    sensitivity: internal
+    retention:
+      class: campaign
+      keep_until: "2026-06-30"
+      dispose_by: "2026-12-15"
+      basis: "fixture example only"
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
