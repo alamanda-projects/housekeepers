@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2027-01-01T10:07:21.560Z",
+  "diperbarui": "2027-01-01T10:14:16.104Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T10:14:16.104Z",
+      "id": "M2-R14",
+      "status": "selesai"
+    },
     {
       "waktu": "2027-01-01T10:07:21.560Z",
       "id": "M2-R14",
@@ -295,11 +300,6 @@
       "waktu": "2027-01-01T07:33:18.027Z",
       "id": "M2-L1",
       "status": "selesai"
-    },
-    {
-      "waktu": "2027-01-01T07:28:37.031Z",
-      "id": "M2",
-      "status": "dikerjakan"
     }
   ],
   "breaker": null,
@@ -871,7 +871,7 @@
         {
           "id": "M2-R14",
           "isi": "Arsip bisa merusak nama objek luar tanpa ketahuan. Nama schema dihapus dengan penggantian teks biasa, sehingga nama yang berawalan sama ikut terpotong: table app.log yang merujuk app.log_type ditulis REFERENCES log_type(id) di file foreign key, dan uji pulih tetap lolos. Hal sama terjadi pada sequence luar app.event_id_seq_ext bila table memiliki app.event_id_seq (uji pulih gagal), dan isi komentar table ikut berubah. Nama schema hanya boleh dihilangkan untuk table itu sendiri dan sequence miliknya, dengan pencocokan nama utuh; komentar, teks literal, dan daftar objek luar tidak boleh berubah. Tes di PostgreSQL 14 dan 16 untuk ketiga kasus, termasuk memasang file foreign key setelah table asli dihapus.",
-          "status": "belum"
+          "status": "selesai"
         }
       ]
     },
