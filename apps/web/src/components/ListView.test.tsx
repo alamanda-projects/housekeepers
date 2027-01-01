@@ -85,6 +85,7 @@ describe("daftar (M3-L5)", () => {
         filter="all"
         attentionItems={[]}
         attentionAll={false}
+        unassessedCount={0}
         snapshotTakenAt={NOW}
         onClearAttention={vi.fn()}
       copy={id}
@@ -330,6 +331,20 @@ describe("daftar (M3-L5)", () => {
     expect(screen.getByText("sales.extra_4")).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: "sales.extra_4" }));
     expect(onSelect).toHaveBeenCalledWith(15);
+  });
+
+  it("M5-R4 Lihat semua kosong menampilkan kalimat keadaan kosong dan catatan, bukan table kosong", () => {
+    renderList({
+      attentionItems: [],
+      attentionAll: true,
+      unassessedCount: 2,
+      connectionObservedSince: NOW - 10 * 86_400_000,
+    });
+    expect(screen.getByText("Tidak ada yang perlu dibereskan sekarang")).toBeTruthy();
+    expect(screen.getByText(/2 table belum bisa dinilai/)).toBeTruthy();
+    expect(screen.getByText(/Pertumbuhan belum bisa dinilai/)).toBeTruthy();
+    expect(document.querySelector("table")).toBeNull();
+    expect(screen.getByRole("button", { name: "Kembali ke semua table" })).toBeTruthy();
   });
 
   it("M3-L5 nomor urut tidak bergantung pada ukuran yang sama (stabil)", () => {

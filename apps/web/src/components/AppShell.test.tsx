@@ -184,6 +184,17 @@ describe("keadaan lain dan bahasa (M3-L6)", () => {
     expect(html).toContain("Tumbuh cepat 0");
   });
 
+  it("M5-R4 Lihat semua tidak menandai tombol filter mana pun terpilih", () => {
+    const html = render({
+      initialQuery: { connection: "toko-produksi", view: "list", attention: "all" },
+    });
+    for (const key of ["all", "noReads", "growingFast"]) {
+      const button =
+        html.match(new RegExp(`<button[^>]*data-filter="${key}"[^>]*>`))?.[0] ?? "";
+      expect(button, key).toContain('aria-pressed="false"');
+    }
+  });
+
   it("M4-L4 ringkasan atas menampilkan pemakaian, pertumbuhan 30 hari, dan perkiraan penuh", () => {
     const box = computeOuterBox({
       databaseBytes: 312 * GB,

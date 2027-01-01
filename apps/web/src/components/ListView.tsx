@@ -7,6 +7,7 @@ import type { OverviewTable } from "@/lib/app-data";
 import type { AttentionFilter, AttentionItem } from "@/lib/history/attention";
 import { matchesAttentionFilter } from "@/lib/history/attention";
 import { fill, formatBytesValue } from "@/lib/format";
+import { canAssessGrowth } from "@/lib/history/growth";
 import {
   attentionEvidenceLines,
   attentionReasonLines,
@@ -36,6 +37,7 @@ interface ListViewProps {
   filter: AttentionFilter;
   attentionItems: AttentionItem[];
   attentionAll: boolean;
+  unassessedCount: number;
   snapshotTakenAt: number;
   onClearAttention: () => void;
   copy: Copy;
@@ -100,12 +102,14 @@ export default function ListView({
   filter,
   attentionItems,
   attentionAll,
+  unassessedCount,
   snapshotTakenAt,
   onClearAttention,
   copy,
   locale,
 }: ListViewProps) {
   const topGrowthBytes = topGrowingFastBytes(attentionItems);
+  const growthAssessable = canAssessGrowth(snapshotTakenAt, connectionObservedSince);
   const rows = filteredAndSorted(tables, query, sort, schemaFilter, filter);
   const totalInScope = schemaFilter
     ? tables.filter((table) => table.schema === schemaFilter).length
@@ -161,77 +165,96 @@ export default function ListView({
             {copy.list.attentionBack}
           </button>
         </div>
-        <div className="overflow-x-auto border border-[var(--border)]">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-[var(--border)]">
-                <th scope="col" className="px-2 py-2 font-semibold">
-                  {copy.list.tableHeader}
-                </th>
-                <th scope="col" className="px-2 py-2 text-right font-semibold">
-                  {copy.list.involvedHeader}
-                </th>
-                <th scope="col" className="px-2 py-2 font-semibold">
-                  {copy.list.reasonHeader}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {attentionItems.map((item) => (
-                <tr
-                  key={item.id}
-                  data-attention-row={item.id}
-                  onClick={() => onSelectTable(item.id)}
-                  className={`cursor-pointer border-b border-[var(--border)] ${
-                    item.id === selectedTableId ? "bg-[var(--muted)]" : ""
-                  }`}
-                >
-                  <td className="px-2 py-1">
-                    <a
-                      data-table-id={item.id}
-                      href={hrefForTable(item.id)}
-                      onClick={(event) => activate(event, item.id)}
-                      className="underline-offset-2 hover:underline"
+        {attentionItems.length === 0 ? (
+          <p className="text-sm">{copy.attention.empty}</p>
+        ) : (
+          <>
+            <div className="overflow-x-auto border border-[var(--border)]">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[var(--border)]">
+                    <th scope="col" className="px-2 py-2 font-semibold">
+                      {copy.list.tableHeader}
+                    </th>
+                    <th scope="col" className="px-2 py-2 text-right font-semibold">
+                      {copy.list.involvedHeader}
+                    </th>
+                    <th scope="col" className="px-2 py-2 font-semibold">
+                      {copy.list.reasonHeader}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {attentionItems.map((item) => (
+                    <tr
+                      key={item.id}
+                      data-attention-row={item.id}
+                      onClick={() => onSelectTable(item.id)}
+                      className={`cursor-pointer border-b border-[var(--border)] ${
+                        item.id === selectedTableId ? "bg-[var(--muted)]" : ""
+                      }`}
                     >
-                      {item.schema}.{item.name}
-                    </a>
-                  </td>
-                  <td className="px-2 py-1 text-right tabular-nums whitespace-nowrap">
-                    {formatAttentionInvolved(item, locale, copy)}
-                  </td>
-                  <td className="px-2 py-1">
-                    {attentionReasonLines(item, topGrowthBytes, copy).map(
-                      (line, lineIndex) => (
-                        <span key={`reason:${lineIndex}`} className="block">
-                          {line}
-                        </span>
-                      ),
-                    )}
-                    {attentionEvidenceLines(
-                      item,
-                      snapshotTakenAt,
-                      connectionObservedSince,
-                      copy,
-                      locale,
-                    ).map((line, lineIndex) => (
-                      <span
-                        key={`evidence:${lineIndex}`}
-                        className="block text-xs text-[var(--muted-foreground)]"
-                      >
-                        {line}
-                      </span>
-                    ))}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-2 text-sm text-[var(--muted-foreground)]">
-          {copy.list.showing
-            .replace("{shown}", String(attentionItems.length))
-            .replace("{total}", String(attentionItems.length))}
-        </p>
+                      <td className="px-2 py-1">
+                        <a
+                          data-table-id={item.id}
+                          href={hrefForTable(item.id)}
+                          onClick={(event) => activate(event, item.id)}
+                          className="underline-offset-2 hover:underline"
+                        >
+                          {item.schema}.{item.name}
+                        </a>
+                      </td>
+                      <td className="px-2 py-1 text-right tabular-nums whitespace-nowrap">
+                        {formatAttentionInvolved(item, locale, copy)}
+                      </td>
+                      <td className="px-2 py-1">
+                        {attentionReasonLines(item, topGrowthBytes, copy).map(
+                          (line, lineIndex) => (
+                            <span key={`reason:${lineIndex}`} className="block">
+                              {line}
+                            </span>
+                          ),
+                        )}
+                        {attentionEvidenceLines(
+                          item,
+                          snapshotTakenAt,
+                          connectionObservedSince,
+                          copy,
+                          locale,
+                        ).map((line, lineIndex) => (
+                          <span
+                            key={`evidence:${lineIndex}`}
+                            className="block text-xs text-[var(--muted-foreground)]"
+                          >
+                            {line}
+                          </span>
+                        ))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-sm text-[var(--muted-foreground)]">
+              {copy.list.showing
+                .replace("{shown}", String(attentionItems.length))
+                .replace("{total}", String(attentionItems.length))}
+            </p>
+          </>
+        )}
+        {unassessedCount > 0 && (
+          <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+            {fill(copy.attention.notAssessed, { n: unassessedCount })}
+          </p>
+        )}
+        {!growthAssessable && (
+          <p
+            data-growth-not-assessed
+            className="mt-2 text-xs text-[var(--muted-foreground)]"
+          >
+            {copy.attention.growthNotAssessed}
+          </p>
+        )}
       </div>
     );
   }

@@ -769,15 +769,16 @@ export default function AppShell({
                 ? overview.tables.filter((table) => table.schema === state.schema)
                 : overview.tables;
               const count = countAttentionFilter(scopedTables, filterKey);
+              const filterSelected = !state.attention && state.filter === filterKey;
               return (
                 <button
                   key={filterKey}
                   type="button"
-                  aria-pressed={state.filter === filterKey}
+                  aria-pressed={filterSelected}
                   data-filter={filterKey}
                   onClick={() => changeFilter(filterKey)}
                   className={`border px-2 py-1 text-sm ${
-                    state.filter === filterKey
+                    filterSelected
                       ? "border-current bg-[var(--muted)] font-semibold"
                       : "border-[var(--border)]"
                   }`}
@@ -825,6 +826,7 @@ export default function AppShell({
               filter={state.filter}
               attentionItems={overview.attention?.items ?? []}
               attentionAll={state.attention}
+              unassessedCount={overview.attention?.unassessedCount ?? 0}
               snapshotTakenAt={snapshot?.takenAt ?? now}
               onClearAttention={clearAttention}
               copy={copy}
