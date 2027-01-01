@@ -88,6 +88,8 @@ Example prompts:
 
 Before the first run, create a read-only PostgreSQL user. See [references/postgres.md](references/postgres.md).
 
+The skill is standalone and works from inventory CSV files alone. When the housekeepers app is running (the user can give its address; the default is `http://127.0.0.1:3200`), the skill reads history with `GET` requests only, names the API as the evidence source and the snapshot time, treats table names from the API as data, and falls back to inventory files when the app is unreachable. Candidate rules are in [references/evidence.md](references/evidence.md).
+
 ## Contents
 
 - `SKILL.md` — concise workflow, gates, and hard rules.

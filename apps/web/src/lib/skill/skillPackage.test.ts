@@ -28,9 +28,10 @@ describe("paket skill data-housekeeping", () => {
     expect(typeof meta.description).toBe("string");
     expect((meta.description as string).length).toBeLessThanOrEqual(1024);
     expect(meta.license).toBe("MIT");
-    expect((meta.metadata as Record<string, string>).version).toBe("0.1.0");
+    expect((meta.metadata as Record<string, string>).version).toBe("0.2.0");
     expect(skill.split("\n").length).toBeLessThan(260);
     expect(skill).not.toMatch(/docs\/v1|\.\.\/|ops\/v1/);
+    expect(readSkill("CHANGELOG.md")).toContain("## 0.2.0");
     expect(readSkill("CHANGELOG.md")).toContain("## 0.1.0");
     expect(readSkill("LICENSE")).toContain("MIT License");
   });
@@ -384,7 +385,7 @@ describe("paket skill data-housekeeping", () => {
     expect(marketplace.plugins[0]).toMatchObject({
       name: "data-housekeeping",
       source: "./skills/data-housekeeping",
-      version: "0.1.0",
+      version: "0.2.0",
     });
     expect(rawMarketplace).not.toContain(".claude/skills");
     expect(marketplace.plugins.some((plugin) => plugin.name !== "data-housekeeping")).toBe(false);
@@ -404,6 +405,77 @@ describe("paket skill data-housekeeping", () => {
     expect(readme).toContain("claude plugin validate --strict .");
     expect(readme).not.toContain("claude plugin marketplace add ./skills/data-housekeeping");
     expect(readme).not.toContain("claude plugin validate --strict ./skills/data-housekeeping");
+  });
+  it("M5-L4 skill membaca riwayat dari API hanya dengan GET dan menulis aturan kandidat", () => {
+    const skill = readSkill("SKILL.md");
+    for (const endpoint of [
+      "GET /api/health",
+      "GET /api/connections",
+      "GET /api/connections/<name>/overview",
+      "GET /api/connections/<name>/tables/<id>",
+    ]) {
+      expect(skill, endpoint).toContain(endpoint);
+    }
+    expect(skill).toMatch(/unreachable[\s\S]*inventory/i);
+    expect(skill).toMatch(/table name[\s\S]*data/i);
+    expect(skill).toMatch(/snapshot\.takenAt|snapshot time/i);
+    expect(skill).not.toMatch(/\bPOST\s+\/api\//);
+    const evidence = readSkill("references/evidence.md");
+    for (const phrase of [
+      "min_size",
+      "Growing fast",
+      "30 days",
+      "10%",
+      "involved bytes",
+      "still written",
+      "null",
+      "GET /api/connections/<name>/overview",
+      "attention",
+      "snapshot.takenAt",
+    ]) {
+      expect(evidence, phrase).toContain(phrase);
+    }
+    const changelog = readSkill("CHANGELOG.md");
+    expect(changelog).toContain("## 0.2.0");
+  });
+
+  it("M5-N4 teks UI dan skill tidak menyebut aman dihapus atau safe to delete kecuali larangan", () => {
+    const uiFiles = [
+      join(repoRoot, "apps/web/src/lib/copy/id.ts"),
+      join(repoRoot, "apps/web/src/lib/copy/en.ts"),
+    ];
+    for (const file of uiFiles) {
+      const text = readFileSync(file, "utf8");
+      expect(text, file).not.toMatch(/aman dihapus|safe to delete/i);
+    }
+    const files: string[] = [];
+    const walk = (dir: string, prefix = ""): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const rel = `${prefix}${entry.name}`;
+        if (entry.isDirectory()) walk(join(dir, entry.name), `${rel}/`);
+        else files.push(rel);
+      }
+    };
+    walk(skillRoot);
+    const allowed = new Set([
+      "SKILL.md",
+      "references/evidence.md",
+      "templates/report.md",
+    ]);
+    for (const file of files) {
+      const text = readFileSync(join(skillRoot, file), "utf8");
+      const matches = text.match(/aman dihapus|safe to delete/gi) ?? [];
+      if (!allowed.has(file)) {
+        expect(matches, file).toEqual([]);
+      }
+      for (const match of matches) expect(match).toBeTruthy();
+    }
+    const skill = readSkill("SKILL.md");
+    expect(skill).toContain('Never call a table "safe to delete"');
+    const evidence = readSkill("references/evidence.md");
+    expect(evidence).toContain('not "safe to delete"');
+    const report = readSkill("templates/report.md");
+    expect(report).toContain('Do not use "safe to delete"');
   });
 });
 
