@@ -66,6 +66,7 @@ function demoTableDefs(): DemoTableDef[] {
       firstSeenDaysAgo: OBSERVED_DAYS,
       rowEstimate: 1000,
       dataBytes: () => 1 * GB,
+      lastReadAt: (now) => now - 2 * 3_600_000,
     });
   }
 
@@ -89,6 +90,7 @@ function demoTableDefs(): DemoTableDef[] {
       firstSeenDaysAgo: OBSERVED_DAYS,
       rowEstimate: 1000,
       dataBytes: () => 2_666_666_667,
+      lastReadAt: (now) => now - 2 * 3_600_000,
     },
     {
       schema: "logs",
@@ -97,6 +99,7 @@ function demoTableDefs(): DemoTableDef[] {
       firstSeenDaysAgo: OBSERVED_DAYS,
       rowEstimate: 1000,
       dataBytes: () => 2_666_666_667,
+      lastReadAt: (now) => now - 20 * DAY,
     },
     {
       schema: "logs",
@@ -136,6 +139,7 @@ function demoTableDefs(): DemoTableDef[] {
       firstSeenDaysAgo: OBSERVED_DAYS,
       rowEstimate: 1000,
       dataBytes: () => 1_200_000_000,
+      lastReadAt: (now) => now - 10 * DAY,
     },
     {
       schema: "crm",
@@ -144,6 +148,7 @@ function demoTableDefs(): DemoTableDef[] {
       firstSeenDaysAgo: OBSERVED_DAYS,
       rowEstimate: 1000,
       dataBytes: () => 1_100_000_000,
+      lastReadAt: (now) => now - 3 * DAY,
     },
     {
       schema: "crm",
@@ -152,6 +157,7 @@ function demoTableDefs(): DemoTableDef[] {
       firstSeenDaysAgo: OBSERVED_DAYS,
       rowEstimate: 1000,
       dataBytes: () => 1_100_000_000,
+      lastReadAt: (now) => now - 50 * DAY,
     },
     {
       schema: "crm",

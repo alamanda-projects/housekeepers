@@ -123,6 +123,36 @@ describe("data contoh demo (M4-L5, M4-P6)", () => {
     }
   });
 
+  it("M4-R12 data contoh punya 26 table dengan 3 tidak terlihat dipakai dan 2 tumbuh cepat", () => {
+    const dir = tempDir();
+    const result = seedDemo({ dir, now: NOW });
+    const config = parseConfigText(readFileSync(result.configFile, "utf8"), {
+      DEMO_DB_URL: "postgresql://demo:demo@127.0.0.1:1/demo",
+    });
+    const db = openDatabase(result.dbFile);
+    try {
+      const overview = getConnectionOverview(db, config, "toko-produksi");
+      expect(overview).not.toBeNull();
+      expect(overview?.tables).toHaveLength(26);
+      const fullName = (table: { schema: string; name: string }) =>
+        `${table.schema}.${table.name}`;
+      const noReads = overview!.tables
+        .filter((table) => table.status.kind === "noReads")
+        .map(fullName);
+      expect(noReads).toHaveLength(3);
+      expect(noReads).toEqual(
+        expect.arrayContaining(["logs.audit_2023", "crm.customers_old"]),
+      );
+      const growingFast = overview!.tables
+        .filter((table) => table.growth.growingFast)
+        .map(fullName)
+        .sort();
+      expect(growingFast).toEqual(["sales.items", "sales.orders"]);
+    } finally {
+      db.close();
+    }
+  });
+
   it("M4-L5 demo:seed menolak menimpa database SQLite yang bukan hasil demo", () => {
     const dir = tempDir();
     const dbFile = join(dir, "housekeepers.db");
