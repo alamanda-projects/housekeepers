@@ -1,6 +1,26 @@
 {
-  "diperbarui": "2027-01-01T07:55:38.206Z",
+  "diperbarui": "2027-01-01T08:11:15.251Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T08:11:15.251Z",
+      "id": "M2",
+      "status": "qa"
+    },
+    {
+      "waktu": "2027-01-01T08:08:00.828Z",
+      "id": "M2-R10",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2027-01-01T08:07:27.873Z",
+      "id": "M2-R9",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2027-01-01T08:04:28.377Z",
+      "id": "M2-R8",
+      "status": "selesai"
+    },
     {
       "waktu": "2027-01-01T07:55:38.206Z",
       "id": "M2-R10",
@@ -280,26 +300,6 @@
       "waktu": "2026-12-31T15:21:39.929Z",
       "id": "M1",
       "status": "qa"
-    },
-    {
-      "waktu": "2026-12-31T15:06:14.193Z",
-      "id": "M1-L6",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T15:05:16.578Z",
-      "id": "M1-L5",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T14:43:05.689Z",
-      "id": "M1-L4",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T14:35:06.311Z",
-      "id": "M1-L3",
-      "status": "selesai"
     }
   ],
   "breaker": null,
@@ -788,7 +788,7 @@
         }
       ],
       "coba_manusia": "Pasang skill di repo Anda sendiri, minta \"periksa table yang tidak terpakai\", dan nilai apakah alur serta bahasanya cocok untuk tim data Anda.",
-      "status": "dikerjakan",
+      "status": "qa",
       "putaran": 3,
       "basis": "3e6425e5d4649fec88f384d11a317c82f92d8001",
       "serah_terima": null,
@@ -831,17 +831,17 @@
         {
           "id": "M2-R8",
           "isi": "Table dengan kolom serial lolos uji pulih, tetapi sesudah table asli dihapus arsipnya gagal dipulihkan: urutan nomornya (sequence) ikut terhapus dan tidak ada di arsip. Arsip harus memuat sequence milik table beserta posisi terakhirnya, dan uji pulih tidak boleh diam-diam memakai objek dari schema asli. Objek lain yang dibutuhkan dari luar table (misalnya tipe atau fungsi buatan sendiri) harus disebut di keluaran. Tes wajib: arsip, hapus table asli, lalu pulihkan hanya dari arsip. Tulis juga langkah memulihkan setelah penghapusan di references/postgres.md.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M2-R9",
           "isi": "2-verify.sql mengunci table lain yang dirujuk lewat FK (ShareRowExclusive lalu AccessExclusive) sampai selesai. Pada table besar, aplikasi produksi bisa berhenti menulis dan membaca table itu selama uji pulih. Uji pulih tidak boleh membuat FK ke table lain atau menguncinya lebih dari AccessShare; simpan FK di bagian arsip yang terpisah dan dipasang hanya saat pemulihan sungguhan. Tambahkan tes yang memeriksa pg_locks.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M2-R10",
           "isi": "Contoh perintah inventaris menulis dua baris 'SET' di awal file CSV sehingga file-nya rusak. Pakai cara yang tidak mencetak apa pun (misalnya PGOPTIONS), dan tambahkan tes yang menjalankan perintah persis seperti di dokumen lalu memeriksa baris pertamanya.",
-          "status": "belum"
+          "status": "selesai"
         }
       ]
     },
