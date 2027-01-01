@@ -1,6 +1,41 @@
 {
-  "diperbarui": "2027-01-01T04:14:35.458Z",
+  "diperbarui": "2027-01-01T07:41:38.899Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T07:41:38.899Z",
+      "id": "M2",
+      "status": "qa"
+    },
+    {
+      "waktu": "2027-01-01T07:39:28.523Z",
+      "id": "M2-L5",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2027-01-01T07:37:45.744Z",
+      "id": "M2-L4",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2027-01-01T07:37:20.713Z",
+      "id": "M2-L3",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2027-01-01T07:34:44.982Z",
+      "id": "M2-L2",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2027-01-01T07:33:18.027Z",
+      "id": "M2-L1",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2027-01-01T07:28:37.031Z",
+      "id": "M2",
+      "status": "dikerjakan"
+    },
     {
       "waktu": "2027-01-01T04:14:35.458Z",
       "id": "M1",
@@ -265,41 +300,6 @@
       "waktu": "2026-12-31T13:48:58.435Z",
       "id": "M0-R3",
       "status": "ditambahkan"
-    },
-    {
-      "waktu": "2026-12-31T13:48:58.367Z",
-      "id": "M0-R2",
-      "status": "ditambahkan"
-    },
-    {
-      "waktu": "2026-12-31T13:48:58.301Z",
-      "id": "M0-R1",
-      "status": "ditambahkan"
-    },
-    {
-      "waktu": "2026-12-31T13:48:58.231Z",
-      "id": "M0",
-      "status": "dikerjakan"
-    },
-    {
-      "waktu": "2026-12-31T13:48:14.054Z",
-      "id": "M0-N4",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2026-12-31T13:48:13.989Z",
-      "id": "M0-N3",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2026-12-31T13:48:13.923Z",
-      "id": "M0-N2",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2026-12-31T13:48:13.858Z",
-      "id": "M0-N1",
-      "status": "lolos"
     }
   ],
   "breaker": null,
@@ -626,27 +626,27 @@
         {
           "id": "M2-L1",
           "isi": "`SKILL.md`, `README.md`, `CHANGELOG.md`, dan `LICENSE` sesuai 06 §1 sampai §6.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M2-L2",
           "isi": "`references/` sesuai 06, termasuk cara membuat user read-only dan catatan status verifikasi DMBOK.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M2-L3",
           "isi": "`templates/` sesuai 06 §7, dan templat skrip lima bagian sesuai 06 §5.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M2-L4",
           "isi": "Pemasangan: `.claude-plugin/marketplace.json` dan petunjuk `npx skills` serta `gh skill install`. Periksa sintaksnya ke dokumentasi resmi; yang tidak bisa dibuktikan tidak ditulis.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M2-L5",
           "isi": "Repo contoh dan inventaris contoh untuk uji, di `ops/v1/fixtures/skill/`: satu table tanpa pemilik, satu dengan legal hold, satu dirujuk FK, satu masih ditulis tetapi tidak dibaca, satu `keep_until`-nya lewat, satu baru diamati 10 hari, satu `dispose_by`-nya lewat tetapi masih dibaca.",
-          "status": "belum"
+          "status": "selesai"
         }
       ],
       "skenario": [
@@ -788,9 +788,9 @@
         }
       ],
       "coba_manusia": "Pasang skill di repo Anda sendiri, minta \"periksa table yang tidak terpakai\", dan nilai apakah alur serta bahasanya cocok untuk tim data Anda.",
-      "status": "belum",
-      "putaran": 0,
-      "basis": null,
+      "status": "qa",
+      "putaran": 1,
+      "basis": "3e6425e5d4649fec88f384d11a317c82f92d8001",
       "serah_terima": null,
       "perbaikan": []
     },
