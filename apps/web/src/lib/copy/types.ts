@@ -1,4 +1,5 @@
 import type { ErrorCode } from "@/lib/api/error-codes";
+import type { ConnectorErrorCode } from "@/lib/connectors/types";
 
 export interface Copy {
   home: {
@@ -6,4 +7,101 @@ export interface Copy {
     description: string;
   };
   errors: Record<ErrorCode, string>;
+  connectionErrors: Record<ConnectorErrorCode, { cause: string; fix: string }>;
+  common: {
+    unavailable: string;
+    loading: string;
+  };
+  nav: {
+    map: string;
+    list: string;
+    connection: string;
+    language: string;
+    help: string;
+    close: string;
+    dataLabel: string;
+    dataFailed: string;
+    firstSnapshot: string;
+    oneSnapshotNote: string;
+    emptyTables: string;
+    noConnection: string;
+    configErrorTitle: string;
+    configIssue: string;
+  };
+  status: {
+    active: { symbol: string; label: string };
+    rare: { symbol: string; label: string };
+    noReads: { symbol: string; label: string };
+    notEnoughData: { symbol: string; label: string };
+    growingFast: string;
+  };
+  summary: {
+    usedOfCapacity: string;
+    usedOnly: string;
+    capacityUnknown: string;
+    fillCapacity: string;
+    overCapacity: string;
+    databaseUnknown: string;
+    fillCapacityTitle: string;
+    fillCapacityHelp: string;
+  };
+  map: {
+    allSchemas: string;
+    other: string;
+    system: string;
+    outside: string;
+    free: string;
+    mapRegion: string;
+  };
+  detail: {
+    back: string;
+    hint: string;
+    size: string;
+    dataIndex: string;
+    rows: string;
+    rowApprox: string;
+    rowUnits: {
+      thousand: string;
+      million: string;
+      billion: string;
+      trillion: string;
+    };
+    sourcesButton: string;
+    sourcesTitle: string;
+    snapshotTime: string;
+    statsReset: string;
+    neverReset: string;
+    warnings: string;
+    replicaWarning: string;
+    views: string;
+    viewsList: string;
+    columns: string;
+    columnsList: string;
+    caveats: string;
+    caveatReads: string;
+    caveatRows: string;
+    caveatSize: string;
+  };
+  list: {
+    searchPlaceholder: string;
+    tableHeader: string;
+    sizeHeader: string;
+    statusHeader: string;
+    showing: string;
+    noMatches: string;
+    sortByTable: string;
+    sortBySize: string;
+    sortAscending: string;
+    sortDescending: string;
+  };
+  time: {
+    justNow: string;
+    minutesAgo: string;
+    hoursAgo: string;
+    daysAgo: string;
+  };
+  help: {
+    title: string;
+    general: string;
+  };
 }

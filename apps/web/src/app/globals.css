@@ -25,3 +25,12 @@ body {
   color: var(--foreground);
   font-family: system-ui, sans-serif;
 }
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.map-box:focus-visible {
+  outline-offset: -3px;
+}

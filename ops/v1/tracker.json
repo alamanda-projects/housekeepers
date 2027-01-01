@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2027-01-01T11:11:18.943Z",
+  "diperbarui": "2027-01-01T11:13:20.342Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T11:13:20.342Z",
+      "id": "M3-L2",
+      "status": "selesai"
+    },
     {
       "waktu": "2027-01-01T11:11:18.943Z",
       "id": "M3-L1",
@@ -294,11 +299,6 @@
     {
       "waktu": "2027-01-01T07:55:38.206Z",
       "id": "M2-R10",
-      "status": "ditambahkan"
-    },
-    {
-      "waktu": "2027-01-01T07:55:37.981Z",
-      "id": "M2-R9",
       "status": "ditambahkan"
     }
   ],
@@ -897,7 +897,7 @@
         {
           "id": "M3-L2",
           "isi": "Tata letak peta sebagai fungsi murni: `d3-hierarchy`, urutan stabil, penggabungan \"+N lain\".",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M3-L3",

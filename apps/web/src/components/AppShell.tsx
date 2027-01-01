@@ -1,0 +1,549 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ConnectionSummary, OverviewData, OverviewTable } from "@/lib/app-data";
+import type { Locale } from "@/lib/copy";
+import { getCopy } from "@/lib/copy";
+import { fill, formatAge, formatBytesValue } from "@/lib/format";
+import MapView from "./MapView";
+import ListView, { type SortKey } from "./ListView";
+import DetailPanel from "./DetailPanel";
+
+interface UrlState {
+  connection: string;
+  view: "map" | "list" | null;
+  schema: string | null;
+  q: string;
+  sort: SortKey;
+  table: number | null;
+  lang: Locale;
+}
+
+const SORTS: SortKey[] = ["size-desc", "size-asc", "name-asc", "name-desc"];
+
+function parseState(
+  query: Record<string, string | undefined>,
+  connections: ConnectionSummary[],
+  defaultConnection: string,
+  defaultLang: Locale,
+): UrlState {
+  const requestedConnection = query.connection;
+  const connection =
+    connections.some((item) => item.name === requestedConnection)
+      ? requestedConnection!
+      : defaultConnection;
+  const view = query.view === "map" || query.view === "list" ? query.view : null;
+  const lang =
+    query.lang === "id" || query.lang === "en" ? query.lang : defaultLang;
+  const sort = SORTS.includes(query.sort as SortKey)
+    ? (query.sort as SortKey)
+    : "size-desc";
+  const tableRaw = query.table;
+  const table =
+    tableRaw && /^\d+$/.test(tableRaw) && Number(tableRaw) > 0
+      ? Number(tableRaw)
+      : null;
+  return {
+    connection,
+    view,
+    schema: query.schema && query.schema.length > 0 ? query.schema : null,
+    q: query.q ?? "",
+    sort,
+    table,
+    lang,
+  };
+}
+
+function toSearch(state: UrlState, defaultLang: Locale): string {
+  const params = new URLSearchParams();
+  if (state.connection) params.set("connection", state.connection);
+  if (state.view) params.set("view", state.view);
+  if (state.schema) params.set("schema", state.schema);
+  if (state.q.trim()) params.set("q", state.q);
+  if (state.sort !== "size-desc") params.set("sort", state.sort);
+  if (state.table !== null) params.set("table", String(state.table));
+  if (state.lang !== defaultLang) params.set("lang", state.lang);
+  return params.toString();
+}
+
+interface AppShellProps {
+  connections: ConnectionSummary[];
+  initialOverview: OverviewData;
+  initialQuery: Record<string, string | undefined>;
+  defaultLang: Locale;
+  initialNow: number;
+}
+
+export default function AppShell({
+  connections,
+  initialOverview,
+  initialQuery,
+  defaultLang,
+  initialNow,
+}: AppShellProps) {
+  const defaultConnection = initialOverview.connection.name;
+  const initialState = parseState(
+    initialQuery,
+    connections,
+    defaultConnection,
+    defaultLang,
+  );
+
+  const [state, setState] = useState<UrlState>(initialState);
+  const [overview, setOverview] = useState<OverviewData | null>(initialOverview);
+  const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [narrow, setNarrow] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [capacityHelpOpen, setCapacityHelpOpen] = useState(false);
+  const [now, setNow] = useState(initialNow);
+  const overviewRef = useRef<OverviewData | null>(initialOverview);
+
+  useEffect(() => {
+    overviewRef.current = overview;
+  }, [overview]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 639px)");
+    const update = () => setNarrow(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const writeUrl = (next: UrlState, mode: "push" | "replace") => {
+    const search = toSearch(next, defaultLang);
+    const url = `${window.location.pathname}${search ? `?${search}` : ""}`;
+    if (mode === "push") {
+      window.history.pushState({ housekeepers: true }, "", url);
+    } else {
+      window.history.replaceState(window.history.state, "", url);
+    }
+  };
+
+  const apply = (next: UrlState, mode: "push" | "replace") => {
+    setState(next);
+    writeUrl(next, mode);
+  };
+
+  const loadConnection = useCallback(async (name: string) => {
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      const res = await fetch(`/api/connections/${encodeURIComponent(name)}/overview`);
+      const body = await res.json();
+      if (body.ok) {
+        setOverview(body.data as OverviewData);
+      } else {
+        setOverview(null);
+        setLoadFailed(true);
+      }
+    } catch {
+      setOverview(null);
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => {
+      const query: Record<string, string> = {};
+      const search = new URLSearchParams(window.location.search);
+      search.forEach((value, key) => {
+        query[key] = value;
+      });
+      const next = parseState(query, connections, defaultConnection, defaultLang);
+      setState(next);
+      if (overviewRef.current?.connection.name !== next.connection) {
+        void loadConnection(next.connection);
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [connections, defaultConnection, defaultLang, loadConnection]);
+
+  const copy = getCopy(state.lang);
+  const effectiveView = state.view ?? (narrow ? "list" : "map");
+
+  const applyState = (next: UrlState, mode: "push" | "replace") => {
+    apply(next, mode);
+  };
+
+  const selectTable = (id: number) => {
+    applyState({ ...state, table: id }, "push");
+  };
+
+  const closeTable = () => {
+    if (typeof window !== "undefined" && window.history.state?.housekeepers === true) {
+      window.history.back();
+    } else {
+      applyState({ ...state, table: null }, "replace");
+    }
+  };
+
+  const closeSchema = () => {
+    if (typeof window !== "undefined" && window.history.state?.housekeepers === true) {
+      window.history.back();
+    } else {
+      applyState({ ...state, schema: null, table: null }, "replace");
+    }
+  };
+
+  const zoomSchema = (schema: string) => {
+    applyState({ ...state, schema, table: null }, "push");
+  };
+
+  const clearZoom = () => {
+    applyState({ ...state, schema: null }, "replace");
+  };
+
+  const changeConnection = (name: string) => {
+    if (name === state.connection) return;
+    applyState({ ...state, connection: name, schema: null, table: null }, "push");
+    void loadConnection(name);
+  };
+
+  const changeView = (view: "map" | "list") => {
+    if (view === effectiveView && state.view === view) return;
+    applyState({ ...state, view }, "push");
+  };
+
+  const changeLang = (lang: Locale) => {
+    applyState({ ...state, lang }, "replace");
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (helpOpen) {
+        event.preventDefault();
+        setHelpOpen(false);
+        return;
+      }
+      if (state.table !== null) {
+        event.preventDefault();
+        closeTable();
+        return;
+      }
+      if (state.schema !== null) {
+        event.preventDefault();
+        closeSchema();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const selectedTable: OverviewTable | null =
+    state.table !== null && overview
+      ? overview.tables.find((table) => table.id === state.table) ?? null
+      : null;
+
+  const hrefForTable = (id: number) => {
+    const next = { ...state, table: id };
+    const search = toSearch(next, defaultLang);
+    return `${typeof window !== "undefined" ? window.location.pathname : "/"}?${search}`;
+  };
+
+  let freshness: string | null = null;
+  if (overview?.snapshot) {
+    const age = formatAge(now - overview.snapshot.takenAt, copy.time);
+    const failedAfter =
+      overview.latestAttempt !== null &&
+      !overview.latestAttempt.ok &&
+      overview.latestAttempt.takenAt > overview.snapshot.takenAt;
+    freshness = fill(failedAfter ? copy.nav.dataFailed : copy.nav.dataLabel, { age });
+  }
+
+  const box = overview?.box ?? null;
+  const snapshot = overview?.snapshot ?? null;
+  const warnings = snapshot?.warnings ?? [];
+
+  let summaryContent: React.ReactNode = null;
+  if (snapshot) {
+    if (!box) {
+      summaryContent = <span>{copy.summary.databaseUnknown}</span>;
+    } else {
+      const used = formatBytesValue(box.usedBytes, state.lang);
+      if (box.excessBytes > 0) {
+        summaryContent = (
+          <span className="flex flex-wrap items-center gap-1">
+            <span>{fill(copy.summary.usedOnly, { used })}</span>
+            <span>·</span>
+            <span>
+              {fill(copy.summary.overCapacity, {
+                excess: formatBytesValue(box.excessBytes, state.lang),
+              })}
+            </span>
+          </span>
+        );
+      } else if (box.source === "unknown" || box.usedPercent === null) {
+        summaryContent = (
+          <span className="flex flex-wrap items-center gap-2">
+            <span>{fill(copy.summary.usedOnly, { used })}</span>
+            <span>·</span>
+            <span>{copy.summary.capacityUnknown}</span>
+            <button
+              type="button"
+              onClick={() => setCapacityHelpOpen((value) => !value)}
+              aria-expanded={capacityHelpOpen}
+              className="border border-current px-2 py-0.5 text-sm"
+            >
+              {copy.summary.fillCapacity}
+            </button>
+          </span>
+        );
+      } else {
+        summaryContent = (
+          <span>
+            {fill(copy.summary.usedOfCapacity, {
+              used,
+              capacity: formatBytesValue(box.outerBytes, state.lang),
+              percent: box.usedPercent,
+            })}
+          </span>
+        );
+      }
+    }
+  }
+
+  const activeConnection =
+    connections.find((item) => item.name === state.connection) ?? connections[0];
+
+  let mainState: React.ReactNode = null;
+  if (!overview || loading) {
+    mainState = <p className="p-4 text-sm">{copy.common.loading}</p>;
+  } else if (loadFailed) {
+    mainState = (
+      <p className="p-4 text-sm">{copy.connectionErrors.UNKNOWN.cause}</p>
+    );
+  } else if (!overview.snapshot) {
+    if (overview.latestAttempt && !overview.latestAttempt.ok) {
+      const code = overview.latestAttempt.errorCode as
+        | keyof typeof copy.connectionErrors
+        | null;
+      const info = copy.connectionErrors[code ?? "UNKNOWN"] ?? copy.connectionErrors.UNKNOWN;
+      mainState = (
+        <div className="space-y-2 p-4 text-sm">
+          <p>{info.cause}</p>
+          <p>{info.fix}</p>
+        </div>
+      );
+    } else {
+      mainState = (
+        <p className="p-4 text-sm">
+          {fill(copy.nav.firstSnapshot, { name: overview.connection.name })}
+        </p>
+      );
+    }
+  } else if (overview.tables.length === 0) {
+    mainState = <p className="p-4 text-sm">{copy.nav.emptyTables}</p>;
+  } else {
+    mainState = (
+      <>
+        <div className="flex flex-wrap items-center gap-2 border-y border-[var(--border)] px-4 py-2">
+          <div className="flex items-center gap-1" role="group" aria-label={copy.nav.map}>
+            <button
+              type="button"
+              aria-pressed={effectiveView === "map"}
+              onClick={() => changeView("map")}
+              className={`border px-2 py-1 text-sm ${
+                effectiveView === "map"
+                  ? "border-current bg-[var(--muted)] font-semibold"
+                  : "border-[var(--border)]"
+              }`}
+            >
+              {copy.nav.map}
+            </button>
+            <button
+              type="button"
+              aria-pressed={effectiveView === "list"}
+              onClick={() => changeView("list")}
+              className={`border px-2 py-1 text-sm ${
+                effectiveView === "list"
+                  ? "border-current bg-[var(--muted)] font-semibold"
+                  : "border-[var(--border)]"
+              }`}
+            >
+              {copy.nav.list}
+            </button>
+          </div>
+        </div>
+        <div className="p-4">
+          {effectiveView === "map" && box ? (
+            <MapView
+              tables={overview.tables}
+              box={box}
+              zoomSchema={state.schema}
+              selectedTableId={state.table}
+              onSelectTable={selectTable}
+              onZoomSchema={zoomSchema}
+              onClearZoom={clearZoom}
+              copy={copy}
+              locale={state.lang}
+            />
+          ) : effectiveView === "list" ? (
+            <ListView
+              tables={overview.tables}
+              selectedTableId={state.table}
+              query={state.q}
+              sort={state.sort}
+              onQuery={(q) => applyState({ ...state, q }, "replace")}
+              onSort={(sort) => applyState({ ...state, sort }, "replace")}
+              onSelectTable={selectTable}
+              hrefForTable={hrefForTable}
+              copy={copy}
+              locale={state.lang}
+            />
+          ) : (
+            <p className="text-sm">{copy.summary.databaseUnknown}</p>
+          )}
+        </div>
+        <footer className="flex flex-wrap gap-4 border-t border-[var(--border)] px-4 py-2 text-xs">
+          <span>
+            {copy.status.active.symbol} {copy.status.active.label}
+          </span>
+          <span>
+            {copy.status.rare.symbol} {copy.status.rare.label}
+          </span>
+          <span>
+            {copy.status.noReads.symbol} {copy.status.noReads.label}
+          </span>
+          <span>
+            {copy.status.notEnoughData.symbol} {copy.status.notEnoughData.label}
+          </span>
+        </footer>
+      </>
+    );
+  }
+
+  const asideClass = selectedTable
+    ? "fixed inset-0 z-30 overflow-auto bg-[var(--background)] p-4 lg:static lg:inset-auto lg:z-auto lg:border-l lg:border-[var(--border)] lg:bg-transparent"
+    : "border-t border-[var(--border)] p-4 lg:border-l lg:border-t-0";
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] px-4 py-3">
+        <h1 className="text-lg font-semibold">{copy.home.title}</h1>
+        <label className="flex items-center gap-2 text-sm">
+          <span className="sr-only">{copy.nav.connection}</span>
+          <select
+            value={state.connection}
+            onChange={(event) => changeConnection(event.target.value)}
+            aria-label={copy.nav.connection}
+            className="border border-[var(--border)] bg-[var(--background)] px-2 py-1"
+          >
+            {connections.map((connection) => (
+              <option key={connection.name} value={connection.name}>
+                {connection.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="ml-auto flex flex-wrap items-center gap-3 text-sm">
+          {freshness && <span>{freshness}</span>}
+          <div
+            className="flex items-center gap-1"
+            role="group"
+            aria-label={copy.nav.language}
+          >
+            <button
+              type="button"
+              aria-pressed={state.lang === "id"}
+              onClick={() => changeLang("id")}
+              className={`border px-1 text-xs ${
+                state.lang === "id" ? "border-current font-semibold" : "border-[var(--border)]"
+              }`}
+            >
+              ID
+            </button>
+            <button
+              type="button"
+              aria-pressed={state.lang === "en"}
+              onClick={() => changeLang("en")}
+              className={`border px-1 text-xs ${
+                state.lang === "en" ? "border-current font-semibold" : "border-[var(--border)]"
+              }`}
+            >
+              EN
+            </button>
+          </div>
+          <button
+            type="button"
+            aria-label={copy.nav.help}
+            onClick={() => setHelpOpen((value) => !value)}
+            className="border border-current px-1 text-xs"
+          >
+            ?
+          </button>
+        </div>
+      </header>
+
+      {snapshot && (
+        <section className="px-4 py-3 text-base">
+          <div>{summaryContent}</div>
+          {capacityHelpOpen && box && (box.source === "unknown" || box.usedPercent === null) && (
+            <div className="mt-2 border border-[var(--border)] p-2 text-sm">
+              <p className="font-medium">{copy.summary.fillCapacityTitle}</p>
+              <p>{copy.summary.fillCapacityHelp}</p>
+            </div>
+          )}
+          {overview?.snapshotCount === 1 && (
+            <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+              {copy.nav.oneSnapshotNote}
+            </p>
+          )}
+        </section>
+      )}
+
+      <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <section className="min-w-0">{mainState}</section>
+        <aside className={asideClass}>
+          <DetailPanel
+            key={selectedTable?.id ?? "none"}
+            table={selectedTable}
+            snapshot={snapshot}
+            onBack={closeTable}
+            copy={copy}
+            locale={state.lang}
+          />
+        </aside>
+      </main>
+
+      {helpOpen && (
+        <div
+          className="fixed inset-0 z-40 flex items-start justify-center bg-black/30 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={copy.help.title}
+        >
+          <div className="mt-16 w-full max-w-lg border border-[var(--border)] bg-[var(--background)] p-4">
+            <h2 className="text-base font-semibold">{copy.help.title}</h2>
+            <p className="mt-2 text-sm">{copy.help.general}</p>
+            {warnings.includes("REPLICA_STATS") && (
+              <p className="mt-2 text-sm">{copy.detail.replicaWarning}</p>
+            )}
+            <button
+              type="button"
+              onClick={() => setHelpOpen(false)}
+              className="mt-4 border border-current px-2 py-1 text-sm"
+            >
+              {copy.nav.close}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!activeConnection && (
+        <p className="p-4 text-sm">{copy.nav.noConnection}</p>
+      )}
+    </div>
+  );
+}
