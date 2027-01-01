@@ -128,4 +128,116 @@ describe("paket skill data-housekeeping", () => {
     }
     expect(dmbok).toContain("does not claim compliance or certification");
   });
+
+  it("M2-L3 templates kebijakan, register, keputusan, laporan, dan lima skrip sesuai 06", () => {
+    for (const file of [
+      "templates/policy.yaml",
+      "templates/register.yaml",
+      "templates/decision.md",
+      "templates/report.md",
+      "templates/scripts/1-archive.sql",
+      "templates/scripts/2-verify.sql",
+      "templates/scripts/3-quarantine.sql",
+      "templates/scripts/4-drop.sql",
+      "templates/scripts/rollback.sql",
+    ]) {
+      expect(existsSync(join(skillRoot, file)), file).toBe(true);
+    }
+
+    const policy = parse(readSkill("templates/policy.yaml")) as Record<string, unknown>;
+    expect(policy).toMatchObject({
+      version: 1,
+      rules: { active_days: 7, idle_days: 90, min_size: "1GB" },
+      quarantine_days: 30,
+      review_every_days: 90,
+      sensitivity: ["public", "internal", "confidential", "restricted"],
+      retention_classes: {},
+      archive_location: null,
+    });
+
+    const register = parse(readSkill("templates/register.yaml")) as {
+      version: number;
+      assets: Array<Record<string, unknown>>;
+    };
+    expect(register.version).toBe(1);
+    expect(register.assets).toHaveLength(1);
+    expect(register.assets[0]).toMatchObject({
+      asset: "logs.audit_2023",
+      owner: null,
+      steward: null,
+      domain: null,
+      sensitivity: null,
+      retention: { class: null, keep_until: null, dispose_by: null, basis: null },
+      legal_hold: false,
+      recommendation: "needs_owner",
+      decision: null,
+      next_review: null,
+    });
+
+    const decision = readSkill("templates/decision.md");
+    for (const token of [
+      "status: proposed",
+      "approved_by",
+      "approved_at",
+      "steward_approved_by",
+      "same_person_note",
+      "copies: []",
+      "removed_at",
+      "confirmed_by",
+      "executed",
+      "verified",
+    ]) {
+      expect(decision, token).toContain(token);
+    }
+
+    const report = readSkill("templates/report.md");
+    for (const token of [
+      "Inventory used",
+      "Recommendation",
+      "Estimated bytes",
+      "Evidence",
+      "Unknown",
+      "dispose_by",
+      "safe to delete",
+    ]) {
+      expect(report, token).toContain(token);
+    }
+
+    for (const name of [
+      "1-archive.sql",
+      "2-verify.sql",
+      "3-quarantine.sql",
+      "4-drop.sql",
+      "rollback.sql",
+    ]) {
+      const script = readSkill(`templates/scripts/${name}`);
+      expect(script, name).toContain("Decision ID: {{decision_id}}");
+      expect(script, name).toContain("Approved by: {{approved_by}} at {{approved_at}}");
+      expect(script, name).toContain("Prerequisites:");
+      expect(script, name).toContain("\\set ON_ERROR_STOP on");
+      const code = script
+        .split("\n")
+        .filter((line) => !line.trimStart().startsWith("--"))
+        .join("\n");
+      expect(code, name).not.toMatch(/\bCASCADE\b/i);
+    }
+    const archive = readSkill("templates/scripts/1-archive.sql");
+    expect(archive).toContain("\\copy");
+    expect(archive).toContain("BEGIN READ ONLY");
+    const verify = readSkill("templates/scripts/2-verify.sql");
+    expect(verify).toContain("restore verification failed");
+    expect(verify).toContain("row checksum mismatch");
+    const quarantine = readSkill("templates/scripts/3-quarantine.sql");
+    expect(quarantine).toContain("reads_baseline");
+    expect(quarantine).toContain("RENAME TO");
+    expect(quarantine).toContain("COMMENT ON TABLE");
+    const drop = readSkill("templates/scripts/4-drop.sql");
+    expect(drop).toContain("read during quarantine");
+    expect(drop).toContain("refusing to drop");
+    expect(drop).toContain("pg_stat_clear_snapshot");
+    expect(drop).toContain("DROP TABLE");
+    const rollback = readSkill("templates/scripts/rollback.sql");
+    expect(rollback).toContain("RENAME TO");
+    expect(rollback).toContain("original_comment");
+  });
 });

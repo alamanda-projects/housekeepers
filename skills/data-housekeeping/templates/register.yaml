@@ -1,0 +1,13 @@
+# templates/register.yaml
+version: 1
+assets:
+  - asset: logs.audit_2023
+    owner: null
+    steward: null
+    domain: null
+    sensitivity: null
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: needs_owner
+    decision: null          # path ke decisions/*.md
+    next_review: null

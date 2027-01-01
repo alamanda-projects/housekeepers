@@ -1,0 +1,11 @@
+# templates/policy.yaml
+version: 1
+rules:
+  active_days: 7
+  idle_days: 90
+  min_size: 1GB
+quarantine_days: 30
+review_every_days: 90
+sensitivity: [public, internal, confidential, restricted]
+retention_classes: {}   # diisi organisasi, contoh: finance: { keep_for: 10y, dispose_after: null, basis: "..." }
+archive_location: null
