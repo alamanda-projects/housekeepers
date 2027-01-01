@@ -17,11 +17,6 @@ export interface MapLayoutInput {
   outsideBytes: number | null;
   emptyBytes: number | null;
   tables: MapTableInput[];
-  /**
-   * Tables smaller than this share of the root are merged into "+N lain".
-   * Default is 2% of the outer box.
-   */
-  minBoxShare?: number;
 }
 
 export interface BoxRect {
@@ -74,12 +69,18 @@ export interface MapLayout {
   categories: CategoryLayout[];
 }
 
-const DEFAULT_MIN_SHARE = 0.02;
-
 export const MAP_MIN_FONT_PX = 12;
 export const MAP_TITLE_HEIGHT_PX = 18;
+/** Border + padding reserved inside every table box (matches MapView CSS). */
+export const MAP_BOX_CHROME_X = 10;
+export const MAP_BOX_CHROME_Y = 6;
 const TITLE_H_PADDING = 12;
 const TITLE_MIN_CONTENT_ROOM = 24;
+const MAX_MERGE_ITERATIONS = 40;
+
+export function mapLineHeight(fontSize: number): number {
+  return Math.ceil(fontSize * 1.25);
+}
 
 /**
  * Deterministic width estimate for text rendered in the map. Conservative
@@ -107,14 +108,9 @@ function schemaTitleInfo(schema: string, bytes: number, rect: BoxRect): TitleInf
   const title = `${schema} ${formatBytesValue(bytes, "en")}`;
   const width = approxTextWidth(title, MAP_MIN_FONT_PX) + TITLE_H_PADDING;
   const height = MAP_TITLE_HEIGHT_PX;
-  const visible =
-    rect.width >= width &&
-    rect.height >= height + TITLE_MIN_CONTENT_ROOM;
+  const visible = rect.width >= width && rect.height >= height + TITLE_MIN_CONTENT_ROOM;
   if (!visible) return { visible: false, rect: null };
-  return {
-    visible: true,
-    rect: { x: rect.x, y: rect.y, width, height },
-  };
+  return { visible: true, rect: { x: rect.x, y: rect.y, width, height } };
 }
 
 function titleInsetTop(box: BoxRect, title: BoxRect | null): number {
@@ -141,23 +137,22 @@ type SchemaLeafData =
 
 type CategoryData = { kind: "category"; key: "system" | "outside" | "empty"; bytes: number; value: number };
 
-type LeafData = SchemaLeafData | CategoryData;
-
 interface SchemaData {
   kind: "schema";
   schema: string;
   bytes: number;
-  leaves: SchemaLeafData[];
   value: number;
 }
+
+type RootChildData = SchemaData | CategoryData;
 
 interface RootData {
   kind: "root";
-  children: Array<SchemaData | CategoryData>;
+  children: RootChildData[];
   value: number;
 }
 
-type LayoutNodeData = RootData | SchemaData | LeafData;
+type LayoutNodeData = RootData | RootChildData;
 
 function safeNumber(value: number | null | undefined): number {
   if (value === null || value === undefined) return 0;
@@ -168,6 +163,10 @@ function safeNumber(value: number | null | undefined): number {
 /** Deterministic ordering by UTF-16 code units, never by changing sizes or locale. */
 function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function compareTable(a: NormalizedTable, b: NormalizedTable): number {
+  return compareText(a.schema, b.schema) || compareText(a.name, b.name) || a.id - b.id;
 }
 
 function sanitizeRect(x0: number, y0: number, x1: number, y1: number): BoxRect {
@@ -182,74 +181,101 @@ function zeroRectAt(x: number, y: number): BoxRect {
   return { x, y, width: 0, height: 0 };
 }
 
-/**
- * Pure map layout (no time, randomness, or DOM).
- *
- * Ordering rule: schemas and tables are always ordered by their names
- * (UTF-16 code units), never by byte size, so a 1% size change cannot swap
- * them. Categories have a fixed order: system, outside, empty. Tables below
- * `minBoxShare` of the root (unless they are the only table in a schema) are
- * merged into one "+N lain" box per schema whose bytes and count are exact.
- *
- * The root area always equals `width * height`; leaf areas are proportional
- * to their bytes, including system, outside, empty, and merged boxes.
- */
-export function buildMapLayout(input: MapLayoutInput): MapLayout {
-  const width = Number.isFinite(input.width) && input.width > 0 ? input.width : 0;
-  const height = Number.isFinite(input.height) && input.height > 0 ? input.height : 0;
+function tableFitsAtSize(table: NormalizedTable, rect: BoxRect, insetTop: number): boolean {
+  if (rect.width <= 0 || rect.height <= 0) return false;
+  const contentWidth = rect.width - MAP_BOX_CHROME_X;
+  const contentHeight = rect.height - MAP_BOX_CHROME_Y - insetTop;
+  if (contentHeight < mapLineHeight(MAP_MIN_FONT_PX)) return false;
+  return approxTextWidth(table.name, MAP_MIN_FONT_PX) <= contentWidth;
+}
 
-  const tables: NormalizedTable[] = [...input.tables]
-    .map((table) => ({ ...table, bytes: safeNumber(table.bytes) }))
-    .sort(
-      (a, b) =>
-        compareText(a.schema, b.schema) ||
-        compareText(a.name, b.name) ||
-        a.id - b.id,
-    );
+interface LeafRectMap {
+  tableRects: Map<NormalizedTable, BoxRect>;
+  otherRect: BoxRect | null;
+}
 
-  const tableSum = tables.reduce((sum, table) => sum + table.bytes, 0);
-  let total = safeNumber(input.outerBytes);
-  if (tableSum > total) total = tableSum;
-
-  let remaining = total - tableSum;
-  let system = Math.min(safeNumber(input.systemBytes), remaining);
-  remaining -= system;
-  const outside = input.outsideBytes === null ? 0 : Math.min(safeNumber(input.outsideBytes), remaining);
-  remaining -= outside;
-  let empty = input.emptyBytes === null ? 0 : Math.min(safeNumber(input.emptyBytes), remaining);
-  remaining -= empty;
-  if (remaining > 0) {
-    // Keep the sum equal to the outer box even for slightly inconsistent input.
-    if (input.emptyBytes !== null) empty += remaining;
-    else system += remaining;
+function layoutSchemaLeaves(leaves: SchemaLeafData[], schemaRect: BoxRect): LeafRectMap {
+  const tableRects = new Map<NormalizedTable, BoxRect>();
+  let otherRect: BoxRect | null = null;
+  const total = leaves.reduce((sum, leaf) => sum + leaf.value, 0);
+  if (total <= 0 || schemaRect.width <= 0 || schemaRect.height <= 0) {
+    for (const leaf of leaves) {
+      const rect = zeroRectAt(schemaRect.x, schemaRect.y);
+      if (leaf.kind === "table") tableRects.set(leaf.table, rect);
+      else otherRect = rect;
+    }
+    return { tableRects, otherRect };
   }
 
-  const minShare = input.minBoxShare ?? DEFAULT_MIN_SHARE;
-  const thresholdBytes = total * Math.max(0, minShare);
+  const root = hierarchy<{ kind: "root"; children: SchemaLeafData[] } | SchemaLeafData>({
+    kind: "root",
+    children: leaves,
+  }, (node) => (node.kind === "root" ? node.children : undefined)).sum((node) =>
+    node.kind === "table" || node.kind === "other" ? node.value : 0,
+  );
 
-  const schemaNames = [...new Set(tables.map((table) => table.schema))].sort(compareText);
+  const layoutRoot = treemap<{ kind: "root"; children: SchemaLeafData[] } | SchemaLeafData>()
+    .tile(treemapSquarify)
+    .size([schemaRect.width, schemaRect.height])
+    .paddingInner(0)
+    .paddingOuter(0)(root) as HierarchyRectangularNode<{ kind: "root"; children: SchemaLeafData[] } | SchemaLeafData>;
 
-  const schemaData: SchemaData[] = schemaNames.map((schemaName) => {
-    const schemaTables = tables.filter((table) => table.schema === schemaName);
-    const leaves: SchemaLeafData[] = [];
-    const merged: NormalizedTable[] = [];
-    const canMerge = schemaTables.length > 1;
-
-    for (const table of schemaTables) {
-      const keep = !canMerge || (table.bytes > 0 && table.bytes >= thresholdBytes);
-      if (keep) {
-        leaves.push({
-          kind: "table",
-          schema: schemaName,
-          table,
-          bytes: table.bytes,
-          value: table.bytes,
-        });
-      } else {
-        merged.push(table);
-      }
+  const byLeaf = new Map<SchemaLeafData, HierarchyRectangularNode<{ kind: "root"; children: SchemaLeafData[] } | SchemaLeafData>>();
+  layoutRoot.each((node) => {
+    if (node.data.kind === "table" || node.data.kind === "other") {
+      byLeaf.set(node.data, node);
     }
+  });
 
+  for (const leaf of leaves) {
+    const node = byLeaf.get(leaf);
+    const rect = node
+      ? sanitizeRect(
+          node.x0 + schemaRect.x,
+          node.y0 + schemaRect.y,
+          node.x1 + schemaRect.x,
+          node.y1 + schemaRect.y,
+        )
+      : zeroRectAt(schemaRect.x, schemaRect.y);
+    if (leaf.kind === "table") tableRects.set(leaf.table, rect);
+    else otherRect = rect;
+  }
+  return { tableRects, otherRect };
+}
+
+interface SchemaLeafResult {
+  leaves: SchemaLeafData[];
+  rects: LeafRectMap;
+}
+
+function layoutSchemaWithMerging(
+  schemaName: string,
+  schemaTables: NormalizedTable[],
+  schemaRect: BoxRect,
+  title: TitleInfo,
+): SchemaLeafResult {
+  const singleLeaves: SchemaLeafData[] = schemaTables.map((table) => ({
+    kind: "table",
+    schema: schemaName,
+    table,
+    bytes: table.bytes,
+    value: table.bytes,
+  }));
+  if (schemaTables.length <= 1) {
+    return { leaves: singleLeaves, rects: layoutSchemaLeaves(singleLeaves, schemaRect) };
+  }
+
+  let active = [...schemaTables];
+  let merged: NormalizedTable[] = [];
+
+  for (let iteration = 0; iteration < MAX_MERGE_ITERATIONS; iteration++) {
+    const leaves: SchemaLeafData[] = active.map((table) => ({
+      kind: "table",
+      schema: schemaName,
+      table,
+      bytes: table.bytes,
+      value: table.bytes,
+    }));
     if (merged.length > 0) {
       const bytes = merged.reduce((sum, table) => sum + table.bytes, 0);
       leaves.push({
@@ -262,13 +288,108 @@ export function buildMapLayout(input: MapLayoutInput): MapLayout {
       });
     }
 
-    const bytes = schemaTables.reduce((sum, table) => sum + table.bytes, 0);
-    return { kind: "schema", schema: schemaName, bytes, leaves, value: bytes };
+    const rects = layoutSchemaLeaves(leaves, schemaRect);
+    const failing = active.filter((table) => {
+      const rect = rects.tableRects.get(table);
+      if (!rect) return true;
+      const inset = titleInsetTop(rect, title.rect);
+      return !tableFitsAtSize(table, rect, inset);
+    });
+
+    if (failing.length === 0) {
+      return { leaves, rects };
+    }
+    if (active.length === failing.length) {
+      // Everything left is unreadable: keep one merged box.
+      merged = [...merged, ...active].sort(compareTable);
+      active = [];
+      const finalLeaves: SchemaLeafData[] = [];
+      const bytes = merged.reduce((sum, table) => sum + table.bytes, 0);
+      finalLeaves.push({
+        kind: "other",
+        schema: schemaName,
+        count: merged.length,
+        bytes,
+        tableIds: merged.map((table) => table.id),
+        value: bytes,
+      });
+      return { leaves: finalLeaves, rects: layoutSchemaLeaves(finalLeaves, schemaRect) };
+    }
+
+    const failingIds = new Set(failing.map((table) => table.id));
+    merged = [...merged, ...failing].sort(compareTable);
+    active = active.filter((table) => !failingIds.has(table.id));
+  }
+
+  // Safety net for pathological inputs: merge anything still active.
+  merged = [...merged, ...active].sort(compareTable);
+  const finalLeaves: SchemaLeafData[] = merged.length > 0
+    ? [{
+        kind: "other",
+        schema: schemaName,
+        count: merged.length,
+        bytes: merged.reduce((sum, table) => sum + table.bytes, 0),
+        tableIds: merged.map((table) => table.id),
+        value: merged.reduce((sum, table) => sum + table.bytes, 0),
+      }]
+    : [];
+  return { leaves: finalLeaves, rects: layoutSchemaLeaves(finalLeaves, schemaRect) };
+}
+
+/**
+ * Pure map layout (no time, randomness, or DOM).
+ *
+ * Ordering rule: schemas and tables are always ordered by their names
+ * (UTF-16 code units), never by byte size, so a 1% size change cannot swap
+ * them. Categories have a fixed order: system, outside, empty.
+ *
+ * A table is merged into one "+N lain" box per schema only when its box is too
+ * small to show its name at the minimum font size (12 px) at the given screen
+ * dimensions. Merging is deterministic for the same dimensions. The root area
+ * always equals `width * height`; leaf areas are proportional to their bytes,
+ * including system, outside, empty, and merged boxes.
+ */
+export function buildMapLayout(input: MapLayoutInput): MapLayout {
+  const width = Number.isFinite(input.width) && input.width > 0 ? input.width : 0;
+  const height = Number.isFinite(input.height) && input.height > 0 ? input.height : 0;
+
+  const tables: NormalizedTable[] = [...input.tables]
+    .map((table) => ({ ...table, bytes: safeNumber(table.bytes) }))
+    .sort(compareTable);
+
+  const tableSum = tables.reduce((sum, table) => sum + table.bytes, 0);
+  let total = safeNumber(input.outerBytes);
+  if (tableSum > total) total = tableSum;
+
+  let remaining = total - tableSum;
+  let systemBytes = Math.min(safeNumber(input.systemBytes), remaining);
+  remaining -= systemBytes;
+  const outside = input.outsideBytes === null ? 0 : Math.min(safeNumber(input.outsideBytes), remaining);
+  remaining -= outside;
+  let empty = input.emptyBytes === null ? 0 : Math.min(safeNumber(input.emptyBytes), remaining);
+  remaining -= empty;
+  if (remaining > 0) {
+    // Keep the sum equal to the outer box even for slightly inconsistent input.
+    if (input.emptyBytes !== null) empty += remaining;
+    else systemBytes += remaining;
+  }
+
+  const schemaNames = [...new Set(tables.map((table) => table.schema))].sort(compareText);
+  const schemaTablesByName = new Map<string, NormalizedTable[]>();
+  for (const name of schemaNames) {
+    schemaTablesByName.set(name, tables.filter((table) => table.schema === name));
+  }
+
+  const schemaData: SchemaData[] = schemaNames.map((schemaName) => {
+    const bytes = schemaTablesByName
+      .get(schemaName)!
+      .reduce((sum, table) => sum + table.bytes, 0);
+    return { kind: "schema", schema: schemaName, bytes, value: bytes };
   });
 
   const categories: CategoryData[] = [];
-  if (system > 0) {
-    categories.push({ kind: "category", key: "system", bytes: system, value: system });
+  if (systemBytes > 0) {
+    categories.push({ kind: "category", key: "system", bytes: systemBytes, value: systemBytes });
   }
   if (outside > 0) {
     categories.push({ kind: "category", key: "outside", bytes: outside, value: outside });
@@ -283,15 +404,9 @@ export function buildMapLayout(input: MapLayoutInput): MapLayout {
     value: total,
   };
 
-  const root = hierarchy<LayoutNodeData>(rootData, (node) => {
-    if (node.kind === "root") return node.children;
-    if (node.kind === "schema") return node.leaves;
-    return undefined;
-  }).sum((node) =>
-    node.kind === "table" || node.kind === "other" || node.kind === "category"
-      ? node.value
-      : 0,
-  );
+  const root = hierarchy<LayoutNodeData>(rootData, (node) =>
+    node.kind === "root" ? node.children : undefined,
+  ).sum((node) => (node.kind === "root" ? 0 : node.value));
 
   const layoutRoot = treemap<LayoutNodeData>()
     .tile(treemapSquarify)
@@ -299,9 +414,11 @@ export function buildMapLayout(input: MapLayoutInput): MapLayout {
     .paddingInner(0)
     .paddingOuter(0)(root) as HierarchyRectangularNode<LayoutNodeData>;
 
-  const nodeByData = new Map<LayoutNodeData, HierarchyRectangularNode<LayoutNodeData>>();
+  const nodeByData = new Map<RootChildData, HierarchyRectangularNode<LayoutNodeData>>();
   layoutRoot.each((node) => {
-    nodeByData.set(node.data, node);
+    if (node.data.kind === "schema" || node.data.kind === "category") {
+      nodeByData.set(node.data, node);
+    }
   });
 
   const schemas: SchemaLayout[] = schemaData.map((schemaNodeData) => {
@@ -309,13 +426,19 @@ export function buildMapLayout(input: MapLayoutInput): MapLayout {
     const schemaRect = schemaNode
       ? sanitizeRect(schemaNode.x0, schemaNode.y0, schemaNode.x1, schemaNode.y1)
       : sanitizeRect(0, 0, 0, 0);
-
     const title = schemaTitleInfo(schemaNodeData.schema, schemaNodeData.bytes, schemaRect);
-    const boxes: TableOrOtherBox[] = schemaNodeData.leaves.map((leaf) => {
-      const leafNode = nodeByData.get(leaf);
-      const rect = leafNode
-        ? sanitizeRect(leafNode.x0, leafNode.y0, leafNode.x1, leafNode.y1)
-        : zeroRectAt(schemaRect.x, schemaRect.y);
+    const result = layoutSchemaWithMerging(
+      schemaNodeData.schema,
+      schemaTablesByName.get(schemaNodeData.schema) ?? [],
+      schemaRect,
+      title,
+    );
+
+    const boxes: TableOrOtherBox[] = result.leaves.map((leaf) => {
+      const rect =
+        leaf.kind === "table"
+          ? result.rects.tableRects.get(leaf.table) ?? zeroRectAt(schemaRect.x, schemaRect.y)
+          : result.rects.otherRect ?? zeroRectAt(schemaRect.x, schemaRect.y);
       const insetTop = titleInsetTop(rect, title.rect);
       if (leaf.kind === "table") {
         return {

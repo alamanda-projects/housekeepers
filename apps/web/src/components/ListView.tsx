@@ -4,7 +4,7 @@ import type { MouseEvent } from "react";
 import type { Copy } from "@/lib/copy/types";
 import type { Locale } from "@/lib/copy";
 import type { OverviewTable } from "@/lib/app-data";
-import { formatBytesValue } from "@/lib/format";
+import { fill, formatBytesValue } from "@/lib/format";
 
 export type SortKey = "size-desc" | "size-asc" | "name-asc" | "name-desc";
 
@@ -13,6 +13,8 @@ interface ListViewProps {
   selectedTableId: number | null;
   query: string;
   sort: SortKey;
+  schemaFilter: string | null;
+  onClearSchemaFilter: () => void;
   onQuery: (value: string) => void;
   onSort: (sort: SortKey) => void;
   onSelectTable: (id: number) => void;
@@ -29,12 +31,16 @@ function filteredAndSorted(
   tables: OverviewTable[],
   query: string,
   sort: SortKey,
+  schemaFilter: string | null,
 ): OverviewTable[] {
   const needle = query.trim().toLowerCase();
+  const scoped = schemaFilter
+    ? tables.filter((table) => table.schema === schemaFilter)
+    : tables;
   const filtered =
     needle.length === 0
-      ? [...tables]
-      : tables.filter((table) => {
+      ? [...scoped]
+      : scoped.filter((table) => {
           const full = `${table.schema}.${table.name}`.toLowerCase();
           return full.includes(needle);
         });
@@ -61,6 +67,8 @@ export default function ListView({
   selectedTableId,
   query,
   sort,
+  schemaFilter,
+  onClearSchemaFilter,
   onQuery,
   onSort,
   onSelectTable,
@@ -68,7 +76,10 @@ export default function ListView({
   copy,
   locale,
 }: ListViewProps) {
-  const rows = filteredAndSorted(tables, query, sort);
+  const rows = filteredAndSorted(tables, query, sort, schemaFilter);
+  const totalInScope = schemaFilter
+    ? tables.filter((table) => table.schema === schemaFilter).length
+    : tables.length;
   const status = copy.status.notEnoughData;
 
   const activate = (event: MouseEvent<HTMLAnchorElement>, id: number) => {
@@ -110,6 +121,18 @@ export default function ListView({
 
   return (
     <div>
+      {schemaFilter && (
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+          <span>{fill(copy.list.schemaFilter, { schema: schemaFilter })}</span>
+          <button
+            type="button"
+            onClick={onClearSchemaFilter}
+            className="border border-current px-2 py-0.5 text-sm"
+          >
+            {copy.map.allSchemas}
+          </button>
+        </div>
+      )}
       <div className="mb-2">
         <input
           type="search"
@@ -197,7 +220,7 @@ export default function ListView({
           ? copy.list.noMatches
           : copy.list.showing
               .replace("{shown}", String(rows.length))
-              .replace("{total}", String(tables.length))}
+              .replace("{total}", String(totalInScope))}
       </p>
     </div>
   );

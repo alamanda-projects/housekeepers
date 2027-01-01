@@ -47,6 +47,8 @@ describe("daftar (M3-L5)", () => {
         selectedTableId={null}
         query=""
         sort="size-desc"
+        schemaFilter={null}
+        onClearSchemaFilter={vi.fn()}
         onQuery={onQuery}
         onSort={onSort}
         onSelectTable={onSelectTable}
@@ -104,6 +106,17 @@ describe("daftar (M3-L5)", () => {
     expect(document.activeElement).toBe(link);
     await user.keyboard("{Enter}");
     expect(onSelectTable).toHaveBeenCalledWith(1);
+  });
+
+  it("M3-R2 schemaFilter menyaring daftar ke satu schema dan bisa dibersihkan", () => {
+    const onClear = vi.fn();
+    renderList({ schemaFilter: "sales", onClearSchemaFilter: onClear });
+    expect(screen.getByText("sales.orders")).toBeTruthy();
+    expect(screen.getByText("sales.items")).toBeTruthy();
+    expect(screen.queryByText("crm.import_baru")).toBeNull();
+    expect(screen.getByText(/Menampilkan 2 dari 2/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Semua schema" }));
+    expect(onClear).toHaveBeenCalled();
   });
 
   it("M3-L5 nomor urut tidak bergantung pada ukuran yang sama (stabil)", () => {

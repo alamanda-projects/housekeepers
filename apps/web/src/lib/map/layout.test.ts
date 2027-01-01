@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildMapLayout, type MapLayoutInput, type MapTableInput } from "./layout";
+import {
+  approxTextWidth,
+  buildMapLayout,
+  MAP_BOX_CHROME_X,
+  MAP_BOX_CHROME_Y,
+  MAP_MIN_FONT_PX,
+  mapLineHeight,
+  type MapLayoutInput,
+  type MapTableInput,
+} from "./layout";
 
 const GB = 1_000_000_000;
 
@@ -60,9 +69,19 @@ describe("tata letak peta (M3-L2)", () => {
       "+14",
     ]);
     const logs = layout.schemas.find((s) => s.schema === "logs")!;
-    expect(logs.tables.find((t) => t.kind === "other")).toMatchObject({ count: 3, bytes: 8 * GB });
+    expect(logs.tables.map((t) => (t.kind === "table" ? t.name : `+${t.count}`))).toEqual([
+      "audit_2023",
+      "log_a",
+      "log_b",
+      "log_c",
+    ]);
     const crm = layout.schemas.find((s) => s.schema === "crm")!;
-    expect(crm.tables.find((t) => t.kind === "other")).toMatchObject({ count: 5, bytes: 9 * GB });
+    expect(crm.tables.map((t) => (t.kind === "table" ? t.name : `+${t.count}`))).toEqual([
+      "customers",
+      "old_4",
+      "+4",
+    ]);
+    expect(crm.tables.find((t) => t.kind === "other")).toMatchObject({ count: 4, bytes: (4 * 9) / 5 * GB });
 
     expect(layout.categories.map((c) => [c.key, c.bytes])).toEqual([
       ["system", 12 * GB],
@@ -151,6 +170,92 @@ describe("tata letak peta (M3-L2)", () => {
       expect(box.width).toBeGreaterThanOrEqual(0);
       expect(box.height).toBeGreaterThanOrEqual(0);
     }
+  });
+
+  it("M3-R2 60 table besar tidak digabung menjadi satu +60 lain", () => {
+    const bytes = 1_000_000_000_000;
+    const tables = Array.from({ length: 60 }, (_, i) =>
+      table(i + 1, "besar", `table_${String(i).padStart(2, "0")}`, i < 10 ? bytes * 0.019 : bytes * 0.0162),
+    );
+    const layout = buildMapLayout({
+      width: 1000,
+      height: 600,
+      outerBytes: bytes,
+      systemBytes: 0,
+      outsideBytes: null,
+      emptyBytes: 0,
+      tables,
+    });
+    const schema = layout.schemas[0];
+    const others = schema.tables.filter((box) => box.kind === "other");
+    expect(others.some((box) => box.count === 60)).toBe(false);
+    const visibleTables = schema.tables.filter((box) => box.kind === "table");
+    expect(visibleTables.length).toBeGreaterThan(1);
+    const totalCount =
+      visibleTables.length + others.reduce((sum, box) => sum + (box.kind === "other" ? box.count : 0), 0);
+    expect(totalCount).toBe(60);
+  });
+
+  it("M3-R2 gabung hanya bila kotak tidak muat nama pada ukuran sebenarnya dan deterministik", () => {
+    const input: MapLayoutInput = {
+      width: 468,
+      height: 281,
+      outerBytes: 500 * GB,
+      systemBytes: 12 * GB,
+      outsideBytes: 28 * GB,
+      emptyBytes: 160 * GB,
+      tables: [
+        ...Array.from({ length: 80 }, (_, i) =>
+          table(i + 1, "sales", `very_long_table_name_${String(i).padStart(3, "0")}`, (i + 1) * GB),
+        ),
+        table(500, "crm", "customers", 30 * GB),
+      ],
+    };
+    const layout = buildMapLayout(input);
+    const repeat = buildMapLayout({ ...input, tables: [...input.tables].reverse() });
+    expect(repeat).toEqual(layout);
+
+    for (const schema of layout.schemas) {
+      if (schema.tables.length === 1) continue;
+      for (const box of schema.tables) {
+        if (box.kind !== "table") continue;
+        const contentWidth = box.width - MAP_BOX_CHROME_X;
+        const contentHeight = box.height - MAP_BOX_CHROME_Y - box.insetTop;
+        expect(approxTextWidth(box.name, MAP_MIN_FONT_PX)).toBeLessThanOrEqual(contentWidth);
+        expect(contentHeight).toBeGreaterThanOrEqual(mapLineHeight(MAP_MIN_FONT_PX));
+      }
+    }
+    const sales = layout.schemas.find((s) => s.schema === "sales")!;
+    const other = sales.tables.find((box) => box.kind === "other");
+    expect(other).toBeDefined();
+    const salesTotal =
+      sales.tables.filter((box) => box.kind === "table").length +
+      sales.tables.reduce((sum, box) => sum + (box.kind === "other" ? box.count : 0), 0);
+    expect(salesTotal).toBe(80);
+    const crm = layout.schemas.find((s) => s.schema === "crm")!;
+    expect(crm.tables[0]).toMatchObject({ kind: "table", name: "customers" });
+  });
+  it("M3-R2 di schema diperbesar kotak tak terbaca digabung dan jumlah tetap", () => {
+    const tables = Array.from({ length: 50 }, (_, i) =>
+      table(i + 1, "sales", `panjang_sekali_${String(i).padStart(3, "0")}`, (i + 1) * GB),
+    );
+    const bytes = tables.reduce((sum, item) => sum + (item.bytes ?? 0), 0);
+    const layout = buildMapLayout({
+      width: 320,
+      height: 240,
+      outerBytes: bytes,
+      systemBytes: 0,
+      outsideBytes: null,
+      emptyBytes: null,
+      tables,
+    });
+    const schema = layout.schemas[0];
+    const others = schema.tables.filter((box) => box.kind === "other");
+    const visible = schema.tables.filter((box) => box.kind === "table");
+    expect(others.length).toBeGreaterThan(0);
+    const total =
+      visible.length + others.reduce((sum, box) => sum + (box.kind === "other" ? box.count : 0), 0);
+    expect(total).toBe(50);
   });
 
   it("M3-R1 judul schema punya lapisan sendiri dan tidak mengubah luas kotak table", () => {

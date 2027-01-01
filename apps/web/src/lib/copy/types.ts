@@ -95,6 +95,7 @@ export interface Copy {
     sortBySize: string;
     sortAscending: string;
     sortDescending: string;
+    schemaFilter: string;
   };
   time: {
     justNow: string;

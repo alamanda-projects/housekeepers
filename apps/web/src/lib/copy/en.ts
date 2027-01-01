@@ -134,6 +134,7 @@ const en: Copy = {
     sortBySize: "Sort by size",
     sortAscending: "ascending",
     sortDescending: "descending",
+    schemaFilter: "Filtered to schema {schema}",
   },
   time: {
     justNow: "just now",

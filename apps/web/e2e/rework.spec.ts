@@ -59,4 +59,70 @@ test.describe("M3 rework layar", () => {
     expect(geometry.ordersNameSize).toBeGreaterThan(12);
     expect(geometry.ordersSizeSize).toBeGreaterThanOrEqual(12);
   });
+  test("M3-P1 luas tiap kotak dari DOM sebanding byte pada lebar 1280, 800, dan 500 px", async ({ page }) => {
+    for (const viewport of [
+      { width: 1280, height: 900 },
+      { width: 800, height: 900 },
+      { width: 500, height: 900 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/?connection=toko-produksi&view=map");
+      await expect(page.locator("[data-map-region]")).toBeVisible();
+      await expect
+        .poll(async () =>
+          page.evaluate(() => {
+            const region = document.querySelector("[data-map-region]") as HTMLElement | null;
+            const width = Number(region?.dataset.mapWidth ?? 0);
+            return Math.abs(width - (region?.clientWidth ?? -1)) < 2;
+          }),
+        )
+        .toBe(true);
+      const result = await page.evaluate(() => {
+        const region = document.querySelector("[data-map-region]") as HTMLElement;
+        const regionRect = region.getBoundingClientRect();
+        const boxes = [...region.querySelectorAll<HTMLElement>("[data-map-box]")].map((el) => {
+          const rect = el.getBoundingClientRect();
+          return {
+            kind: el.dataset.mapBox,
+            bytes: Number(el.dataset.bytes),
+            area: rect.width * rect.height,
+          };
+        });
+        return {
+          totalArea: regionRect.width * regionRect.height,
+          outerBytes: boxes.reduce((sum, box) => sum + box.bytes, 0),
+          boxes,
+        };
+      });
+      expect(result.boxes.length).toBeGreaterThan(3);
+      const sumArea = result.boxes.reduce((sum, box) => sum + box.area, 0);
+      expect(Math.abs(sumArea - result.totalArea) / result.totalArea).toBeLessThan(0.005);
+      for (const box of result.boxes) {
+        const expected = (box.bytes / result.outerBytes) * result.totalArea;
+        expect(box.bytes, `${viewport.width} ${box.kind}`).toBeGreaterThan(0);
+        expect(
+          Math.abs(box.area - expected) / Math.max(expected, 1),
+          `${viewport.width} ${box.kind} ${box.bytes}`,
+        ).toBeLessThanOrEqual(0.01);
+      }
+    }
+  });
+
+  test("M3-R2 +N lain di schema diperbesar membuka Daftar tersaring", async ({ page }) => {
+    await page.goto("/?connection=toko-produksi&view=map");
+    await page.getByRole("button", { name: /^\+14 lain/ }).click();
+    await expect(page).toHaveURL(/schema=sales/);
+    await expect(page.getByRole("button", { name: "Semua schema" })).toBeVisible();
+    await page.getByRole("button", { name: /^\+14 lain/ }).click();
+    await expect(page).toHaveURL(/view=list/);
+    await expect(page).toHaveURL(/schema=sales/);
+    await expect(page.getByText("Tersaring ke schema sales")).toBeVisible();
+    await expect(page.getByRole("link", { name: "sales.orders" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "crm.customers" })).toHaveCount(0);
+    await expect(page.getByText(/Menampilkan 16 dari 16/)).toBeVisible();
+    await page.getByRole("button", { name: "Semua schema" }).click();
+    await expect(page).not.toHaveURL(/schema=sales/);
+    await expect(page.getByRole("link", { name: "crm.customers" })).toBeVisible();
+  });
+
 });

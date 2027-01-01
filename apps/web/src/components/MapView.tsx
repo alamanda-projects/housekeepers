@@ -8,7 +8,10 @@ import type { OverviewTable } from "@/lib/app-data";
 import {
   approxTextWidth,
   buildMapLayout,
+  MAP_BOX_CHROME_X,
+  MAP_BOX_CHROME_Y,
   MAP_MIN_FONT_PX,
+  mapLineHeight,
   type BoxRect,
   type TableOrOtherBox,
 } from "@/lib/map/layout";
@@ -16,9 +19,6 @@ import { fill, formatBytesValue } from "@/lib/format";
 
 const DEFAULT_WIDTH = 1000;
 const DEFAULT_HEIGHT = 600;
-const CONTENT_PADDING_X = 10;
-const CONTENT_PADDING_Y = 6;
-const STATUS_TEXT = "notEnoughData";
 
 interface MapViewProps {
   tables: OverviewTable[];
@@ -27,6 +27,7 @@ interface MapViewProps {
   selectedTableId: number | null;
   onSelectTable: (id: number) => void;
   onZoomSchema: (schema: string) => void;
+  onOpenSchemaList: (schema: string) => void;
   onClearZoom: () => void;
   copy: Copy;
   locale: Locale;
@@ -45,8 +46,8 @@ function rectStyle(rect: BoxRect, width: number, height: number): React.CSSPrope
 
 function contentSize(box: BoxRect & { insetTop: number }): { width: number; height: number } {
   return {
-    width: Math.max(0, box.width - CONTENT_PADDING_X),
-    height: Math.max(0, box.height - CONTENT_PADDING_Y - box.insetTop),
+    width: Math.max(0, box.width - MAP_BOX_CHROME_X),
+    height: Math.max(0, box.height - MAP_BOX_CHROME_Y - box.insetTop),
   };
 }
 
@@ -81,6 +82,7 @@ export default function MapView({
   selectedTableId,
   onSelectTable,
   onZoomSchema,
+  onOpenSchemaList,
   onClearZoom,
   copy,
   locale,
@@ -129,7 +131,6 @@ export default function MapView({
         outsideBytes: null,
         emptyBytes: null,
         tables: scoped,
-        minBoxShare: 0.0005,
       });
     }
     return buildMapLayout({
@@ -165,16 +166,19 @@ export default function MapView({
     if (boxLayout.kind === "other") {
       const label = fill(copy.map.other, { n: boxLayout.count });
       const nameFont = pickNameFont(label, wanted.name, content.width);
-      const nameLine = Math.ceil(nameFont * 1.25);
+      const nameLine = mapLineHeight(nameFont);
       const sizeFont = pickMetaFont(sizeText, wanted.size, content.width);
       const showSize =
-        content.height >= nameLine + Math.ceil(sizeFont * 1.25) + 2 &&
+        content.height >= nameLine + mapLineHeight(sizeFont) + 2 &&
         approxTextWidth(sizeText, sizeFont) <= content.width;
       return (
         <button
           key={`other:${schemaName}`}
           type="button"
-          onClick={() => onZoomSchema(schemaName)}
+          onClick={() => {
+            if (zoomSchema === schemaName) onOpenSchemaList(schemaName);
+            else onZoomSchema(schemaName);
+          }}
           aria-label={`${label} · ${schemaName} · ${sizeText}`}
           data-map-box="other"
           data-schema={schemaName}
@@ -207,13 +211,13 @@ export default function MapView({
     const selected = boxLayout.id === selectedTableId;
     const label = `${schemaName}.${boxLayout.name}`;
     const nameFont = pickNameFont(boxLayout.name, wanted.name, content.width);
-    const nameLine = Math.ceil(nameFont * 1.25);
+    const nameLine = mapLineHeight(nameFont);
     const sizeFont = pickMetaFont(sizeText, wanted.size, content.width);
-    const sizeLine = Math.ceil(sizeFont * 1.25);
+    const sizeLine = mapLineHeight(sizeFont);
     const showSize =
       content.height >= nameLine + sizeLine + 2 &&
       approxTextWidth(sizeText, sizeFont) <= content.width;
-    const statusLine = Math.ceil(MAP_MIN_FONT_PX * 1.25);
+    const statusLine = mapLineHeight(MAP_MIN_FONT_PX);
     const showStatus =
       showSize &&
       content.height >= nameLine + sizeLine + statusLine + 4 &&
@@ -315,8 +319,8 @@ export default function MapView({
                   ? copy.map.outside
                   : copy.map.free;
             const sizeText = formatBytesValue(category.bytes, locale);
-            const contentWidth = Math.max(0, category.width - CONTENT_PADDING_X);
-            const contentHeight = Math.max(0, category.height - CONTENT_PADDING_Y);
+            const contentWidth = Math.max(0, category.width - MAP_BOX_CHROME_X);
+            const contentHeight = Math.max(0, category.height - MAP_BOX_CHROME_Y);
             const showLabel =
               contentHeight >= 16 && approxTextWidth(label, MAP_MIN_FONT_PX) <= contentWidth;
             const showSize =

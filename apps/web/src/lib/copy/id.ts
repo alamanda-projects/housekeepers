@@ -134,6 +134,7 @@ const id: Copy = {
     sortBySize: "Urutkan menurut ukuran",
     sortAscending: "naik",
     sortDescending: "turun",
+    schemaFilter: "Tersaring ke schema {schema}",
   },
   time: {
     justNow: "baru saja",

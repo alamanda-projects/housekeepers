@@ -400,6 +400,9 @@ export default function AppShell({
               selectedTableId={state.table}
               onSelectTable={selectTable}
               onZoomSchema={zoomSchema}
+              onOpenSchemaList={(schema) =>
+                applyState({ ...state, view: "list", schema, table: null }, "push")
+              }
               onClearZoom={clearZoom}
               copy={copy}
               locale={state.lang}
@@ -410,6 +413,10 @@ export default function AppShell({
               selectedTableId={state.table}
               query={state.q}
               sort={state.sort}
+              schemaFilter={state.schema}
+              onClearSchemaFilter={() =>
+                applyState({ ...state, schema: null }, "replace")
+              }
               onQuery={(q) => applyState({ ...state, q }, "replace")}
               onSort={(sort) => applyState({ ...state, sort }, "replace")}
               onSelectTable={selectTable}
