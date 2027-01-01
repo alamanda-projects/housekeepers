@@ -1,6 +1,6 @@
 # Status
 
-**2027-01-01 · M0, M1, dan M2 selesai. M3 belum dimulai. Pindah laptop: [LANJUT.md](LANJUT.md).**
+**2027-01-01 · M0, M1, dan M2 selesai dan sudah di `main`. M3 (Peta) sedang dikerjakan di `feat/m3-map`. Pindah laptop: [LANJUT.md](LANJUT.md).**
 
 ## Selesai
 
@@ -10,8 +10,8 @@
 
 ## Berikutnya
 
-1. Tunggu perintah owner untuk mulai M3 (Peta). Branch baru dari `feat/m2-data-housekeeping-skill`.
-2. PR dan merge M0, M1, lalu M2 ke `main`, atas perintah owner. CI baru berjalan saat ada PR.
+1. M3: dev, pemeriksaan, QA, lalu owner mencoba peta dengan database sendiri.
+2. Push, PR, dan merge M3 atas perintah owner.
 3. Bila spec berubah: `node ops/v1/tracker.mjs sinkron`. Mengubah kalimat skenario mengosongkan hasil ujinya.
 
 ## Wajib dibereskan di milestone nanti
@@ -26,7 +26,6 @@
 ## Belum pasti
 
 - Tema dan warna belum diputuskan; sementara abu-abu.
-- CI belum pernah berjalan di GitHub.
 
 ## Catatan operasional
 

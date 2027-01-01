@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2027-01-01T10:48:20.756Z",
+  "diperbarui": "2027-01-01T11:04:09.899Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T11:04:09.899Z",
+      "id": "M3",
+      "status": "dikerjakan"
+    },
     {
       "waktu": "2027-01-01T10:48:20.756Z",
       "id": "M2",
@@ -295,11 +300,6 @@
       "waktu": "2027-01-01T07:55:37.722Z",
       "id": "M2-R8",
       "status": "ditambahkan"
-    },
-    {
-      "waktu": "2027-01-01T07:55:37.507Z",
-      "id": "M2",
-      "status": "dikerjakan"
     }
   ],
   "breaker": null,
@@ -1024,9 +1024,9 @@
         }
       ],
       "coba_manusia": "Jalankan dengan database Anda sendiri. Dalam lima detik pertama, apakah terlihat apa yang paling memenuhi storage?",
-      "status": "belum",
-      "putaran": 0,
-      "basis": null,
+      "status": "dikerjakan",
+      "putaran": 1,
+      "basis": "6d477c376541029c25465802ec6b8df66ef8b63d",
       "serah_terima": null,
       "perbaikan": []
     },
