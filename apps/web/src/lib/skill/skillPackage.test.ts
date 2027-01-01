@@ -516,6 +516,30 @@ describe("fixture M2-L5", () => {
     expect(existsSync(join(fixtureRoot, "activity.sql"))).toBe(true);
   });
 
+  it("M2-R13 kelas retensi finance di policy konsisten dengan keep_until legacy_ledger", () => {
+    const policy = parse(
+      readFileSync(join(fixtureHousekeeping, "policy.yaml"), "utf8"),
+    ) as { retention_classes: { finance: { keep_for: string } } };
+    const register = parse(
+      readFileSync(join(fixtureHousekeeping, "register.yaml"), "utf8"),
+    ) as {
+      assets: Array<{
+        asset: string;
+        retention: { class: string | null; keep_until: string | null };
+      }>;
+    };
+    const ledger = register.assets.find((asset) => asset.asset === "fixture.legacy_ledger");
+    expect(ledger?.retention.class).toBe("finance");
+    const keepUntil = ledger?.retention.keep_until;
+    expect(keepUntil).toBeTruthy();
+    const match = /^(\d+)y$/.exec(policy.retention_classes.finance.keep_for);
+    expect(match, policy.retention_classes.finance.keep_for).not.toBeNull();
+    const oldestPosting = new Date("2024-01-01T00:00:00Z");
+    oldestPosting.setUTCFullYear(oldestPosting.getUTCFullYear() + Number(match![1]));
+    expect(oldestPosting.getTime()).toBeLessThanOrEqual(Date.parse(`${keepUntil}T00:00:00Z`));
+    expect(fixtureRecommendations().get("fixture.legacy_ledger")).toBe("dispose");
+  });
+
   it("M2-N8 dispose_by lewat tetapi masih dibaca menghasilkan dispose_due, bukan keep", () => {
     const values = fixtureRecommendations("2027-01-01");
     expect(values.get("fixture.dispose_by_due")).toBe("dispose_due");

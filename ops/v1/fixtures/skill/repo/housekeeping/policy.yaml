@@ -8,7 +8,7 @@ review_every_days: 90
 sensitivity: [public, internal, confidential, restricted]
 retention_classes:
   finance:
-    keep_for: 10y
+    keep_for: 2y
     dispose_after: null
     basis: "fixture example only"
 archive_location: /tmp
