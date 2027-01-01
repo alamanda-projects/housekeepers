@@ -15,6 +15,7 @@ Data housekeeping is a human decision process. The agent gathers evidence, propo
 - Destruction (`dispose`, and the final drop after an approved archive) requires approval from both the data owner and the data steward. If one person holds both roles in a small team, record that the same person gave both approvals.
 - `archive` requires the data owner's approval and a named archive location.
 - `observe`, `optimize`, `keep`, and `needs_owner` do not authorize scripts.
+- Decision records are created only for `archive`, `dispose`, or `dispose_due`; never create one for `keep`, `observe`, `optimize`, or `needs_owner`.
 - A table with no owner stops at `needs_owner`. The agent must not choose or invent an owner; the owner must be supplied by a person responsible for the data.
 
 ## Blocking conditions
@@ -23,7 +24,7 @@ Data housekeeping is a human decision process. The agent gathers evidence, propo
 | --- | --- |
 | Owner is empty | `needs_owner`; no decision or scripts. |
 | `legal_hold: true` | `keep`, even if someone asks for destruction; state the legal hold reason. |
-| `keep_until` later than `dispose_by` | Stop for that table; ask the data steward to fix the register. Do not pick a date. |
+| `keep_until` later than `dispose_by` | Stop for that table; ask the data steward to fix the register, leave `recommendation` unchanged, and do not pick a date or create a decision. |
 | Decision is not `approved` | No scripts. |
 | User asks the agent to run DDL/DML or read table rows | Refuse, explain the rule, and offer a script or metadata summary instead. |
 

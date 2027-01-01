@@ -9,5 +9,5 @@ assets:
     retention: { class: null, keep_until: null, dispose_by: null, basis: null }
     legal_hold: false
     recommendation: needs_owner
-    decision: null          # path ke decisions/*.md
+    decision: null          # path ke decisions/*.md; only for `archive`, `dispose`, or `dispose_due`
     next_review: null

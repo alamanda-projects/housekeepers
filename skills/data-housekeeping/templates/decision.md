@@ -19,9 +19,11 @@ decision: null          # internal path, optional
 
 # Decision: <schema>.<table>
 
+<!-- Create a decision record only for `archive`, `dispose`, or `dispose_due` recommendations. -->
+
 ## Recommendation and reason
 
-<The recommendation from the rule table, first matching rule wins, with the reason.>
+<The recommendation from the rule table, first matching rule wins, with the reason. If `keep_until` is later than `dispose_by`, leave the register's `recommendation` field unchanged and ask the steward to fix the register.>
 
 ## Evidence (with dates)
 

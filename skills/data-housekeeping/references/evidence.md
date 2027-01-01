@@ -49,3 +49,5 @@ Each recommendation must state:
 4. **What is unknown** — missing owner, unknown retention basis, unverified backups, jobs not visible in metadata, or missing stats.
 
 Use careful wording: "no reads observed since <date>" or "not seen read within <idle_days> days", not "safe to delete". The word "estimate" must accompany calculated byte savings and dates extrapolated from metadata.
+
+Write the dated summary report to `housekeeping/reports/<YYYY-MM-DD>.md` (always this path). Create a decision record only for recommendations `archive`, `dispose`, or `dispose_due`.

@@ -1,5 +1,7 @@
 # Data housekeeping report — <YYYY-MM-DD>
 
+Save this report as `housekeeping/reports/<YYYY-MM-DD>.md` (always this path).
+
 - Project / connection label (never a URL or password):
 - Inventory used (file and date):
 - Policy version / thresholds (`active_days`, `idle_days`, `min_size`, `quarantine_days`, `review_every_days`):

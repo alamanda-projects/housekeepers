@@ -321,6 +321,41 @@ describe("paket skill data-housekeeping", () => {
     expect(postgres).toMatch(/SET statement_timeout\s*=\s*30000/i);
   });
 
+  it("M2-R11 arsip menulis objek luar lengkap dengan schema dan memulihkan sequence lokal", () => {
+    const archive = readSkill("templates/scripts/1-archive.sql");
+    expect(archive).toContain("SELECT set_config('search_path', 'pg_catalog', true)");
+    expect(archive).toContain("replace(r.stmt, p.qualified_name, p.local_name)");
+    expect(archive).toContain("extension ' || e.extname");
+    const postgres = readSkill("references/postgres.md");
+    expect(postgres).toMatch(/External objects.*written with their full schema name/i);
+    expect(postgres).toMatch(/owned sequences.*schema-qualified|table and its owned sequences/i);
+  });
+
+  it("M2-R12 laporan selalu di reports/<tanggal>.md dan keputusan hanya untuk archive/dispose/dispose_due", () => {
+    const skill = readSkill("SKILL.md");
+    expect(skill).toContain("housekeeping/reports/<YYYY-MM-DD>.md");
+    expect(skill).toContain("only for `archive`, `dispose`, or `dispose_due`");
+    expect(skill).toMatch(/leave the register's `recommendation` field unchanged/i);
+    const readme = readSkill("README.md");
+    expect(readme).toContain("housekeeping/reports/<YYYY-MM-DD>.md");
+    expect(readme).toContain("report is always written to `housekeeping/reports/<YYYY-MM-DD>.md`");
+    expect(readme).toContain("only for `archive`, `dispose`, or `dispose_due`");
+    const report = readSkill("templates/report.md");
+    expect(report).toContain("housekeeping/reports/<YYYY-MM-DD>.md");
+    const decision = readSkill("templates/decision.md");
+    expect(decision).toContain("only for `archive`, `dispose`, or `dispose_due`");
+    const register = readSkill("templates/register.yaml");
+    expect(register).toContain("only for `archive`, `dispose`, or `dispose_due`");
+    const retention = readSkill("references/retention.md");
+    expect(retention).toContain("only for `archive`, `dispose`, or `dispose_due`");
+    expect(retention).toMatch(/leave the register's `recommendation` field unchanged/i);
+    expect(retention).toContain("housekeeping/reports/<YYYY-MM-DD>.md");
+    const roles = readSkill("references/roles.md");
+    expect(roles).toContain("only for `archive`, `dispose`, or `dispose_due`");
+    const evidence = readSkill("references/evidence.md");
+    expect(evidence).toContain("housekeeping/reports/<YYYY-MM-DD>.md");
+  });
+
   it("M2-R3 checksum uji pulih tidak menggabungkan semua baris menjadi satu teks", () => {
     const verify = readSkill("templates/scripts/2-verify.sql");
     expect(verify).not.toMatch(/string_agg\s*\(\s*md5/i);

@@ -55,16 +55,16 @@ Apply the rules below **in order; the first match wins**:
 | 8 | Not seen read, `keep_until` not passed or retention unknown | `archive` |
 | 9 | Not seen read, `keep_until` passed or owner states no obligation | `dispose` |
 
-Immediately stop work on a table if `keep_until` is later than `dispose_by`: ask the data steward to fix the register; do not choose one date yourself. Mention any `dispose_by` that falls before the next review in the report.
+Immediately stop work on a table if `keep_until` is later than `dispose_by`: ask the data steward to fix the register, do not choose one date yourself, and leave the register's `recommendation` field unchanged until the steward fixes it. Mention any `dispose_by` that falls before the next review in the report.
 
-Every recommendation states: estimated bytes that could be returned (label as estimate), who or what is affected, evidence with dates, and what is unknown. Write the summary using `templates/report.md`, and update `recommendation` and `next_review` in `register.yaml`.
+Every recommendation states: estimated bytes that could be returned (label as estimate), who or what is affected, evidence with dates, and what is unknown. Write the summary using `templates/report.md` to `housekeeping/reports/<YYYY-MM-DD>.md` — always this path and date format — and update `recommendation` and `next_review` in `register.yaml`.
 
 ### 4. Decide
 
-A decision is a human act. Fill `approved_by` and `approved_at` only from the user's explicit statement (name and the date of the statement), never from a guess. Record the approval and set `status: approved` only when the required approvals are present (for `dispose`, both the data owner and the data steward, plus the copies list below). For destruction, both the data owner and the data steward must approve; if one person holds both roles, record that fact.
+A decision is a human act. Create a decision record only for recommendations `archive`, `dispose`, or `dispose_due`; do not create one for `keep`, `observe`, `optimize`, or `needs_owner`. Fill `approved_by` and `approved_at` only from the user's explicit statement (name and the date of the statement), never from a guess. Record the approval and set `status: approved` only when the required approvals are present (for `dispose`, both the data owner and the data steward, plus the copies list below). For destruction, both the data owner and the data steward must approve; if one person holds both roles, record that fact.
 
 - Status flow: `proposed` → `approved` → `executed` → `verified`, or `rejected`.
-- Use `templates/decision.md` for `housekeeping/decisions/<YYYY-MM-DD>-<schema>.<table>.md`.
+- Use `templates/decision.md` for `housekeeping/decisions/<YYYY-MM-DD>-<schema>.<table>.md`, only for `archive`, `dispose`, or `dispose_due`.
 - For `dispose`, the decision must list all remaining copies (backups, archives, replicas, exports) with `location` (never a URL or credential), `expires` (`YYYY-MM-DD` or `unknown`), `removed_at`, and `confirmed_by`. Ask the user for this list; never invent it. An empty or unasked list cannot become `approved`. If the user says there are no copies, record that statement with the person's name and the date.
 - The status stays `executed` until every copy has both `removed_at` and `confirmed_by`; only then set `verified`. A past `expires` date is not proof of removal.
 - For `archive`, `verified` means the restore test passed.

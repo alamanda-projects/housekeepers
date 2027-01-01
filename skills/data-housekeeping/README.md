@@ -13,9 +13,12 @@ housekeeping/
   policy.yaml
   register.yaml
   inventory/2027-01-05.csv
+  reports/2027-01-05.md
   decisions/2027-01-05-logs.audit_2023.md
   scripts/2027-01-05-logs.audit_2023/{1-archive,2-verify,3-quarantine,4-drop,rollback}.sql
 ```
+
+The summary report is always written to `housekeeping/reports/<YYYY-MM-DD>.md`. A decision record is created only for `archive`, `dispose`, or `dispose_due` recommendations; `keep`, `observe`, `optimize`, and `needs_owner` do not get one.
 
 ## Install
 

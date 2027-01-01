@@ -4,7 +4,7 @@
 
 - `keep_until` is the **earliest** date on which the data may be destroyed. Before it, a non-legal-hold table that is not read should be archived if retention is still in force. It may be null.
 - `dispose_by` is the **latest** date by which the data must be destroyed. It may be null.
-- If both dates are present and `keep_until` is later than `dispose_by`, stop work on that table and ask the data steward to fix the register. Do not choose one date yourself and do not create a decision or scripts.
+- If both dates are present and `keep_until` is later than `dispose_by`, stop work on that table and ask the data steward to fix the register. Do not choose one date yourself, leave the register's `recommendation` field unchanged until the steward fixes it, and do not create a decision or scripts.
 - A `dispose_by` that falls before the next scheduled review must be mentioned in the report.
 - If retention is unknown, do not invent a legal basis or a date. Write `unknown` or `null`. A table that is not read with unknown retention is a candidate for `archive`, not `dispose`.
 
@@ -25,7 +25,7 @@ proposed -> approved -> executed -> verified
 - `verified`: the restore test passed for `archive`; for `dispose`, all remaining copies are confirmed removed.
 - `rejected`: a human declined the proposal; record why.
 
-A decision record lives in `housekeeping/decisions/<YYYY-MM-DD>-<schema>.<table>.md`. The register points to it through `decision`.
+Create a decision record only for `archive`, `dispose`, or `dispose_due` recommendations; do not create one for `keep`, `observe`, `optimize`, or `needs_owner`. A decision record lives in `housekeeping/decisions/<YYYY-MM-DD>-<schema>.<table>.md`. The register points to it through `decision`.
 
 ## Copies and backups for destruction
 
@@ -49,4 +49,4 @@ For `archive`, the archived copy is intentional. `verified` means the restore te
 
 ## Review dates
 
-`review_every_days` in `policy.yaml` sets the next review date. Fill `next_review` in `register.yaml` after a recommendation or execution. `observe` recommendations always carry a review date. A passed `dispose_by` is called out in the report even when the table is still being read.
+`review_every_days` in `policy.yaml` sets the next review date. Fill `next_review` in `register.yaml` after a recommendation or execution. `observe` recommendations always carry a review date. A passed `dispose_by` is called out in the report even when the table is still being read. The summary report is always written to `housekeeping/reports/<YYYY-MM-DD>.md`.
