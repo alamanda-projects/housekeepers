@@ -1,6 +1,46 @@
 {
-  "diperbarui": "2027-01-01T07:41:38.899Z",
+  "diperbarui": "2027-01-01T07:44:01.672Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T07:44:01.672Z",
+      "id": "M2-R7",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T07:44:01.476Z",
+      "id": "M2-R6",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T07:44:01.282Z",
+      "id": "M2-R5",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T07:44:01.088Z",
+      "id": "M2-R4",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T07:44:00.892Z",
+      "id": "M2-R3",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T07:44:00.697Z",
+      "id": "M2-R2",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T07:44:00.503Z",
+      "id": "M2-R1",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T07:44:00.215Z",
+      "id": "M2",
+      "status": "dikerjakan"
+    },
     {
       "waktu": "2027-01-01T07:41:38.899Z",
       "id": "M2",
@@ -260,46 +300,6 @@
       "waktu": "2026-12-31T14:19:29.723Z",
       "id": "M0-P2",
       "status": "lolos"
-    },
-    {
-      "waktu": "2026-12-31T14:19:29.654Z",
-      "id": "M0-P1",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2026-12-31T13:56:42.314Z",
-      "id": "M0",
-      "status": "qa"
-    },
-    {
-      "waktu": "2026-12-31T13:55:40.959Z",
-      "id": "M0-R4",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T13:52:25.062Z",
-      "id": "M0-R3",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T13:51:43.590Z",
-      "id": "M0-R2",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T13:51:22.500Z",
-      "id": "M0-R1",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T13:48:58.506Z",
-      "id": "M0-R4",
-      "status": "ditambahkan"
-    },
-    {
-      "waktu": "2026-12-31T13:48:58.435Z",
-      "id": "M0-R3",
-      "status": "ditambahkan"
     }
   ],
   "breaker": null,
@@ -788,11 +788,47 @@
         }
       ],
       "coba_manusia": "Pasang skill di repo Anda sendiri, minta \"periksa table yang tidak terpakai\", dan nilai apakah alur serta bahasanya cocok untuk tim data Anda.",
-      "status": "qa",
-      "putaran": 1,
+      "status": "dikerjakan",
+      "putaran": 2,
       "basis": "3e6425e5d4649fec88f384d11a317c82f92d8001",
       "serah_terima": null,
-      "perbaikan": []
+      "perbaikan": [
+        {
+          "id": "M2-R1",
+          "isi": "Skrip hapus tidak memeriksa masa karantina: table terhapus 2 detik setelah dikarantina. 3-quarantine.sql harus mencatat quarantine_days (nilai dari policy), dan 4-drop.sql harus berhenti bila masa itu belum lewat. Pemeriksaan baca juga harus dilakukan setelah table dikunci, supaya tidak ada pembacaan di sela pemeriksaan dan penghapusan. Tambahkan tes: hapus terlalu cepat harus ditolak.",
+          "status": "belum"
+        },
+        {
+          "id": "M2-R2",
+          "isi": "Arsip hanya berisi isi table, tanpa strukturnya: index, primary key, nilai bawaan, dan aturan kolom hilang, sehingga table yang sudah dihapus tidak bisa dipulihkan utuh. Uji pulih menutupinya karena meniru struktur dari table asli. Arsip harus memuat struktur, dan uji pulih harus membangun table dari arsip saja di tempat terpisah (06 §5 langkah 2).",
+          "status": "belum"
+        },
+        {
+          "id": "M2-R3",
+          "isi": "Checksum di 2-verify.sql kehabisan memori pada table sekitar 33 juta baris ke atas, padahal table besar adalah sasaran utama. Ganti dengan checksum yang tidak menggabungkan semua baris menjadi satu teks, tetap tidak bergantung urutan baris, dan tetap mendeteksi baris ganda.",
+          "status": "belum"
+        },
+        {
+          "id": "M2-R4",
+          "isi": "Table yang merujuk dirinya sendiri (misalnya kolom parent) dianggap dirujuk table lain, sehingga selalu keep. Rujukan FK ke diri sendiri tidak boleh dihitung di inventory.sql dan references.sql. Tambahkan tes.",
+          "status": "belum"
+        },
+        {
+          "id": "M2-R5",
+          "isi": "Marketplace plugin Claude Code ada di dalam folder skill, sehingga tidak bisa dipasang dari alamat GitHub repo. Pindahkan ke .claude-plugin/marketplace.json di akar repo (M2-L4) dengan sumber ./skills/data-housekeeping, lalu perbarui README dan tes. Skill internal di .claude/skills tidak boleh ikut terpasang.",
+          "status": "belum"
+        },
+        {
+          "id": "M2-R6",
+          "isi": "README fixture memuat jawaban yang diharapkan dan ikut tersalin ke repo contoh, sehingga agent yang diuji bisa membaca kuncinya. Pisahkan: repo contoh di ops/v1/fixtures/skill/repo/ hanya berisi housekeeping/; kunci jawaban, init.sql, dan activity.sql tetap di luar folder itu. Tidak boleh ada petunjuk jawaban di dalam repo/.",
+          "status": "belum"
+        },
+        {
+          "id": "M2-R7",
+          "isi": "Skill belum mandiri dan buktinya kurang lengkap: SKILL.md menyebut '06 §4' dan evidence.md menyebut 'architecture 02 §6' yang tidak ada di folder skill; inventaris tidak menyimpan waktu reset statistik, padahal aturan deteksi reset membutuhkannya; contoh psql untuk inventaris belum memakai sesi read-only dan batas waktu 30 detik (05 bagian SQL).",
+          "status": "belum"
+        }
+      ]
     },
     {
       "id": "M3",
