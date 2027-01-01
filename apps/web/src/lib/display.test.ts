@@ -115,6 +115,176 @@ describe("display", () => {
     expect(evidenceEn).not.toContain("Read 212 days ago");
   });
 
+  it("M5-R7 table baru yang tumbuh cepat tidak ditulis pernah dibaca berapa hari lalu", () => {
+    const connectionObservedSince = NOW - 100 * 86_400_000;
+    const fresh0: AttentionItem = {
+      id: 1,
+      schema: "logs",
+      name: "baru_0",
+      bytes: 5_000_000_000,
+      reasons: ["growingFast"],
+      involvedBytes: 5_000_000_000,
+      involvedBasis: "growth",
+      status: {
+        kind: "notEnoughData",
+        ageDays: 0,
+        reference: "observed",
+        referenceAt: NOW,
+      },
+      growth: {
+        deltaBytes: 5_000_000_000,
+        baselineBytes: 0,
+        isNew: true,
+        growingFast: true,
+      },
+      lastReadAt: null,
+      lastReadSource: null,
+      lastWriteAt: null,
+      observedSince: NOW,
+      firstSeenAt: NOW,
+      observedDays: 0,
+      stillWritten: null,
+    };
+    const fresh10: AttentionItem = {
+      ...fresh0,
+      id: 2,
+      name: "baru_10",
+      status: {
+        kind: "notEnoughData",
+        ageDays: 10,
+        reference: "observed",
+        referenceAt: NOW - 10 * 86_400_000,
+      },
+      observedSince: NOW - 10 * 86_400_000,
+      firstSeenAt: NOW - 10 * 86_400_000,
+      observedDays: 10,
+    };
+
+    const e0Id = attentionEvidenceLines(fresh0, NOW, connectionObservedSince, id, "id").join(
+      " | ",
+    );
+    expect(e0Id).toContain("Dibaca tidak tersedia");
+    expect(e0Id).not.toContain("> 0 hari lalu");
+    const e0En = attentionEvidenceLines(fresh0, NOW, connectionObservedSince, en, "en").join(
+      " | ",
+    );
+    expect(e0En).toContain("Read not available");
+    expect(e0En).not.toContain("> 0 days ago");
+
+    const e10Id = attentionEvidenceLines(fresh10, NOW, connectionObservedSince, id, "id").join(
+      " | ",
+    );
+    expect(e10Id).toContain("Dibaca tidak tersedia");
+    expect(e10Id).not.toContain("> 10 hari lalu");
+    const e10En = attentionEvidenceLines(fresh10, NOW, connectionObservedSince, en, "en").join(
+      " | ",
+    );
+    expect(e10En).toContain("Read not available");
+    expect(e10En).not.toContain("> 10 days ago");
+  });
+
+  it("M5-R7 table yang diamati sejak awal tanpa pernah dibaca tetap ditulis lebih dari N hari", () => {
+    const connectionObservedSince = NOW - 100 * 86_400_000;
+    const sinceStart: AttentionItem = {
+      id: 1,
+      schema: "logs",
+      name: "lama",
+      bytes: 84_000_000_000,
+      reasons: ["noReads"],
+      involvedBytes: 84_000_000_000,
+      involvedBasis: "size",
+      status: {
+        kind: "noReads",
+        ageDays: 100,
+        reference: "observed",
+        referenceAt: connectionObservedSince,
+      },
+      growth: {
+        deltaBytes: 0,
+        baselineBytes: 84_000_000_000,
+        isNew: false,
+        growingFast: false,
+      },
+      lastReadAt: null,
+      lastReadSource: null,
+      lastWriteAt: null,
+      observedSince: connectionObservedSince,
+      firstSeenAt: connectionObservedSince,
+      observedDays: 100,
+      stillWritten: null,
+    };
+
+    const evidenceId = attentionEvidenceLines(
+      sinceStart,
+      NOW,
+      connectionObservedSince,
+      id,
+      "id",
+    ).join(" | ");
+    expect(evidenceId).toContain("Dibaca > 100 hari lalu");
+    expect(evidenceId).not.toContain("tidak tersedia");
+    const evidenceEn = attentionEvidenceLines(
+      sinceStart,
+      NOW,
+      connectionObservedSince,
+      en,
+      "en",
+    ).join(" | ");
+    expect(evidenceEn).toContain("Read > 100 days ago");
+    expect(evidenceEn).not.toContain("not available");
+  });
+
+  it("M5-R7 kasus R2 tetap memakai acuan pengamatan saat lastReadAt masih ada", () => {
+    const connectionObservedSince = NOW - 200 * 86_400_000;
+    const oldRead: AttentionItem = {
+      id: 1,
+      schema: "logs",
+      name: "audit_lama",
+      bytes: 84_000_000_000,
+      reasons: ["noReads"],
+      involvedBytes: 84_000_000_000,
+      involvedBasis: "size",
+      status: {
+        kind: "noReads",
+        ageDays: 200,
+        reference: "observed",
+        referenceAt: connectionObservedSince,
+      },
+      growth: {
+        deltaBytes: 0,
+        baselineBytes: 84_000_000_000,
+        isNew: false,
+        growingFast: false,
+      },
+      lastReadAt: NOW - 212 * 86_400_000,
+      lastReadSource: "delta",
+      lastWriteAt: null,
+      observedSince: connectionObservedSince,
+      firstSeenAt: connectionObservedSince,
+      observedDays: 200,
+      stillWritten: null,
+    };
+
+    const evidenceId = attentionEvidenceLines(
+      oldRead,
+      NOW,
+      connectionObservedSince,
+      id,
+      "id",
+    ).join(" | ");
+    expect(evidenceId).toContain("Dibaca > 200 hari lalu");
+    expect(evidenceId).not.toContain("212 hari lalu");
+    const evidenceEn = attentionEvidenceLines(
+      oldRead,
+      NOW,
+      connectionObservedSince,
+      en,
+      "en",
+    ).join(" | ");
+    expect(evidenceEn).toContain("Read > 200 days ago");
+    expect(evidenceEn).not.toContain("212 days ago");
+  });
+
   it("M5-R5 kalimat berjumlah satu di bahasa Inggris memakai bentuk tunggal", () => {
     const oneDay: AttentionItem = {
       id: 1,

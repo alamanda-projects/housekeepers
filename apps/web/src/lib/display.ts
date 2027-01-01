@@ -165,7 +165,7 @@ export function attentionEvidenceLines(
 ): string[] {
   const lines: string[] = [];
   const readWhen =
-    item.status.reference === "observed"
+    item.status.reference === "observed" && item.lastReadAt !== null
       ? fill(
           item.status.ageDays === 1
             ? copy.time.moreThanDaysAgoOne
