@@ -1143,4 +1143,257 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
       45_000,
     );
   }
+
+  async function runArchiveNamePreservation(version: Version) {
+    const db = `hk_m2_r14_${version}_${process.pid}`.toLowerCase();
+    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
+    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
+    created.push({ version, name: db });
+    const schema = "app";
+    const table = "log";
+    const qualified = `${quoteIdent(schema)}.${quoteIdent(table)}`;
+    const setup = psql(
+      version,
+      db,
+      `CREATE SCHEMA ${quoteIdent(schema)};
+       CREATE FUNCTION app.format_note(text) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT 'app.log:' || $1 $$;
+       CREATE TABLE app.log_type (id int PRIMARY KEY);
+       CREATE SEQUENCE app.event_id_seq_ext;
+       CREATE TABLE ${qualified} (
+         id serial PRIMARY KEY,
+         l int REFERENCES app.log_type(id),
+         parent_id int REFERENCES app.log(id),
+         note text NOT NULL DEFAULT 'app.log app.log_type app.log_id_seq',
+         formatted text NOT NULL DEFAULT app.format_note('app.log')
+       );
+       COMMENT ON TABLE ${qualified} IS 'app.log refers to app.log_type and app.log_id_seq; app.log_type stays literal';
+       COMMENT ON COLUMN ${qualified}.l IS 'app.log app.log_id_seq app.log_type';
+       INSERT INTO app.log_type VALUES (1), (2);
+       INSERT INTO ${qualified} (l, parent_id) VALUES (1, NULL), (2, 1);
+       CREATE TABLE app.event (
+         id serial PRIMARY KEY,
+         external_seq bigint NOT NULL DEFAULT nextval('app.event_id_seq_ext'::regclass),
+         note text NOT NULL DEFAULT 'app.event_id_seq app.event_id_seq_ext'
+       );
+       COMMENT ON TABLE app.event IS 'app.event uses app.event_id_seq and external app.event_id_seq_ext';
+       INSERT INTO app.event (external_seq, note)
+         VALUES (nextval('app.event_id_seq_ext'), 'one');
+       CREATE SCHEMA ${quoteIdent("Quoted Schema")};
+       CREATE TABLE ${quoteIdent("Quoted Schema")}.${quoteIdent("Log 'Table")} (
+         id serial PRIMARY KEY,
+         parent_id int REFERENCES ${quoteIdent("Quoted Schema")}.${quoteIdent("Log 'Table")}(id),
+         label text NOT NULL DEFAULT 'app.log'
+       );
+       INSERT INTO ${quoteIdent("Quoted Schema")}.${quoteIdent("Log 'Table")} (parent_id, label)
+         VALUES (NULL, 'one');`,
+    );
+    expect(setup.status, setup.stderr).toBe(0);
+
+    const archiveFile = `/tmp/hk_m2_r14_${version}_${process.pid}.csv`;
+    const schemaFile = `${archiveFile}.schema.sql`;
+    const fkFile = `${schemaFile}.foreign_keys.sql`;
+    const values = {
+      decision_id: `2027-01-05-${schema}.${table}`,
+      approved_by: "QA Approver",
+      approved_at: "2027-01-05",
+      schema,
+      table,
+      quarantine_table: `${table}__quarantine`,
+      schema_ident: quoteIdent(schema),
+      table_ident: quoteIdent(table),
+      quarantine_ident: quoteIdent(`${table}__quarantine`),
+      archive_file: archiveFile,
+      archive_schema_file: schemaFile,
+      quarantine_days: "0",
+    };
+
+    const archive = psql(version, db, renderScript("1-archive.sql", values));
+    expect(archive.status, archive.stderr).toBe(0);
+    const structure = readContainerFile(version, schemaFile);
+    const structureLines = structure.split("\n");
+    const externalLine = structureLines.find((line) =>
+      line.startsWith("-- External objects required"),
+    );
+    expect(externalLine).toBeDefined();
+    expect(externalLine).toContain("function app.format_note(text)");
+    expect(externalLine).toContain("table app.log_type");
+
+    expect(structure).toContain("CREATE TABLE log");
+    expect(structure).toContain("nextval('log_id_seq'::regclass)");
+    expect(structure).toContain(
+      "DEFAULT 'app.log app.log_type app.log_id_seq'::text",
+    );
+    expect(structure).toContain("app.format_note('app.log'::text)");
+    expect(structure).toContain(
+      "COMMENT ON TABLE log IS 'app.log refers to app.log_type and app.log_id_seq; app.log_type stays literal';",
+    );
+    expect(structure).toContain(
+      "COMMENT ON COLUMN log.l IS 'app.log app.log_id_seq app.log_type';",
+    );
+
+    const fkText = readContainerFile(version, fkFile);
+    expect(fkText).toContain("FOREIGN KEY (l) REFERENCES app.log_type(id)");
+    expect(fkText).not.toMatch(/REFERENCES log_type\(id\)/);
+    expect(fkText).toMatch(/FOREIGN KEY \(parent_id\) REFERENCES log\(id\)/);
+    expect(fkText).not.toContain("REFERENCES app.log(id)");
+
+    const verify = psql(version, db, renderScript("2-verify.sql", values));
+    expect(verify.status, verify.stderr).toBe(0);
+    expect(`${verify.stdout}\n${verify.stderr}`).toContain("restore verification passed: 2 rows");
+
+    // A table with an owned sequence whose name is a prefix of an external
+    // sequence keeps the external sequence and its comment/default intact.
+    const eventFile = `/tmp/hk_m2_r14_event_${version}_${process.pid}.csv`;
+    const eventSchemaFile = `${eventFile}.schema.sql`;
+    const eventValues = {
+      ...values,
+      decision_id: "2027-01-05-app.event",
+      table: "event",
+      table_ident: quoteIdent("event"),
+      quarantine_table: "event__quarantine",
+      quarantine_ident: quoteIdent("event__quarantine"),
+      archive_file: eventFile,
+      archive_schema_file: eventSchemaFile,
+    };
+    const eventArchive = psql(version, db, renderScript("1-archive.sql", eventValues));
+    expect(eventArchive.status, eventArchive.stderr).toBe(0);
+    const eventStructure = readContainerFile(version, eventSchemaFile);
+    const eventExternalLine = eventStructure
+      .split("\n")
+      .find((line) => line.startsWith("-- External objects required"));
+    expect(eventExternalLine).toBeDefined();
+    expect(eventExternalLine).toContain("sequence app.event_id_seq_ext");
+    expect(eventExternalLine).not.toContain("sequence event_id_seq_ext");
+    expect(eventStructure).toContain("nextval('event_id_seq'::regclass)");
+    expect(eventStructure).toContain("nextval('app.event_id_seq_ext'::regclass)");
+    expect(eventStructure).not.toContain("nextval('event_id_seq_ext'::regclass)");
+    expect(eventStructure).toContain(
+      "DEFAULT 'app.event_id_seq app.event_id_seq_ext'::text",
+    );
+    expect(eventStructure).toContain(
+      "COMMENT ON TABLE event IS 'app.event uses app.event_id_seq and external app.event_id_seq_ext';",
+    );
+    const eventVerify = psql(version, db, renderScript("2-verify.sql", eventValues));
+    expect(eventVerify.status, eventVerify.stderr).toBe(0);
+
+    // A quoted schema and table name with uppercase letters, spaces, and a single
+    // quote keep their local self-reference and owned sequence default intact.
+    const quotedTable = "Log 'Table";
+    const quotedRawTable = "Log ''Table";
+    const quotedFile = `/tmp/hk_m2_r14_quoted_${version}_${process.pid}.csv`;
+    const quotedSchemaFile = `${quotedFile}.schema.sql`;
+    const quotedFkFile = `${quotedSchemaFile}.foreign_keys.sql`;
+    const quotedValues = {
+      ...values,
+      decision_id: `2027-01-05-Quoted Schema.${quotedTable}`,
+      schema: "Quoted Schema",
+      table: quotedRawTable,
+      schema_ident: quoteIdent("Quoted Schema"),
+      table_ident: quoteIdent(quotedTable),
+      quarantine_table: `${quotedRawTable}__quarantine`,
+      quarantine_ident: quoteIdent(`${quotedTable}__quarantine`),
+      archive_file: quotedFile,
+      archive_schema_file: quotedSchemaFile,
+    };
+    const quotedArchive = psql(version, db, renderScript("1-archive.sql", quotedValues));
+    expect(quotedArchive.status, quotedArchive.stderr).toBe(0);
+    const quotedStructure = readContainerFile(version, quotedSchemaFile);
+    expect(quotedStructure).toContain("nextval('\"Log ''Table_id_seq\"'::regclass)");
+    expect(quotedStructure).not.toContain("Quoted Schema");
+    expect(quotedStructure).toContain("DEFAULT 'app.log'::text");
+    const quotedFk = readContainerFile(version, quotedFkFile);
+    expect(quotedFk).toMatch(/REFERENCES "Log 'Table"\(id\)/);
+    expect(quotedFk).not.toContain("Quoted Schema");
+    const quotedVerify = psql(version, db, renderScript("2-verify.sql", quotedValues));
+    expect(quotedVerify.status, quotedVerify.stderr).toBe(0);
+
+    // Restore after dropping the original table, then install the foreign keys by
+    // hand. The external reference must stay in the original schema while the
+    // self-reference resolves to the restored table.
+    const drop = psql(
+      version,
+      db,
+      `DROP TABLE ${qualified};
+       SELECT to_regclass('app.log') IS NULL AS table_gone,
+              to_regclass('app.log_id_seq') IS NULL AS owned_sequence_gone;`,
+      "housekeepers",
+      true,
+    );
+    expect(drop.status, drop.stderr).toBe(0);
+    expect(drop.stdout).toContain("t,t");
+
+    const restore = psql(
+      version,
+      db,
+      `CREATE SCHEMA restored_r14;
+       SET search_path TO restored_r14, pg_catalog;
+       \\i '${schemaFile}'
+       CREATE TEMP TABLE hk_restore AS SELECT * FROM log WITH NO DATA;
+       \\copy hk_restore FROM '${archiveFile}' WITH (FORMAT csv, HEADER true)
+       INSERT INTO log (id, l, parent_id, note, formatted)
+         SELECT id, l, parent_id, note, formatted FROM pg_temp.hk_restore;
+       DROP TABLE pg_temp.hk_restore;
+       \\i '${fkFile}'
+       SELECT con.conname || ':' || rn.nspname || '.' || rc.relname AS fk
+       FROM pg_constraint con
+       JOIN pg_class rc ON rc.oid = con.confrelid
+       JOIN pg_namespace rn ON rn.oid = rc.relnamespace
+       WHERE con.conrelid = 'restored_r14.log'::regclass AND con.contype = 'f'
+       ORDER BY con.conname;
+       SELECT id || ':' || note || ':' || formatted FROM restored_r14.log ORDER BY id;`,
+      "housekeepers",
+      true,
+    );
+    expect(restore.status, restore.stderr).toBe(0);
+    expect(restore.stdout).toContain("log_l_fkey:app.log_type");
+    expect(restore.stdout).toContain("log_parent_id_fkey:restored_r14.log");
+    expect(restore.stdout).toContain(
+      "1:app.log app.log_type app.log_id_seq:app.log:app.log",
+    );
+
+    // Restoring the event table after its original table is dropped keeps the
+    // external sequence qualified and the owned sequence local.
+    const dropEvent = psql(
+      version,
+      db,
+      `DROP TABLE app.event;
+       SELECT to_regclass('app.event') IS NULL AS table_gone,
+              to_regclass('app.event_id_seq') IS NULL AS owned_sequence_gone,
+              to_regclass('app.event_id_seq_ext') IS NOT NULL AS external_sequence_kept;`,
+      "housekeepers",
+      true,
+    );
+    expect(dropEvent.status, dropEvent.stderr).toBe(0);
+    expect(dropEvent.stdout).toContain("t,t,t");
+    const restoreEvent = psql(
+      version,
+      db,
+      `CREATE SCHEMA restored_r14_event;
+       SET search_path TO restored_r14_event, pg_catalog;
+       \\i '${eventSchemaFile}'
+       CREATE TEMP TABLE hk_restore AS SELECT * FROM event WITH NO DATA;
+       \\copy hk_restore FROM '${eventFile}' WITH (FORMAT csv, HEADER true)
+       INSERT INTO event (id, external_seq, note)
+         SELECT id, external_seq, note FROM pg_temp.hk_restore;
+       DROP TABLE pg_temp.hk_restore;
+       SELECT nextval(pg_get_serial_sequence('restored_r14_event.event', 'id')) AS next_id;
+       SELECT column_default FROM information_schema.columns
+       WHERE table_schema = 'restored_r14_event' AND table_name = 'event'
+         AND column_name = 'external_seq';`,
+      "housekeepers",
+      true,
+    );
+    expect(restoreEvent.status, restoreEvent.stderr).toBe(0);
+    expect(restoreEvent.stdout).toContain("nextval('app.event_id_seq_ext'::regclass)");
+  }
+
+  for (const version of ["14", "16"] as const) {
+    it(
+      `M2-R14 arsip mempertahankan nama objek luar dan memasang FK setelah table asli dihapus di PostgreSQL ${version}`,
+      async () => {
+        await runArchiveNamePreservation(version);
+      },
+      45_000,
+    );
+  }
 });

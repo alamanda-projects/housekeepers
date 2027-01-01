@@ -209,8 +209,10 @@ owned AS (
 ),
 owned_pairs AS (
   SELECT row_number() OVER (ORDER BY seq_name) AS rn,
-         format('%I.%I', schema_name, seq_name) AS qualified_name,
-         quote_ident(seq_name) AS local_name
+         'nextval(' || quote_literal(format('%I.%I', schema_name, seq_name))
+           || '::regclass)' AS qualified_nextval,
+         'nextval(' || quote_literal(quote_ident(seq_name))
+           || '::regclass)' AS local_nextval
   FROM owned
 ),
 owned_seq_create AS (
@@ -243,7 +245,7 @@ seq_values AS (
     seq_name AS sub
   FROM owned
 ),
-cols AS (
+cols_raw AS (
   SELECT a.attnum,
     quote_ident(a.attname) || ' ' || format_type(a.atttypid, a.atttypmod)
     || CASE a.attidentity WHEN 'a' THEN ' GENERATED ALWAYS AS IDENTITY'
@@ -252,14 +254,30 @@ cols AS (
     || CASE WHEN a.attgenerated = 's'
             THEN ' GENERATED ALWAYS AS (' || pg_get_expr(d.adbin, d.adrelid) || ') STORED'
             ELSE '' END
-    || CASE WHEN a.attnotnull AND a.attidentity = '' THEN ' NOT NULL' ELSE '' END
-    || CASE WHEN a.attidentity = '' AND a.attgenerated = '' AND d.adbin IS NOT NULL
-            THEN ' DEFAULT ' || pg_get_expr(d.adbin, d.adrelid)
-            ELSE '' END AS def
+    || CASE WHEN a.attnotnull AND a.attidentity = '' THEN ' NOT NULL' ELSE '' END AS base,
+    CASE WHEN a.attidentity = '' AND a.attgenerated = '' AND d.adbin IS NOT NULL
+         THEN pg_get_expr(d.adbin, d.adrelid) END AS default_expr
   FROM pg_attribute a
   JOIN rel ON a.attrelid = rel.oid
   LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
   WHERE a.attnum > 0 AND NOT a.attisdropped
+),
+cols_fixed AS (
+  SELECT attnum, base, default_expr, 0 AS rn
+  FROM cols_raw
+  UNION ALL
+  SELECT c.attnum, c.base,
+         replace(c.default_expr, p.qualified_nextval, p.local_nextval),
+         c.rn + 1
+  FROM cols_fixed c
+  JOIN owned_pairs p ON p.rn = c.rn + 1
+),
+cols AS (
+  SELECT attnum,
+    base || CASE WHEN default_expr IS NOT NULL
+                 THEN ' DEFAULT ' || default_expr ELSE '' END AS def
+  FROM cols_fixed
+  WHERE rn = (SELECT count(*) FROM owned_pairs)
 ),
 tablecons AS (
   SELECT quote_ident(con.conname) || ' ' || pg_get_constraintdef(con.oid) AS def
@@ -274,16 +292,26 @@ table_stmt AS (
     || E'\n);' AS stmt
   FROM rel
 ),
-idx AS (
-  SELECT replace(
-           pg_get_indexdef(i.indexrelid),
-           ' ON ' || format('%I.%I', rel.nspname, rel.relname) || ' ',
-           ' ON ' || quote_ident(rel.relname) || ' '
-         ) || ';' AS stmt,
+idx_raw AS (
+  SELECT pg_get_indexdef(i.indexrelid) AS def,
+         (CASE WHEN i.indisunique THEN 'CREATE UNIQUE INDEX ' ELSE 'CREATE INDEX ' END)
+           || quote_ident(ic.relname) || ' ON '
+           || format('%I.%I', rel.nspname, rel.relname) || ' ' AS qualified_prefix,
+         (CASE WHEN i.indisunique THEN 'CREATE UNIQUE INDEX ' ELSE 'CREATE INDEX ' END)
+           || quote_ident(ic.relname) || ' ON '
+           || quote_ident(rel.relname) || ' ' AS local_prefix,
          i.indexrelid::text AS sub
   FROM pg_index i
   JOIN rel ON i.indrelid = rel.oid
+  JOIN pg_class ic ON ic.oid = i.indexrelid
   WHERE NOT EXISTS (SELECT 1 FROM pg_constraint con WHERE con.conindid = i.indexrelid)
+),
+idx AS (
+  SELECT CASE WHEN substr(def, 1, length(qualified_prefix)) = qualified_prefix
+              THEN local_prefix || substr(def, length(qualified_prefix) + 1)
+              ELSE def END || ';' AS stmt,
+         sub
+  FROM idx_raw
 ),
 comments AS (
   SELECT 'COMMENT ON TABLE ' || quote_ident(rel.relname) || ' IS '
@@ -319,17 +347,9 @@ raw_lines AS (
   SELECT stmt, 5 AS ord, sub FROM comments
   UNION ALL
   SELECT stmt, 6 AS ord, sub FROM seq_values
-),
-replaced_lines AS (
-  SELECT stmt, ord, sub, 0 AS rn FROM raw_lines
-  UNION ALL
-  SELECT replace(r.stmt, p.qualified_name, p.local_name), r.ord, r.sub, r.rn + 1
-  FROM replaced_lines r
-  JOIN owned_pairs p ON p.rn = r.rn + 1
 )
 SELECT string_agg(stmt, E'\n' ORDER BY ord, sub)
-FROM replaced_lines
-WHERE rn = (SELECT count(*) FROM owned_pairs);
+FROM raw_lines;
 \o
 \o '{{archive_schema_file}}.foreign_keys.sql'
 WITH rel AS (
@@ -347,11 +367,14 @@ fk_lines AS (
   UNION ALL
   SELECT 'ALTER TABLE ' || quote_ident(rel.relname)
     || ' ADD CONSTRAINT ' || quote_ident(con.conname) || ' '
-    || replace(
-         pg_get_constraintdef(con.oid),
-         format('%I.%I', rel.nspname, rel.relname),
-         quote_ident(rel.relname)
-       ) || ';' AS stmt,
+    || CASE WHEN con.confrelid = rel.oid
+            THEN replace(
+                   pg_get_constraintdef(con.oid),
+                   'REFERENCES ' || format('%I.%I', rel.nspname, rel.relname),
+                   'REFERENCES ' || quote_ident(rel.relname)
+                 )
+            ELSE pg_get_constraintdef(con.oid)
+       END || ';' AS stmt,
     1 AS ord,
     con.conname AS sub
   FROM pg_constraint con

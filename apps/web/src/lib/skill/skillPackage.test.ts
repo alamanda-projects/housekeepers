@@ -324,7 +324,11 @@ describe("paket skill data-housekeeping", () => {
   it("M2-R11 arsip menulis objek luar lengkap dengan schema dan memulihkan sequence lokal", () => {
     const archive = readSkill("templates/scripts/1-archive.sql");
     expect(archive).toContain("SELECT set_config('search_path', 'pg_catalog', true)");
-    expect(archive).toContain("replace(r.stmt, p.qualified_name, p.local_name)");
+    expect(archive).toContain(
+      "'nextval(' || quote_literal(format('%I.%I', schema_name, seq_name))",
+    );
+    expect(archive).toContain("'nextval(' || quote_literal(quote_ident(seq_name))");
+    expect(archive).not.toContain("replace(r.stmt, p.qualified_name, p.local_name)");
     expect(archive).toContain("extension ' || e.extname");
     const postgres = readSkill("references/postgres.md");
     expect(postgres).toMatch(/External objects.*written with their full schema name/i);
