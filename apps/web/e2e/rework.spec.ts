@@ -526,4 +526,25 @@ test.describe("M3 rework layar", () => {
     await page2.close();
   });
 
+  test("M3-R9 bahasa mengganti atribut lang, kepala kolom TABLE, dan halaman config error", async ({ page }) => {
+    await page.goto("/?connection=toko-produksi&view=list");
+    await expect(page.locator("thead th").first()).toHaveText(/TABLE/);
+    await expect(page.getByText("TABEL", { exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.lang)).toBe("id");
+    await page.getByRole("button", { name: "EN", exact: true }).click();
+    await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe("en");
+    await expect(page.locator("thead th").first()).toHaveText(/TABLE/);
+    await page.getByRole("button", { name: "ID", exact: true }).click();
+    await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe("id");
+
+    await page.goto("http://127.0.0.1:3201/");
+    await expect(page.getByRole("heading", { name: "Konfigurasi salah" })).toBeVisible();
+    await expect(page.getByText(/harus id atau en/)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.lang)).toBe("id");
+    await page.getByRole("button", { name: "EN", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Configuration is invalid" })).toBeVisible();
+    await expect(page.getByText(/must be id or en/)).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe("en");
+  });
+
 });

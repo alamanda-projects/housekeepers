@@ -1,5 +1,6 @@
 import type { ErrorCode } from "@/lib/api/error-codes";
 import type { ConnectorErrorCode } from "@/lib/connectors/types";
+import type { ConfigErrorCode } from "@/lib/config/config";
 
 export interface Copy {
   home: {
@@ -7,6 +8,7 @@ export interface Copy {
     description: string;
   };
   errors: Record<ErrorCode, string>;
+  configErrors: Record<ConfigErrorCode, string>;
   connectionErrors: Record<ConnectorErrorCode, { cause: string; fix: string }>;
   common: {
     unavailable: string;

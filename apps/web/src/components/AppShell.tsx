@@ -150,6 +150,10 @@ export default function AppShell({
   }, []);
 
   useEffect(() => {
+    document.documentElement.lang = state.lang;
+  }, [state.lang]);
+
+  useEffect(() => {
     if (state.table !== null) {
       lastTableRef.current = state.table;
       panelRef.current?.focus({ preventScroll: true });

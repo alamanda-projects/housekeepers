@@ -134,6 +134,31 @@ if (!existsSync(".next/BUILD_ID")) {
 const dir = mkdtempSync(join(tmpdir(), "housekeepers-e2e-"));
 seed(dir);
 
+const badDir = mkdtempSync(join(tmpdir(), "housekeepers-e2e-bad-"));
+const badConfig = join(badDir, "housekeepers.yaml");
+writeFileSync(
+  badConfig,
+  `language: fr
+connections:
+  - name: toko
+    type: postgres
+    url: \${TOKO_DB_URL}
+`,
+);
+
+const badChild = spawn(
+  "./node_modules/.bin/next",
+  ["start", "-p", "3201", "-H", "127.0.0.1"],
+  {
+    stdio: "ignore",
+    env: {
+      ...process.env,
+      HOUSEKEEPERS_CONFIG: badConfig,
+      HOUSEKEEPERS_DATA: badDir,
+    },
+  },
+);
+
 const child = spawn(
   "./node_modules/.bin/next",
   ["start", "-p", "3200", "-H", "127.0.0.1"],
@@ -142,10 +167,13 @@ const child = spawn(
 
 const cleanup = () => {
   if (!child.killed) child.kill("SIGTERM");
+  if (!badChild.killed) badChild.kill("SIGTERM");
   rmSync(dir, { recursive: true, force: true });
+  rmSync(badDir, { recursive: true, force: true });
 };
 process.on("exit", () => {
   rmSync(dir, { recursive: true, force: true });
+  rmSync(badDir, { recursive: true, force: true });
 });
 process.on("SIGTERM", () => {
   cleanup();
@@ -156,6 +184,8 @@ process.on("SIGINT", () => {
   process.exit(0);
 });
 child.on("exit", (code) => {
+  if (!badChild.killed) badChild.kill("SIGTERM");
   rmSync(dir, { recursive: true, force: true });
+  rmSync(badDir, { recursive: true, force: true });
   process.exit(code ?? 0);
 });
