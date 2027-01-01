@@ -21,6 +21,8 @@ interface UrlState {
 }
 
 const SORTS: SortKey[] = ["size-desc", "size-asc", "name-asc", "name-desc"];
+const FIRST_DATA_POLL_MS = 1000;
+const NORMAL_POLL_MS = 10000;
 
 type ConnectionErrorKey = keyof Copy["connectionErrors"];
 const CONNECTION_ERROR_KEYS: ConnectionErrorKey[] = [
@@ -123,6 +125,7 @@ export default function AppShell({
   const lastTableRef = useRef<number | null>(null);
   const requestIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const overviewSignatureRef = useRef(JSON.stringify(initialOverview));
   const panelRef = useRef<HTMLElement>(null);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
   const helpDialogRef = useRef<HTMLDivElement>(null);
@@ -244,7 +247,9 @@ export default function AppShell({
         body !== null &&
         (body as { ok?: unknown }).ok === true
       ) {
-        setOverview((body as { data: OverviewData }).data);
+        const data = (body as { data: OverviewData }).data;
+        overviewSignatureRef.current = JSON.stringify(data);
+        setOverview(data);
         setLoadError(null);
       } else {
         setOverview(null);
@@ -259,6 +264,86 @@ export default function AppShell({
       if (requestId === requestIdRef.current) setLoading(false);
     }
   }, []);
+
+  const overviewConnection = overview?.connection.name ?? null;
+  const hasSnapshot = overview?.snapshot !== null && overview?.snapshot !== undefined;
+
+  useEffect(() => {
+    if (!overviewConnection || overviewConnection !== state.connection) return;
+    if (loadError) return;
+    const connectionName = state.connection;
+    let cancelled = false;
+    let timer: number | null = null;
+    let controller: AbortController | null = null;
+
+    const clearTimer = () => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+    };
+    const schedule = (delay: number) => {
+      clearTimer();
+      if (cancelled) return;
+      timer = window.setTimeout(() => {
+        timer = null;
+        void tick();
+      }, delay);
+    };
+    const tick = async () => {
+      if (cancelled || document.visibilityState !== "visible") return;
+      controller?.abort();
+      controller = new AbortController();
+      const generation = requestIdRef.current;
+      try {
+        const res = await fetch(
+          `/api/connections/${encodeURIComponent(connectionName)}/overview`,
+          { signal: controller.signal },
+        );
+        const text = await res.text();
+        if (cancelled || generation !== requestIdRef.current) return;
+        let body: unknown = null;
+        try {
+          body = JSON.parse(text);
+        } catch {
+          body = null;
+        }
+        if (
+          typeof body === "object" &&
+          body !== null &&
+          (body as { ok?: unknown }).ok === true
+        ) {
+          const data = (body as { data: OverviewData }).data;
+          const signature = JSON.stringify(data);
+          if (signature !== overviewSignatureRef.current) {
+            overviewSignatureRef.current = signature;
+            setOverview(data);
+          }
+        }
+      } catch {
+        // Background refresh failure keeps the current view.
+      }
+      if (!cancelled) schedule(hasSnapshot ? NORMAL_POLL_MS : FIRST_DATA_POLL_MS);
+    };
+    const onVisibility = () => {
+      if (cancelled) return;
+      if (document.visibilityState === "visible") {
+        schedule(0);
+      } else {
+        clearTimer();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    if (document.visibilityState === "visible") {
+      schedule(hasSnapshot ? NORMAL_POLL_MS : FIRST_DATA_POLL_MS);
+    }
+    return () => {
+      cancelled = true;
+      clearTimer();
+      controller?.abort();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [state.connection, overviewConnection, hasSnapshot, loadError]);
 
   useEffect(() => {
     const onPop = () => {

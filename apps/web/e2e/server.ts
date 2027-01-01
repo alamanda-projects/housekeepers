@@ -46,6 +46,10 @@ connections:
     type: postgres
     url: \${TOKO_DB_URL}
     capacity: 500GB
+  - name: baru
+    type: postgres
+    url: \${TOKO_DB_URL}
+    capacity: 500GB
 `,
   );
   const db = openDatabase(join(dataDir, "housekeepers.db"));

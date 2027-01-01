@@ -344,4 +344,159 @@ test.describe("M3 rework layar", () => {
     await expect(page.getByLabel("Koneksi")).toHaveValue("toko-produksi");
   });
 
+  test("M3-R7 data pertama yang belum ada diambil ulang sendiri tanpa memuat ulang halaman", async ({ page }) => {
+    const now = Date.now();
+    let polls = 0;
+    await page.route("**/api/connections/baru/overview", async (route) => {
+      polls += 1;
+      const hasData = polls >= 2;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          data: {
+            connection: { name: "baru", type: "postgres" },
+            snapshot: hasData
+              ? {
+                  takenAt: now,
+                  databaseBytes: 10_000_000_000,
+                  statsResetAt: null,
+                  startedAt: null,
+                  warnings: [],
+                }
+              : null,
+            latestAttempt: hasData ? { takenAt: now, ok: true, errorCode: null } : null,
+            snapshotCount: hasData ? 1 : 0,
+            box: hasData
+              ? {
+                  source: "manual",
+                  tableBytes: 5_000_000_000,
+                  systemBytes: 5_000_000_000,
+                  outsideBytes: null,
+                  emptyBytes: 490_000_000_000,
+                  outerBytes: 500_000_000_000,
+                  usedBytes: 10_000_000_000,
+                  usedPercent: 2,
+                  excessBytes: 0,
+                }
+              : null,
+            tables: hasData
+              ? [
+                  {
+                    id: 900,
+                    schema: "sales",
+                    name: "orders",
+                    kind: "table",
+                    partitions: 0,
+                    dataBytes: 5_000_000_000,
+                    indexBytes: 0,
+                    bytes: 5_000_000_000,
+                    rowEstimate: null,
+                    readsTotal: null,
+                    writesTotal: null,
+                    lastReadAt: null,
+                    lastWriteAt: null,
+                    firstSeenAt: now,
+                    observedSince: now,
+                  },
+                ]
+              : [],
+          },
+        }),
+      });
+    });
+    await page.goto("/?connection=toko-produksi&view=map");
+    await page.getByLabel("Koneksi").selectOption("baru");
+    await expect(page.getByText("Mengambil data pertama dari baru…")).toBeVisible();
+    await expect(page.getByText("10 GB dari 500 GB terpakai (2%)")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^sales\.orders / })).toBeVisible();
+    expect(polls).toBeGreaterThanOrEqual(2);
+  });
+
+  test("M3-R7 pengambilan ulang hanya saat tab terlihat", async ({ page }) => {
+    let polls = 0;
+    await page.route("**/api/connections/baru/overview", async (route) => {
+      polls += 1;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          data: {
+            connection: { name: "baru", type: "postgres" },
+            snapshot: null,
+            latestAttempt: null,
+            snapshotCount: 0,
+            box: null,
+            tables: [],
+          },
+        }),
+      });
+    });
+    await page.goto("/?connection=toko-produksi&view=map");
+    await page.getByLabel("Koneksi").selectOption("baru");
+    await expect(page.getByText("Mengambil data pertama dari baru…")).toBeVisible();
+    await expect.poll(() => polls, { timeout: 5000 }).toBeGreaterThanOrEqual(2);
+    await page.evaluate(() => {
+      let hidden = true;
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        get: () => (hidden ? "hidden" : "visible"),
+      });
+      (window as unknown as { __setHidden: (value: boolean) => void }).__setHidden = (value) => {
+        hidden = value;
+        document.dispatchEvent(new Event("visibilitychange"));
+      };
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    const hiddenCount = polls;
+    await page.waitForTimeout(1600);
+    expect(polls).toBe(hiddenCount);
+    await page.evaluate(() => {
+      (window as unknown as { __setHidden: (value: boolean) => void }).__setHidden(false);
+    });
+    await expect.poll(() => polls, { timeout: 4000 }).toBeGreaterThan(hiddenCount);
+  });
+
+  test("M3-R7 pembaruan berkala tidak mengganggu pilihan, pencarian, gulir, dan fokus", async ({ page }) => {
+    await page.clock.install();
+    let served = 0;
+    await page.route("**/api/connections/toko-produksi/overview", async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      served += 1;
+      json.data.box.usedBytes = 340_000_000_000;
+      json.data.box.usedPercent = 68;
+      json.data.snapshot.takenAt = Date.now();
+      await route.fulfill({ response, json });
+    });
+    await page.setViewportSize({ width: 1000, height: 500 });
+    await page.goto("/?connection=toko-produksi&view=list&sort=name-asc&q=crm");
+    await expect(page.getByRole("link", { name: "crm.customers" })).toBeVisible();
+    const search = page.getByRole("searchbox");
+    await search.focus();
+    await expect(search).toBeFocused();
+    await search.fill("crm");
+    await page.evaluate(() => window.scrollTo(0, 180));
+    const before = await page.evaluate(() => ({
+      url: window.location.href,
+      scrollY: window.scrollY,
+      value: (document.querySelector('input[type="search"]') as HTMLInputElement).value,
+    }));
+    expect(before.scrollY).toBeGreaterThan(0);
+    await page.clock.fastForward(16000);
+    await expect
+      .poll(() => page.locator("body").innerText(), { timeout: 5000 })
+      .toContain("340 GB dari 500 GB terpakai (68%)");
+    expect(served).toBeGreaterThanOrEqual(1);
+    const after = await page.evaluate(() => ({
+      url: window.location.href,
+      scrollY: window.scrollY,
+      value: (document.querySelector('input[type="search"]') as HTMLInputElement).value,
+      focused: document.activeElement === document.querySelector('input[type="search"]'),
+    }));
+    expect(after).toEqual({ ...before, focused: true });
+  });
+
 });
