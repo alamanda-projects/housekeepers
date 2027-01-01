@@ -19,7 +19,7 @@ test.describe("M3 alur peta", () => {
     await expect(page).toHaveURL(/schema=sales/);
     await expect(page.getByRole("button", { name: "Semua schema" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^sales\.orders / })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^sales\.other_00 / })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^\+14 lain/ })).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(page).not.toHaveURL(/schema=/);
