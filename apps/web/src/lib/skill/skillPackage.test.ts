@@ -253,6 +253,14 @@ describe("paket skill data-housekeeping", () => {
     expect(rollback).toContain("original_comment");
   });
 
+  it("M2-R3 checksum uji pulih tidak menggabungkan semua baris menjadi satu teks", () => {
+    const verify = readSkill("templates/scripts/2-verify.sql");
+    expect(verify).not.toMatch(/string_agg\s*\(\s*md5/i);
+    expect(verify).toContain("sum(");
+    expect(verify).toContain("substr(md5(t::text)");
+    expect(verify).toContain("bit(64)");
+  });
+
   it("M2-L4 marketplace memasang hanya data-housekeeping dan petunjuk pemasangan resmi", () => {
     const marketplace = JSON.parse(
       readSkill(".claude-plugin/marketplace.json"),

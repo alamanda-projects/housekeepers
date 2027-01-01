@@ -84,12 +84,12 @@ BEGIN
     v_cols
   );
   EXECUTE format(
-    'SELECT count(*), md5(coalesce(string_agg(md5(t::text), %L ORDER BY md5(t::text)), %L)) FROM %I.%I t',
-    '', '', v_schema, v_table
+    'SELECT count(*), coalesce(sum((''x'' || substr(md5(t::text), 1, 16))::bit(64)::bigint::numeric), 0)::text || '':'' || coalesce(sum((''x'' || substr(md5(t::text), 17, 16))::bit(64)::bigint::numeric), 0)::text FROM %I.%I t',
+    v_schema, v_table
   ) INTO v_source_rows, v_source_hash;
   EXECUTE format(
-    'SELECT count(*), md5(coalesce(string_agg(md5(t::text), %L ORDER BY md5(t::text)), %L)) FROM %I.%I t',
-    '', '', v_restore_schema, v_table
+    'SELECT count(*), coalesce(sum((''x'' || substr(md5(t::text), 1, 16))::bit(64)::bigint::numeric), 0)::text || '':'' || coalesce(sum((''x'' || substr(md5(t::text), 17, 16))::bit(64)::bigint::numeric), 0)::text FROM %I.%I t',
+    v_restore_schema, v_table
   ) INTO v_restore_rows, v_restore_hash;
   IF v_source_rows <> v_restore_rows THEN
     RAISE EXCEPTION 'restore verification failed: source rows %, restored rows %', v_source_rows, v_restore_rows;

@@ -479,4 +479,62 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
       45_000,
     );
   }
+
+  async function runDuplicateChecksum(version: Version) {
+    const db = `hk_m2_checksum_${version}_${process.pid}`.toLowerCase();
+    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
+    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
+    created.push({ version, name: db });
+    const schema = "chk";
+    const table = "Plain Rows";
+    const setup = psql(
+      version,
+      db,
+      `CREATE SCHEMA ${quoteIdent(schema)};
+       CREATE TABLE ${quoteIdent(schema)}.${quoteIdent(table)} (a int, b text);
+       INSERT INTO ${quoteIdent(schema)}.${quoteIdent(table)} VALUES (1, 'alpha'), (2, 'beta'), (3, 'gamma');`,
+    );
+    expect(setup.status, setup.stderr).toBe(0);
+    const archiveFile = `/tmp/hk_m2_r3_${version}_${process.pid}.csv`;
+    const values = {
+      decision_id: `2027-01-05-${schema}.${table}`,
+      approved_by: "QA Approver",
+      approved_at: "2027-01-05",
+      schema,
+      table,
+      quarantine_table: `${table}__quarantine`,
+      schema_ident: quoteIdent(schema),
+      table_ident: quoteIdent(table),
+      quarantine_ident: quoteIdent(`${table}__quarantine`),
+      archive_file: archiveFile,
+      archive_schema_file: `${archiveFile}.schema.sql`,
+      quarantine_days: "0",
+    };
+    const archive = psql(version, db, renderScript("1-archive.sql", values));
+    expect(archive.status, archive.stderr).toBe(0);
+    const verify = psql(version, db, renderScript("2-verify.sql", values));
+    expect(verify.status, verify.stderr).toBe(0);
+
+    // Same row count, same order, but one row duplicated and another missing:
+    // only the values checksum can catch this.
+    const data = readContainerFile(version, archiveFile);
+    const lines = data.trimEnd().split("\n");
+    expect(lines).toHaveLength(4);
+    const tampered = [lines[0], lines[1], lines[1], lines[2]].join("\n") + "\n";
+    writeContainerFile(version, archiveFile, tampered);
+    const failed = psql(version, db, renderScript("2-verify.sql", values));
+    writeContainerFile(version, archiveFile, data);
+    expect(failed.status).not.toBe(0);
+    expect(`${failed.stdout}\n${failed.stderr}`).toContain("row checksum mismatch");
+  }
+
+  for (const version of ["14", "16"] as const) {
+    it(
+      `M2-R3 checksum urutan-bebas mendeteksi baris ganda di PostgreSQL ${version}`,
+      async () => {
+        await runDuplicateChecksum(version);
+      },
+      35_000,
+    );
+  }
 });
