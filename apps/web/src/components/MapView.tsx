@@ -194,7 +194,9 @@ export default function MapView({
           data-schema={schemaName}
           data-other-count={boxLayout.count}
           data-bytes={boxLayout.bytes}
-          className="map-box absolute z-10 flex flex-col overflow-hidden map-outline bg-[var(--background)] p-1 text-left hover:bg-[var(--muted)]"
+          className={`map-box absolute z-10 flex flex-col overflow-hidden bg-[var(--background)] p-1 text-left hover:bg-[var(--muted)] ${
+            boxLayout.width >= 2 && boxLayout.height >= 2 ? "map-outline" : ""
+          }`}
           style={{
             ...rectStyle(boxLayout, layout.width, layout.height),
             paddingTop: `${4 + boxLayout.insetTop}px`,
@@ -247,7 +249,9 @@ export default function MapView({
         className={`map-box absolute z-10 flex flex-col overflow-hidden p-1 text-left ${
           selected
             ? "map-selected bg-[var(--muted)]"
-            : "map-outline bg-[var(--background)] hover:bg-[var(--muted)]"
+            : `bg-[var(--background)] hover:bg-[var(--muted)] ${
+                boxLayout.width >= 2 && boxLayout.height >= 2 ? "map-outline" : ""
+              }`
         }`}
         style={{
           ...rectStyle(boxLayout, layout.width, layout.height),
@@ -337,7 +341,9 @@ export default function MapView({
           {layout.schemas.map((schema) => (
             <div
               key={`schema:${schema.schema}`}
-              className="pointer-events-none absolute map-outline"
+              className={`pointer-events-none absolute ${
+                schema.width >= 2 && schema.height >= 2 ? "map-outline" : ""
+              }`}
               data-schema-region={schema.schema}
               data-bytes={schema.bytes}
               style={rectStyle(schema, layout.width, layout.height)}
@@ -363,7 +369,9 @@ export default function MapView({
                 data-map-box="category"
                 data-category={category.key}
                 data-bytes={category.bytes}
-                className="pointer-events-none absolute flex flex-col justify-center overflow-hidden map-outline bg-[var(--muted)] p-1"
+                className={`pointer-events-none absolute flex flex-col justify-center overflow-hidden bg-[var(--muted)] p-1 ${
+                  category.width >= 2 && category.height >= 2 ? "map-outline" : ""
+                }`}
                 style={rectStyle(category, layout.width, layout.height)}
               >
                 {showLabel && (
