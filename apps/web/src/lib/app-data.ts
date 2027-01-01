@@ -47,6 +47,7 @@ export interface OverviewTable {
   lastWriteAt: number | null;
   firstSeenAt: number;
   observedSince: number;
+  resetSeenAt?: number | null;
   status: StatusResult;
   growth: GrowthResult;
 }
@@ -71,13 +72,14 @@ export interface OverviewData {
   connectionObservedSince: number | null;
   usedGrowth30Bytes: number | null;
   fullEstimate: FullEstimateResult | null;
+  hasHistory?: boolean;
 }
 
 export interface TableSeriesPoint {
   day: string;
   lastSizeBytes: number;
-  readsDelta: number;
-  writesDelta: number;
+  readsDelta: number | null;
+  writesDelta: number | null;
 }
 
 export interface TableDetailData {
@@ -112,6 +114,7 @@ interface TableRow {
   last_read_at: number | null;
   last_read_source: string | null;
   last_write_at: number | null;
+  reset_seen_at: number | null;
   data_bytes: number;
   index_bytes: number;
   partitions: number;
@@ -143,7 +146,7 @@ const LATEST_SUCCESS_SQL = `
 
 const OVERVIEW_TABLES_SQL = `
   SELECT t.id, t.schema, t.name, t.kind, t.first_seen_at, t.observed_since,
-         t.last_read_at, t.last_read_source, t.last_write_at,
+         t.last_read_at, t.last_read_source, t.last_write_at, t.reset_seen_at,
          ts.data_bytes, ts.index_bytes, ts.partitions, ts.row_estimate,
          ts.reads_total, ts.writes_total, ts.reads_delta, ts.writes_delta, ts.reset
   FROM table_snapshots ts
@@ -221,6 +224,7 @@ function mapTable(row: TableRow): BaseTable {
     lastWriteAt: row.last_write_at,
     firstSeenAt: row.first_seen_at,
     observedSince: row.observed_since,
+    resetSeenAt: row.reset_seen_at,
   };
 }
 
@@ -243,23 +247,50 @@ function connectionObservedSince(
   return null;
 }
 
+const GROWTH_WINDOW_DAYS = 30;
+const GROWTH_BASELINE_TOLERANCE_DAYS = 7;
+
+function baselineRange(now: number): { from: string; to: string } {
+  return {
+    from: utcDay(now - (GROWTH_WINDOW_DAYS + GROWTH_BASELINE_TOLERANCE_DAYS) * DAY_MS),
+    to: utcDay(now - (GROWTH_WINDOW_DAYS - GROWTH_BASELINE_TOLERANCE_DAYS) * DAY_MS),
+  };
+}
+
 function loadTableDaily(
   db: Database.Database,
   connection: string,
   now: number,
+  tableId?: number,
 ): Map<number, DailySizePoint[]> {
-  const cutoff = utcDay(now - 90 * DAY_MS);
-  const rows = db
-    .prepare(
-      `SELECT d.table_id AS tableId, d.day AS day, d.last_size_bytes AS lastSizeBytes
-       FROM table_daily d
-       JOIN tables t ON t.id = d.table_id
-       WHERE t.connection = ? AND d.day >= ?
-       ORDER BY d.day ASC`,
-    )
-    .all(connection, cutoff) as Array<{ tableId: number; day: string; lastSizeBytes: number }>;
+  const range = baselineRange(now);
+  const rows =
+    tableId === undefined
+      ? db
+          .prepare(
+            `SELECT d.table_id AS tableId, d.day AS day, d.last_size_bytes AS lastSizeBytes
+             FROM table_daily d
+             JOIN tables t ON t.id = d.table_id
+             WHERE t.connection = ? AND d.day >= ? AND d.day <= ?
+             ORDER BY d.day ASC`,
+          )
+          .all(connection, range.from, range.to)
+      : db
+          .prepare(
+            `SELECT d.table_id AS tableId, d.day AS day, d.last_size_bytes AS lastSizeBytes
+             FROM table_daily d
+             JOIN tables t ON t.id = d.table_id
+             WHERE t.connection = ? AND d.table_id = ? AND d.day >= ? AND d.day <= ?
+             ORDER BY d.day ASC`,
+          )
+          .all(connection, tableId, range.from, range.to);
+  const result = rows as Array<{
+    tableId: number;
+    day: string;
+    lastSizeBytes: number;
+  }>;
   const map = new Map<number, DailySizePoint[]>();
-  for (const row of rows) {
+  for (const row of result) {
     const list = map.get(row.tableId) ?? [];
     list.push({ day: row.day, lastSizeBytes: row.lastSizeBytes });
     map.set(row.tableId, list);
@@ -271,16 +302,22 @@ function loadUsedHistory(
   db: Database.Database,
   connection: string,
   now: number,
+  capacitySource: CapacityInfo["source"],
 ): DailyUsedPoint[] {
-  const cutoff = utcDay(now - 45 * DAY_MS);
+  const cutoff = utcDay(now - 37 * DAY_MS);
+  const end = utcDay(now);
   const rows = db
     .prepare(
       `SELECT day, used_bytes AS usedBytes
        FROM connection_daily
-       WHERE connection = ? AND day >= ? AND used_bytes IS NOT NULL
+       WHERE connection = ? AND day >= ? AND day <= ?
+         AND used_bytes IS NOT NULL AND capacity_source = ?
        ORDER BY day ASC`,
     )
-    .all(connection, cutoff) as Array<{ day: string; usedBytes: number }>;
+    .all(connection, cutoff, end, capacitySource) as Array<{
+    day: string;
+    usedBytes: number;
+  }>;
   return rows;
 }
 
@@ -365,6 +402,8 @@ export function getConnectionOverview(
   name: string,
   now: number = Date.now(),
 ): OverviewData | null {
+  // Calculations follow the last successful snapshot, not the wall clock (M4-R3).
+  void now;
   const type = typeOfConnection(db, config, name);
   if (!type) return null;
 
@@ -381,30 +420,35 @@ export function getConnectionOverview(
       connectionObservedSince: null,
       usedGrowth30Bytes: null,
       fullEstimate: null,
+      hasHistory: false,
     };
   }
 
+  // Status, growth, and estimates age with the last successful snapshot, not
+  // with the wall clock while the source is unreachable.
+  const referenceNow = success.taken_at;
   const tableRows = db.prepare(OVERVIEW_TABLES_SQL).all(success.id) as TableRow[];
   const baseTables = tableRows.map(mapTable);
   const observed = connectionObservedSince(db, name);
-  const tableDaily = loadTableDaily(db, name, now);
+  const tableDaily = loadTableDaily(db, name, referenceNow);
   const tables = baseTables.map((base) =>
-    enrichTable(base, config, observed, tableDaily.get(base.id) ?? [], now),
+    enrichTable(base, config, observed, tableDaily.get(base.id) ?? [], referenceNow),
   );
   const tableBytes = baseTables.reduce((sum, table) => sum + table.bytes, 0);
+  const capacity = capacityInfoOf(success);
   const box =
     success.database_bytes === null
       ? null
       : computeOuterBox({
           databaseBytes: success.database_bytes,
           tableBytes,
-          capacity: capacityInfoOf(success),
+          capacity,
         });
 
-  const usedHistory = loadUsedHistory(db, name, now);
+  const usedHistory = loadUsedHistory(db, name, referenceNow, capacity.source);
   const usedGrowth30Bytes =
     box && observed !== null
-      ? computeUsedGrowth30(usedHistory, box.usedBytes, observed, now)
+      ? computeUsedGrowth30(usedHistory, box.usedBytes, observed, referenceNow)
       : null;
   const fullEstimate = box
     ? computeFullEstimate(
@@ -413,7 +457,7 @@ export function getConnectionOverview(
           currentUsedBytes: box.usedBytes,
           emptyBytes: box.emptyBytes,
         },
-        now,
+        referenceNow,
       )
     : null;
 
@@ -427,7 +471,29 @@ export function getConnectionOverview(
     connectionObservedSince: observed,
     usedGrowth30Bytes,
     fullEstimate,
+    hasHistory: hasEarlierHistory(db, name, success),
   };
+}
+
+function hasEarlierHistory(
+  db: Database.Database,
+  connection: string,
+  success: SnapshotRow,
+): boolean {
+  const table = db
+    .prepare(
+      `SELECT 1 AS found FROM tables
+       WHERE connection = ? AND first_seen_at < ? LIMIT 1`,
+    )
+    .get(connection, success.taken_at);
+  if (table) return true;
+  const daily = db
+    .prepare(
+      `SELECT 1 AS found FROM connection_daily
+       WHERE connection = ? AND day < ? LIMIT 1`,
+    )
+    .get(connection, utcDay(success.taken_at));
+  return Boolean(daily);
 }
 
 function utcDay(timestamp: number): string {
@@ -442,6 +508,8 @@ export function getTableDetail(
   tableId: number,
   now: number = Date.now(),
 ): TableDetailData | null {
+  // Calculations follow the last successful snapshot, not the wall clock (M4-R3).
+  void now;
   const type = typeOfConnection(db, config, connectionName);
   if (!type) return null;
   const success = getLatestSuccess(db, connectionName);
@@ -450,7 +518,7 @@ export function getTableDetail(
   const row = db
     .prepare(
       `SELECT t.id, t.schema, t.name, t.kind, t.first_seen_at, t.observed_since,
-              t.last_read_at, t.last_read_source, t.last_write_at,
+              t.last_read_at, t.last_read_source, t.last_write_at, t.reset_seen_at,
               ts.data_bytes, ts.index_bytes, ts.partitions, ts.row_estimate,
               ts.reads_total, ts.writes_total, ts.reads_delta, ts.writes_delta, ts.reset
        FROM table_snapshots ts
@@ -460,14 +528,15 @@ export function getTableDetail(
     .get(success.id, tableId, connectionName) as TableRow | undefined;
   if (!row) return null;
 
+  const referenceNow = success.taken_at;
   const observed = connectionObservedSince(db, connectionName);
-  const dailyMap = loadTableDaily(db, connectionName, now);
+  const dailyMap = loadTableDaily(db, connectionName, referenceNow, tableId);
   const table = enrichTable(
     mapTable(row),
     config,
     observed,
     dailyMap.get(tableId) ?? [],
-    now,
+    referenceNow,
   );
 
   const cutoff = utcDay(success.taken_at - 29 * 86_400_000);
@@ -482,8 +551,8 @@ export function getTableDetail(
     .all(tableId, cutoff, end) as {
     day: string;
     last_size_bytes: number;
-    reads_delta: number;
-    writes_delta: number;
+    reads_delta: number | null;
+    writes_delta: number | null;
   }[];
 
   return {
