@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2027-01-01T11:20:22.995Z",
+  "diperbarui": "2027-01-01T11:30:02.959Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T11:30:02.959Z",
+      "id": "M3-L7",
+      "status": "selesai"
+    },
     {
       "waktu": "2027-01-01T11:20:22.995Z",
       "id": "M3-L6",
@@ -295,11 +300,6 @@
       "waktu": "2027-01-01T08:31:17.049Z",
       "id": "M2-P1",
       "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T08:11:15.251Z",
-      "id": "M2",
-      "status": "qa"
     }
   ],
   "breaker": null,
@@ -922,7 +922,7 @@
         {
           "id": "M3-L7",
           "isi": "`Dockerfile` dan `docker-compose.yml` untuk menjalankan aplikasi dari kode sumber.",
-          "status": "belum"
+          "status": "selesai"
         }
       ],
       "skenario": [

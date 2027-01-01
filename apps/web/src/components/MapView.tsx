@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { Copy } from "@/lib/copy/types";
 import type { Locale } from "@/lib/copy";
 import type { OuterBox } from "@/lib/capacity/outerBox";
@@ -70,15 +70,30 @@ export default function MapView({
   }, [tables, box, zoomSchema]);
 
   const status = copy.status.notEnoughData;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const resetRef = useRef<HTMLButtonElement>(null);
+  const previousZoomRef = useRef<string | null>(zoomSchema);
+
+  useEffect(() => {
+    const previous = previousZoomRef.current;
+    if (previous === zoomSchema) return;
+    previousZoomRef.current = zoomSchema;
+    if (zoomSchema) {
+      resetRef.current?.focus();
+    } else {
+      containerRef.current?.focus();
+    }
+  }, [zoomSchema]);
 
   return (
     <div>
       {zoomSchema && (
         <div className="mb-2 flex items-center gap-3">
           <button
+            ref={resetRef}
             type="button"
             onClick={onClearZoom}
-            className="border border-current px-2 py-1 text-sm"
+            className="focus-always border border-current px-2 py-1 text-sm"
           >
             {copy.map.allSchemas}
           </button>
@@ -91,7 +106,9 @@ export default function MapView({
         </div>
       )}
       <div
-        className="relative w-full overflow-hidden border border-[var(--border)] bg-[var(--muted)]"
+        ref={containerRef}
+        tabIndex={-1}
+        className="map-region relative w-full overflow-hidden border border-[var(--border)] bg-[var(--muted)]"
         style={{ aspectRatio: "5 / 3" }}
         role="group"
         aria-label={copy.map.mapRegion}

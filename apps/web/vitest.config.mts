@@ -12,6 +12,7 @@ const config = {
   },
   oxc: { jsx: { runtime: "automatic" as const } },
   test: {
+    include: ["src/**/*.{test,spec}.{ts,tsx}"],
     passWithNoTests: false,
     testTimeout: 20_000,
   },

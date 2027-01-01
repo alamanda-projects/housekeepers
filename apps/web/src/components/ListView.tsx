@@ -172,6 +172,7 @@ export default function ListView({
                 >
                   <td className="px-2 py-1">
                     <a
+                      data-table-id={table.id}
                       href={hrefForTable(table.id)}
                       onClick={(event) => activate(event, table.id)}
                       className="underline-offset-2 hover:underline"

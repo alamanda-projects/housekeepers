@@ -98,6 +98,7 @@ export default function AppShell({
   const [capacityHelpOpen, setCapacityHelpOpen] = useState(false);
   const [now, setNow] = useState(initialNow);
   const overviewRef = useRef<OverviewData | null>(initialOverview);
+  const lastTableRef = useRef<number | null>(null);
 
   useEffect(() => {
     overviewRef.current = overview;
@@ -116,6 +117,20 @@ export default function AppShell({
     const timer = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (state.table !== null) {
+      lastTableRef.current = state.table;
+      return;
+    }
+    const last = lastTableRef.current;
+    if (last === null) return;
+    lastTableRef.current = null;
+    const element = document.querySelector<HTMLElement>(
+      `[data-table-id="${last}"]`,
+    );
+    element?.focus();
+  }, [state.table]);
 
   const writeUrl = (next: UrlState, mode: "push" | "replace") => {
     const search = toSearch(next, defaultLang);

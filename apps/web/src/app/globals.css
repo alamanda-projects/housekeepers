@@ -34,3 +34,9 @@ body {
 .map-box:focus-visible {
   outline-offset: -3px;
 }
+
+.map-region:focus,
+.focus-always:focus {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
