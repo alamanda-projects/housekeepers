@@ -51,6 +51,31 @@ function quoteIdent(name: string): string {
   return `"${name.replace(/"/g, '""')}"`;
 }
 
+function readContainerFile(version: Version, path: string): string {
+  const result = spawnSync("docker", ["exec", CONTAINERS[version], "cat", path], {
+    encoding: "utf8",
+    timeout: 10_000,
+  });
+  if (result.status !== 0) throw new Error(`gagal membaca ${path}: ${result.stderr}`);
+  return result.stdout;
+}
+
+function writeContainerFile(version: Version, path: string, content: string, append = false): void {
+  const result = spawnSync(
+    "docker",
+    [
+      "exec",
+      "-i",
+      CONTAINERS[version],
+      "sh",
+      "-c",
+      append ? `cat >> '${path}'` : `cat > '${path}'`,
+    ],
+    { encoding: "utf8", input: content, timeout: 10_000 },
+  );
+  if (result.status !== 0) throw new Error(`gagal menulis ${path}: ${result.stderr}`);
+}
+
 function renderScript(name: string, values: Record<string, string>): string {
   const template = readFileSync(join(templatesDir, name), "utf8");
   return template.replace(/\{\{([a-z_]+)\}\}/g, (_, key: string) => {
@@ -145,6 +170,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
       table_ident: quoteIdent(table),
       quarantine_ident: quoteIdent(quarantine),
       archive_file: archiveFile,
+      archive_schema_file: `${archiveFile}.schema.sql`,
       quarantine_days: "30",
     };
 
@@ -314,6 +340,143 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
         await runPartitioned(version);
       },
       35_000,
+    );
+  }
+
+  async function runArchiveStructure(version: Version) {
+    const db = `hk_m2_archive_${version}_${process.pid}`.toLowerCase();
+    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
+    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
+    created.push({ version, name: db });
+    const schema = "Ops Schema";
+    const table = "Mixed Case Table";
+    const qualified = `${quoteIdent(schema)}.${quoteIdent(table)}`;
+    const setup = psql(
+      version,
+      db,
+      `CREATE SCHEMA ${quoteIdent(schema)};
+       CREATE TABLE ${qualified} (
+         id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+         sku text NOT NULL CONSTRAINT sku_not_empty CHECK (sku <> ''),
+         qty integer NOT NULL DEFAULT 7,
+         total integer GENERATED ALWAYS AS (qty * 3) STORED,
+         created_at timestamptz NOT NULL DEFAULT '2026-01-01 00:00:00+00'
+       );
+       ALTER TABLE ${qualified} ADD CONSTRAINT sku_unique UNIQUE (sku);
+       CREATE INDEX "Mixed Case qty idx" ON ${qualified} (qty);
+       COMMENT ON TABLE ${qualified} IS 'table comment';
+       COMMENT ON COLUMN ${qualified}.sku IS 'sku comment';
+       INSERT INTO ${qualified} (id, sku, qty) OVERRIDING SYSTEM VALUE
+         VALUES (5, 'A', 2), (9, 'B', 3), (12, 'C', 4);
+       CREATE TABLE ${quoteIdent(schema)}.events_part (id int, d date) PARTITION BY RANGE (d);
+       CREATE TABLE ${quoteIdent(schema)}.events_part_2026 PARTITION OF ${quoteIdent(schema)}.events_part
+         FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
+       CREATE MATERIALIZED VIEW ${quoteIdent(schema)}.summary AS SELECT count(*) AS n FROM ${qualified};`,
+    );
+    expect(setup.status, setup.stderr).toBe(0);
+
+    const archiveFile = `/tmp/hk_m2_r2_${version}_${process.pid}.csv`;
+    const schemaFile = `${archiveFile}.schema.sql`;
+    const values = {
+      decision_id: `2027-01-05-${schema}.${table}`,
+      approved_by: "QA Approver",
+      approved_at: "2027-01-05",
+      schema,
+      table,
+      quarantine_table: `${table}__quarantine`,
+      schema_ident: quoteIdent(schema),
+      table_ident: quoteIdent(table),
+      quarantine_ident: quoteIdent(`${table}__quarantine`),
+      archive_file: archiveFile,
+      archive_schema_file: schemaFile,
+      quarantine_days: "0",
+    };
+
+    const archive = psql(version, db, renderScript("1-archive.sql", values));
+    expect(archive.status, archive.stderr).toBe(0);
+    const structure = readContainerFile(version, schemaFile);
+    expect(structure).toContain('CREATE TABLE "Mixed Case Table"');
+    expect(structure).toContain("GENERATED ALWAYS AS IDENTITY");
+    expect(structure).toContain("GENERATED ALWAYS AS");
+    expect(structure).toContain("DEFAULT 7");
+    expect(structure).toContain("PRIMARY KEY");
+    expect(structure).toContain("CHECK");
+    expect(structure).toContain("CONSTRAINT sku_unique UNIQUE");
+    expect(structure).toContain("CREATE INDEX");
+    expect(structure).toContain("COMMENT ON TABLE");
+    expect(structure).toContain("COMMENT ON COLUMN");
+    expect(structure).not.toContain("Ops Schema");
+    expect(readContainerFile(version, archiveFile)).toContain("5,A,2,6,2026-01-01");
+
+    const verify = psql(version, db, renderScript("2-verify.sql", values));
+    expect(verify.status, verify.stderr).toBe(0);
+    expect(`${verify.stdout}\n${verify.stderr}`).toContain("restore verification passed: 3 rows");
+
+    // Restoring the structure alone in a separate schema reproduces columns,
+    // defaults, identity, generated expression, constraints, indexes, and comments.
+    const restore = psql(
+      version,
+      db,
+      `CREATE SCHEMA restored_only;
+       SET search_path TO restored_only, ${quoteIdent(schema)}, pg_catalog;
+       \\i '${schemaFile}'
+       SELECT attname, format_type(atttypid, atttypmod), attidentity, attgenerated,
+              pg_get_expr(d.adbin, d.adrelid)
+       FROM pg_attribute a
+       LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+       WHERE a.attrelid = 'restored_only."Mixed Case Table"'::regclass
+         AND a.attnum > 0 AND NOT a.attisdropped
+       ORDER BY a.attnum;
+       SELECT count(*) FROM pg_indexes WHERE schemaname = 'restored_only';
+       SELECT obj_description('restored_only."Mixed Case Table"'::regclass, 'pg_class');`,
+      "housekeepers",
+      true,
+    );
+    expect(restore.status, restore.stderr).toBe(0);
+    expect(restore.stdout).toContain("id,bigint,a,,");
+    expect(restore.stdout).toContain("qty,integer,,,7");
+    expect(restore.stdout).toContain("total,integer,,s,(qty * 3)");
+    expect(restore.stdout).toContain("sku,text,,,");
+    // primary key + unique + explicit index = 3 indexes
+    expect(restore.stdout).toMatch(/\n3\n/);
+    expect(restore.stdout).toContain("table comment");
+
+    // Tampered archive data must fail verification.
+    const data = readContainerFile(version, archiveFile);
+    const tamperedText = data.replace("5,A,2,6,", "5,A,99,297,");
+    expect(tamperedText).not.toBe(data);
+    writeContainerFile(version, archiveFile, tamperedText);
+    const failed = psql(version, db, renderScript("2-verify.sql", values));
+    writeContainerFile(version, archiveFile, data);
+    expect(failed.status).not.toBe(0);
+    expect(`${failed.stdout}\n${failed.stderr}`).toMatch(/restore verification failed|row checksum mismatch/i);
+
+    // Unsupported kinds stop with a clear message, not silently.
+    for (const [kindTable, pattern] of [
+      ["events_part", /partitioned table.*not supported/i],
+      ["summary", /materialized view.*not supported/i],
+    ] as const) {
+      const bad = psql(
+        version,
+        db,
+        renderScript("1-archive.sql", {
+          ...values,
+          table: kindTable,
+          table_ident: quoteIdent(kindTable),
+        }),
+      );
+      expect(`${kindTable}: ${bad.status}`, `${kindTable}: ${bad.stderr}`).not.toBe(0);
+      expect(`${kindTable}: ${bad.stdout}\n${bad.stderr}`).toMatch(pattern);
+    }
+  }
+
+  for (const version of ["14", "16"] as const) {
+    it(
+      `M2-R2 arsip memuat struktur dan uji pulih membangun dari arsip saja di PostgreSQL ${version}`,
+      async () => {
+        await runArchiveStructure(version);
+      },
+      45_000,
     );
   }
 });

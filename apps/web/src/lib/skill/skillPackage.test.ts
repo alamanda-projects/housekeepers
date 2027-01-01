@@ -224,9 +224,18 @@ describe("paket skill data-housekeeping", () => {
     const archive = readSkill("templates/scripts/1-archive.sql");
     expect(archive).toContain("\\copy");
     expect(archive).toContain("BEGIN READ ONLY");
+    expect(archive).toContain("{{archive_schema_file}}");
+    expect(archive).toContain("GENERATED ALWAYS AS IDENTITY");
+    expect(archive).toContain("GENERATED ALWAYS AS");
+    expect(archive).toContain("pg_get_constraintdef");
+    expect(archive).toContain("pg_get_indexdef");
+    expect(archive).toContain("not supported by 1-archive.sql");
     const verify = readSkill("templates/scripts/2-verify.sql");
     expect(verify).toContain("restore verification failed");
     expect(verify).toContain("row checksum mismatch");
+    expect(verify).toContain("{{archive_schema_file}}");
+    expect(verify).toContain("OVERRIDING SYSTEM VALUE");
+    expect(verify).toContain("not supported by 2-verify.sql");
     const quarantine = readSkill("templates/scripts/3-quarantine.sql");
     expect(quarantine).toContain("reads_baseline");
     expect(quarantine).toContain("quarantine_days");
