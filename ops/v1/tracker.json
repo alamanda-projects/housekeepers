@@ -1,6 +1,16 @@
 {
-  "diperbarui": "2027-01-01T10:06:30.005Z",
+  "diperbarui": "2027-01-01T10:07:21.560Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T10:07:21.560Z",
+      "id": "M2-R14",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T10:07:21.322Z",
+      "id": "M2",
+      "status": "dikerjakan"
+    },
     {
       "waktu": "2027-01-01T10:06:30.005Z",
       "id": "M2",
@@ -290,16 +300,6 @@
       "waktu": "2027-01-01T07:28:37.031Z",
       "id": "M2",
       "status": "dikerjakan"
-    },
-    {
-      "waktu": "2027-01-01T04:14:35.458Z",
-      "id": "M1",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2027-01-01T04:14:35.383Z",
-      "id": "M1",
-      "status": "diperiksa"
     }
   ],
   "breaker": null,
@@ -798,8 +798,8 @@
         }
       ],
       "coba_manusia": "Pasang skill di repo Anda sendiri, minta \"periksa table yang tidak terpakai\", dan nilai apakah alur serta bahasanya cocok untuk tim data Anda.",
-      "status": "qa",
-      "putaran": 1,
+      "status": "dikerjakan",
+      "putaran": 2,
       "basis": "3e6425e5d4649fec88f384d11a317c82f92d8001",
       "serah_terima": null,
       "perbaikan": [
@@ -867,6 +867,11 @@
           "id": "M2-R13",
           "isi": "Repo contoh bertentangan dengan dirinya: kelas retensi finance di policy.yaml menyimpan 10 tahun, sedangkan legacy_ledger berkelas finance sudah boleh dimusnahkan 2026-11-30. Samakan supaya contoh tidak menyesatkan; rekomendasi yang diharapkan tidak berubah.",
           "status": "selesai"
+        },
+        {
+          "id": "M2-R14",
+          "isi": "Arsip bisa merusak nama objek luar tanpa ketahuan. Nama schema dihapus dengan penggantian teks biasa, sehingga nama yang berawalan sama ikut terpotong: table app.log yang merujuk app.log_type ditulis REFERENCES log_type(id) di file foreign key, dan uji pulih tetap lolos. Hal sama terjadi pada sequence luar app.event_id_seq_ext bila table memiliki app.event_id_seq (uji pulih gagal), dan isi komentar table ikut berubah. Nama schema hanya boleh dihilangkan untuk table itu sendiri dan sequence miliknya, dengan pencocokan nama utuh; komentar, teks literal, dan daftar objek luar tidak boleh berubah. Tes di PostgreSQL 14 dan 16 untuk ketiga kasus, termasuk memasang file foreign key setelah table asli dihapus.",
+          "status": "belum"
         }
       ]
     },
