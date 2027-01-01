@@ -299,6 +299,20 @@ describe("paket skill data-housekeeping", () => {
     expect(postgres).not.toContain("the sequence itself is not recreated");
   });
 
+  it("M2-R9 arsip memisahkan foreign key dan uji pulih tidak memasangnya", () => {
+    const archive = readSkill("templates/scripts/1-archive.sql");
+    expect(archive).toContain("{{archive_schema_file}}.foreign_keys.sql");
+    expect(archive).toContain("con.contype IN ('p','u','c','x')");
+    expect(archive).toContain("WHERE con.contype = 'f'");
+    expect(archive).toContain("ADD CONSTRAINT");
+    const verify = readSkill("templates/scripts/2-verify.sql");
+    expect(verify).toContain("Foreign keys live in the separate archive file");
+    expect(verify).not.toContain("foreign_keys.sql");
+    const postgres = readSkill("references/postgres.md");
+    expect(postgres).toContain("{{archive_schema_file}}.foreign_keys.sql");
+    expect(postgres).toContain("never locks referenced tables");
+  });
+
   it("M2-R3 checksum uji pulih tidak menggabungkan semua baris menjadi satu teks", () => {
     const verify = readSkill("templates/scripts/2-verify.sql");
     expect(verify).not.toMatch(/string_agg\s*\(\s*md5/i);

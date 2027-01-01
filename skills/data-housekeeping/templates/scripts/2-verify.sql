@@ -8,6 +8,8 @@
 --     schema, loads the archive data, and compares row count and checksum. The
 --     original schema is not on search_path; objects outside the archive must be
 --     installed in the restore schema or verification fails instead of borrowing them.
+--   - Foreign keys live in the separate archive file and are not applied here, so
+--     verification never locks referenced tables beyond AccessShare.
 --   - Regular tables only; partitioned tables and materialized views stop with a
 --     clear error (see references/postgres.md).
 --   - No CASCADE; the source table is not modified.

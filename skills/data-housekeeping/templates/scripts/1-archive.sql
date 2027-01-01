@@ -9,11 +9,14 @@
 --   - Regular tables are supported, including quoted names, identity columns, serial
 --     columns, stored generated columns, and sequences owned by the table. Partitioned
 --     tables and materialized views stop with a clear error (see references/postgres.md).
---   - Sequences owned by the table are archived with their last value. Objects
---     outside the table are listed in the script output; see references/postgres.md.
+--   - Sequences owned by the table are archived with their last value. Foreign keys
+--     are written to a separate archive file and applied only during a real restore;
+--     the restore test never creates them. Other objects outside the table are
+--     listed in the script output; see references/postgres.md.
 -- Table: {{schema}}.{{table}}
 -- Archive file: {{archive_file}}
 -- Archive structure: {{archive_schema_file}}
+-- Archive foreign keys: {{archive_schema_file}}.foreign_keys.sql
 \set ON_ERROR_STOP on
 \set hk_schema '{{schema}}'
 \set hk_table '{{table}}'
@@ -124,6 +127,13 @@ external_objects AS (
           AND rn.nspname NOT IN ('pg_catalog','information_schema','pg_toast')
           AND rc.relkind IN ('S','r','p','v','m','f'))
     )
+  UNION
+  SELECT 'table ' || format('%I.%I', rn.nspname, rc.relname) AS obj
+  FROM rel
+  JOIN pg_constraint con ON con.conrelid = rel.oid AND con.contype = 'f'
+  JOIN pg_class rc ON rc.oid = con.confrelid
+  JOIN pg_namespace rn ON rn.oid = rc.relnamespace
+  WHERE con.confrelid <> rel.oid
 )
 SELECT coalesce(string_agg(obj, ', ' ORDER BY obj), '') AS hk_external_objects
 FROM external_objects
@@ -218,7 +228,7 @@ tablecons AS (
   SELECT quote_ident(con.conname) || ' ' || pg_get_constraintdef(con.oid) AS def
   FROM pg_constraint con
   JOIN rel ON con.conrelid = rel.oid
-  WHERE con.contype IN ('p','u','c','f','x')
+  WHERE con.contype IN ('p','u','c','x')
 ),
 table_stmt AS (
   SELECT 'CREATE TABLE ' || quote_ident(rel.relname) || ' (' || E'\n'
@@ -274,6 +284,31 @@ FROM (
   UNION ALL
   SELECT stmt, 6 AS ord, sub FROM seq_values
 ) lines;
+\o
+\o '{{archive_schema_file}}.foreign_keys.sql'
+WITH rel AS (
+  SELECT c.oid, n.nspname, c.relname
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = current_setting('housekeeping.schema')
+    AND c.relname = current_setting('housekeeping.table')
+    AND c.relkind = 'r'
+),
+fk_lines AS (
+  SELECT '-- housekeeping foreign keys; apply only during a real restore after loading data, when the referenced tables exist' AS stmt,
+         0 AS ord,
+         '' AS sub
+  UNION ALL
+  SELECT 'ALTER TABLE ' || quote_ident(rel.relname)
+    || ' ADD CONSTRAINT ' || quote_ident(con.conname) || ' '
+    || pg_get_constraintdef(con.oid) || ';' AS stmt,
+    1 AS ord,
+    con.conname AS sub
+  FROM pg_constraint con
+  JOIN rel ON con.conrelid = rel.oid
+  WHERE con.contype = 'f'
+)
+SELECT string_agg(stmt, E'\n' ORDER BY ord, sub) FROM fk_lines;
 \o
 \t off
 \a

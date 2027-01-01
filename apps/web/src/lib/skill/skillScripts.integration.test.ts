@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,6 +49,47 @@ function psql(
 
 function quoteIdent(name: string): string {
   return `"${name.replace(/"/g, '""')}"`;
+}
+
+function startPsql(
+  version: Version,
+  database: string,
+  input: string,
+  user = "housekeepers",
+): {
+  child: ReturnType<typeof spawn>;
+  done: Promise<{ status: number | null; stdout: string; stderr: string }>;
+} {
+  const child = spawn(
+    "docker",
+    [
+      "exec",
+      "-i",
+      CONTAINERS[version],
+      "psql",
+      "-U",
+      user,
+      "-d",
+      database,
+      "-v",
+      "ON_ERROR_STOP=1",
+      "--no-psqlrc",
+    ],
+    { stdio: ["pipe", "pipe", "pipe"] },
+  );
+  let stdout = "";
+  let stderr = "";
+  child.stdout.on("data", (chunk: Buffer) => {
+    stdout += chunk.toString();
+  });
+  child.stderr.on("data", (chunk: Buffer) => {
+    stderr += chunk.toString();
+  });
+  child.stdin.end(input);
+  const done = new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve) => {
+    child.on("close", (code) => resolve({ status: code, stdout, stderr }));
+  });
+  return { child, done };
 }
 
 function readContainerFile(version: Version, path: string): string {
@@ -757,6 +798,134 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
         await runSerialRestore(version);
       },
       45_000,
+    );
+  }
+
+  async function runForeignKeys(version: Version) {
+    const db = `hk_m2_r9_${version}_${process.pid}`.toLowerCase();
+    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
+    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
+    created.push({ version, name: db });
+    const schema = "r9";
+    const setup = psql(
+      version,
+      db,
+      `CREATE SCHEMA ${quoteIdent(schema)};
+       CREATE TABLE r9.ref (id int PRIMARY KEY, label text);
+       CREATE TABLE r9.child (
+         id int PRIMARY KEY,
+         ref_id int NOT NULL REFERENCES r9.ref(id)
+       );
+       CREATE TABLE r9.selfref (
+         id int PRIMARY KEY,
+         parent_id int REFERENCES r9.selfref(id)
+       );
+       INSERT INTO r9.ref VALUES (1, 'a'), (2, 'b');
+       INSERT INTO r9.child VALUES (10, 1), (11, 2);`,
+    );
+    expect(setup.status, setup.stderr).toBe(0);
+
+    const archiveFile = `/tmp/hk_m2_r9_${version}_${process.pid}.csv`;
+    const schemaFile = `${archiveFile}.schema.sql`;
+    const fkFile = `${schemaFile}.foreign_keys.sql`;
+    const values = {
+      decision_id: `2027-01-05-${schema}.child`,
+      approved_by: "QA Approver",
+      approved_at: "2027-01-05",
+      schema,
+      table: "child",
+      quarantine_table: "child__quarantine",
+      schema_ident: quoteIdent(schema),
+      table_ident: quoteIdent("child"),
+      quarantine_ident: quoteIdent("child__quarantine"),
+      archive_file: archiveFile,
+      archive_schema_file: schemaFile,
+      quarantine_days: "0",
+    };
+
+    const archive = psql(version, db, renderScript("1-archive.sql", values));
+    expect(archive.status, archive.stderr).toBe(0);
+    const structure = readContainerFile(version, schemaFile);
+    expect(structure).toContain("PRIMARY KEY");
+    expect(structure).not.toMatch(/FOREIGN KEY/i);
+    expect(structure).not.toMatch(/\bREFERENCES\b/i);
+    const fkText = readContainerFile(version, fkFile);
+    expect(fkText).toMatch(/ALTER TABLE "?child"? ADD CONSTRAINT/);
+    expect(fkText).toMatch(/FOREIGN KEY \(ref_id\) REFERENCES (r9\.)?"?ref"?\(id\)/);
+    expect(fkText).not.toContain("CASCADE");
+
+    // Hold a ROW EXCLUSIVE lock on the referenced table (like an uncommitted
+    // writer). Verification must still finish: creating an FK would request
+    // SHARE ROW EXCLUSIVE, block on this lock, and be visible in pg_locks.
+    const blocker = startPsql(
+      version,
+      db,
+      `BEGIN; LOCK TABLE r9.ref IN ROW EXCLUSIVE MODE; SELECT pg_sleep(6); COMMIT;`,
+    );
+    let lockSeen = false;
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      const lockCheck = psql(
+        version,
+        db,
+        `SELECT count(*)::int AS n
+         FROM pg_locks l
+         JOIN pg_class c ON c.oid = l.relation
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'r9' AND c.relname = 'ref'
+           AND l.mode = 'RowExclusiveLock' AND l.granted;`,
+        "housekeepers",
+        true,
+      );
+      if (Number(lockCheck.stdout.trim().split("\n").pop()) > 0) {
+        lockSeen = true;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    expect(lockSeen, "lock on r9.ref never appeared in pg_locks").toBe(true);
+
+    const verifier = startPsql(
+      version,
+      db,
+      `SET statement_timeout = 4000;\n${renderScript("2-verify.sql", values)}`,
+    );
+    const observedModes = new Set<string>();
+    while (verifier.child.exitCode === null) {
+      const locks = psql(
+        version,
+        db,
+        `SELECT DISTINCT l.mode
+         FROM pg_locks l
+         JOIN pg_class c ON c.oid = l.relation
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'r9' AND c.relname = 'ref';`,
+        "housekeepers",
+        true,
+      );
+      for (const line of locks.stdout.trim().split("\n").slice(1)) {
+        if (line) observedModes.add(line);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    const verifyOutcome = await verifier.done;
+    await blocker.done;
+
+    expect(verifyOutcome.status, verifyOutcome.stderr).toBe(0);
+    expect(`${verifyOutcome.stdout}\n${verifyOutcome.stderr}`).toContain(
+      "restore verification passed: 2 rows",
+    );
+    for (const mode of observedModes) {
+      expect(["RowExclusiveLock", "AccessShareLock"], mode).toContain(mode);
+    }
+  }
+
+  for (const version of ["14", "16"] as const) {
+    it(
+      `M2-R9 uji pulih tidak membuat FK atau mengunci table lain di PostgreSQL ${version}`,
+      async () => {
+        await runForeignKeys(version);
+      },
+      60_000,
     );
   }
 });
