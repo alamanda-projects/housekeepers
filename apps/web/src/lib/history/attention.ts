@@ -147,16 +147,16 @@ export function parseAttentionFilter(raw: unknown): AttentionFilter {
 }
 
 export function matchesAttentionFilter(
-  table: Pick<AttentionTableInput, "status" | "growth">,
+  table: { status?: StatusResult; growth?: GrowthResult },
   filter: AttentionFilter,
 ): boolean {
-  if (filter === "noReads") return table.status.kind === "noReads";
-  if (filter === "growingFast") return table.growth.growingFast;
+  if (filter === "noReads") return table.status?.kind === "noReads";
+  if (filter === "growingFast") return table.growth?.growingFast === true;
   return true;
 }
 
 export function countAttentionFilter(
-  tables: Array<Pick<AttentionTableInput, "status" | "growth">>,
+  tables: Array<{ status?: StatusResult; growth?: GrowthResult }>,
   filter: AttentionFilter,
 ): number {
   if (filter === "all") return tables.length;

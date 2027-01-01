@@ -100,6 +100,51 @@ test.describe("M5 perlu perhatian", () => {
     await expect(page.getByRole("heading", { name: "logs.audit_2023" })).toBeVisible();
   });
 
+  test("M5-P3 table tidak dibaca tetapi masih ditulis memakai keterangan masih ditulis", async ({ page }) => {
+    await page.goto("/?connection=fixture&view=map");
+    const items = page.locator("[data-needs-attention] [data-attention-item]");
+    await expect(items).toHaveCount(5);
+    const oldCustomerText = await items.nth(4).innerText();
+    expect(oldCustomerText).toContain("pelanggan_lama");
+    expect(oldCustomerText).toContain("masih ditulis");
+    const auditText = await items.nth(0).innerText();
+    expect(auditText).not.toContain("masih ditulis");
+    expect(auditText).toContain("tidak terbaca 210 hari");
+  });
+
+  test("M5-L2 Lihat semua memuat butir keenam dan seterusnya dengan urutan byte terlibat yang sama", async ({ page }) => {
+    await page.goto("/?connection=fixture&view=map");
+    await page.getByRole("button", { name: "Lihat semua" }).click();
+    await expect(page).toHaveURL(/attention=all/);
+    const rows = page.locator("[data-attention-row]");
+    await expect(rows).toHaveCount(12);
+    const order = await rows.evaluateAll((elements) =>
+      elements.map((element) => element.querySelector("a")?.textContent ?? ""),
+    );
+    expect(order).toEqual([
+      "contoh.audit_lama",
+      "contoh.pesanan",
+      "contoh.item",
+      "contoh.gabungan",
+      "contoh.pelanggan_lama",
+      "alpha.seri",
+      "zeta.seri",
+      "contoh.log_c",
+      "contoh.tanpa_pembanding",
+      "contoh.tanpa_hitung",
+      "contoh.ambang_tumbuh",
+      "contoh.batas_tepat",
+    ]);
+    const sixth = rows.nth(5);
+    await expect(sixth).toContainText("alpha.seri");
+    await expect(rows.nth(10)).toContainText("tumbuh cepat");
+    await expect(rows.filter({ hasText: "contoh.gabungan" })).toContainText("tidak terbaca 195 hari");
+    await expect(rows.filter({ hasText: "contoh.gabungan" })).toContainText("tumbuh cepat");
+    await expect(rows.filter({ hasText: "contoh.pelanggan_lama" })).toContainText("masih ditulis");
+    await sixth.getByRole("link").click();
+    await expect(page.getByRole("heading", { name: "alpha.seri" })).toBeVisible();
+  });
+
   test("M5-L2 lebar 390 px: filter dan panel tetap bisa dipakai", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/?connection=contoh");

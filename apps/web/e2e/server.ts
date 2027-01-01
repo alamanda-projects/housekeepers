@@ -1,7 +1,8 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { openDatabase } from "../src/lib/storage/db";
 import { saveSnapshot, type SnapshotInput } from "../src/lib/storage/snapshots";
 import type { SourceReading, TableReading } from "../src/lib/connectors/types";
@@ -28,6 +29,67 @@ function makeTable(
     writesTotal: 0,
     lastReadAt: null,
   };
+}
+
+function seedFixture(db: import("better-sqlite3").Database): void {
+  const inventoryDir = fileURLToPath(
+    new URL("../../../ops/v1/fixtures/attention/repo/housekeeping/inventory", import.meta.url),
+  );
+  const files = readdirSync(inventoryDir)
+    .filter((name) => name.endsWith(".csv"))
+    .sort();
+  for (const file of files) {
+    const date = file.replace(".csv", "");
+    const takenAt = Date.parse(`${date}T00:00:00.000Z`);
+    const [headerLine, ...lines] = readFileSync(join(inventoryDir, file), "utf8")
+      .trim()
+      .split(/\r?\n/);
+    const headers = headerLine.split(",");
+    const tables: TableReading[] = lines.map((line) => {
+      const cells = line.split(",");
+      const row: Record<string, string> = {};
+      headers.forEach((header, index) => {
+        row[header] = cells[index] ?? "";
+      });
+      const nullable = (value: string) => (value === "" ? null : Number(value));
+      return {
+        schema: row.schema,
+        name: row.table,
+        sourceId: row.source_id,
+        kind: row.kind as TableReading["kind"],
+        partitions: Number(row.partitions),
+        dataBytes: Number(row.data_bytes),
+        indexBytes: Number(row.index_bytes),
+        rowEstimate: nullable(row.row_estimate),
+        readsTotal: nullable(row.reads_total),
+        writesTotal: nullable(row.writes_total),
+        lastReadAt: row.last_read_at === "" ? null : Date.parse(row.last_read_at),
+      };
+    });
+    const tableBytes = tables.reduce((sum, t) => sum + t.dataBytes + t.indexBytes, 0);
+    saveSnapshot(db, {
+      connection: { name: "fixture", type: "postgres" },
+      takenAt,
+      reading: {
+        takenAt,
+        databaseBytes: tableBytes + 12 * GB,
+        statsResetAt: Date.parse("2025-12-31T00:00:00Z"),
+        startedAt: null,
+        readUnit: "scan",
+        writeUnit: "row",
+        warnings: [],
+        tables,
+      },
+      errorCode: null,
+      capacity: {
+        source: "manual",
+        capacityBytes: 500 * GB,
+        availBytes: null,
+        status: null,
+        mounts: null,
+      },
+    });
+  }
 }
 
 function seedContoh(db: import("better-sqlite3").Database, now: number): void {
@@ -258,6 +320,10 @@ connections:
     type: postgres
     url: \${TOKO_DB_URL}
     capacity: 500GB
+  - name: fixture
+    type: postgres
+    url: \${TOKO_DB_URL}
+    capacity: 500GB
 `,
   );
   const db = openDatabase(join(dataDir, "housekeepers.db"));
@@ -356,6 +422,7 @@ connections:
   });
 
   seedContoh(db, now);
+  seedFixture(db);
   db.close();
   process.env.HOUSEKEEPERS_CONFIG = configFile;
   process.env.HOUSEKEEPERS_DATA = dataDir;

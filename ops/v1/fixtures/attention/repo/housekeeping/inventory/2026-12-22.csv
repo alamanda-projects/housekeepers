@@ -1,0 +1,16 @@
+schema,table,kind,source_id,partitions,data_bytes,index_bytes,row_estimate,reads_total,writes_total,last_read_at,referenced_by_fk,referenced_by_view,stats_reset
+contoh,audit_lama,table,a001,0,84000000000,0,412000000,0,1,2026-06-05T00:00:00Z,,,2025-12-31T00:00:00Z
+contoh,pesanan,table,a002,0,88666666667,0,12000000,400,0,,,,2025-12-31T00:00:00Z
+contoh,item,table,a003,0,54333333333,0,3000000,200,0,,,,2025-12-31T00:00:00Z
+contoh,gabungan,table,a004,0,7000000000,0,1000,0,0,,,,2025-12-31T00:00:00Z
+contoh,pelanggan_lama,table,a005,0,5000000000,0,1000,0,0,,,,2025-12-31T00:00:00Z
+alpha,seri,table,a006,0,3000000000,0,1000,0,0,,,,2025-12-31T00:00:00Z
+zeta,seri,table,a007,0,3000000000,0,1000,0,0,,,,2025-12-31T00:00:00Z
+contoh,log_c,table,a008,0,2666666666,0,1000,0,0,,,,2025-12-31T00:00:00Z
+contoh,tanpa_hitung,table,a010,0,2000000000,0,,0,0,,,,2025-12-31T00:00:00Z
+contoh,ambang_tumbuh,table,a011,0,10666666667,0,1000,0,0,,,,2025-12-31T00:00:00Z
+contoh,batas_tepat,table,a012,0,1000000000,0,1000,0,0,,,,2025-12-31T00:00:00Z
+contoh,kecil,table,a013,0,900000000,0,1000,0,0,,,,2025-12-31T00:00:00Z
+contoh,di_bawah_ambang,table,a014,0,10666666666,0,1000,0,0,,,,2025-12-31T00:00:00Z
+contoh,import_baru,table,a015,0,600000000,0,1000,0,0,,,,2025-12-31T00:00:00Z
+contoh,biasa,table,a016,0,20000000000,0,1000,40,0,,,,2025-12-31T00:00:00Z

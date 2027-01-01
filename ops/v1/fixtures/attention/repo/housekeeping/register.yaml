@@ -1,0 +1,163 @@
+# Register contoh untuk data uji bersama M5.
+version: 1
+assets:
+  - asset: contoh.audit_lama
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: contoh.pesanan
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: contoh.item
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: contoh.gabungan
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: contoh.pelanggan_lama
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: alpha.seri
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: zeta.seri
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: contoh.log_c
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: contoh.tanpa_pembanding
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: contoh.tanpa_hitung
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: contoh.ambang_tumbuh
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: contoh.batas_tepat
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: contoh.kecil
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: contoh.di_bawah_ambang
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: contoh.import_baru
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
+  - asset: contoh.biasa
+    owner: Fixture Owner
+    steward: Fixture Owner
+    domain: fixture
+    sensitivity: internal
+    retention: { class: null, keep_until: null, dispose_by: null, basis: null }
+    legal_hold: false
+    recommendation: null
+    decision: null
+    next_review: null
