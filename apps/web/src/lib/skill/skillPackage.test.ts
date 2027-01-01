@@ -313,6 +313,14 @@ describe("paket skill data-housekeeping", () => {
     expect(postgres).toContain("never locks referenced tables");
   });
 
+  it("M2-R10 contoh perintah inventaris memakai PGOPTIONS tanpa mencetak baris SET", () => {
+    const postgres = readSkill("references/postgres.md");
+    expect(postgres).toContain('PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=30000"');
+    expect(postgres).not.toMatch(/-c\s+["']SET/i);
+    expect(postgres).toMatch(/SET default_transaction_read_only\s*=\s*on/i);
+    expect(postgres).toMatch(/SET statement_timeout\s*=\s*30000/i);
+  });
+
   it("M2-R3 checksum uji pulih tidak menggabungkan semua baris menjadi satu teks", () => {
     const verify = readSkill("templates/scripts/2-verify.sql");
     expect(verify).not.toMatch(/string_agg\s*\(\s*md5/i);

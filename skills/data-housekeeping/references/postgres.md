@@ -22,13 +22,12 @@ If the user can write, warn the user, ask for a read-only user, and do not proce
 Read the connection URL from the environment; never write it into `housekeeping/`, a report, or output. Run from the skill folder (or use its absolute path):
 
 ```sh
-psql "$HOUSEKEEPERS_DATABASE_URL" -v ON_ERROR_STOP=1 --csv \
-  -c "SET default_transaction_read_only = on" \
-  -c "SET statement_timeout = 30000" \
+PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=30000" \
+  psql "$HOUSEKEEPERS_DATABASE_URL" -v ON_ERROR_STOP=1 --csv \
   -f queries/postgres/inventory.sql > housekeeping/inventory/2027-01-05.csv
 ```
 
-The session is read-only (`default_transaction_read_only = on`) and each statement is capped at 30 seconds (`statement_timeout = 30000`), matching the SQL conventions. Use the same options when running `queries/postgres/privileges.sql`.
+The session is read-only and each statement is capped at 30 seconds. `PGOPTIONS` applies the same settings as `SET default_transaction_read_only = on` and `SET statement_timeout = 30000` without printing anything into the CSV. Use the same `PGOPTIONS` settings when running `queries/postgres/privileges.sql`.
 
 Queries available:
 

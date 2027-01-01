@@ -928,4 +928,88 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
       60_000,
     );
   }
+
+  async function runInventoryCommand(version: Version) {
+    const postgresDoc = readFileSync(
+      join(repoRoot, "skills/data-housekeeping/references/postgres.md"),
+      "utf8",
+    );
+    const shBlocks = [...postgresDoc.matchAll(/```sh\n([\s\S]*?)```/g)].map((match) => match[1]);
+    const commandBlock = shBlocks.find(
+      (block) =>
+        block.includes("queries/postgres/inventory.sql") &&
+        block.includes("HOUSEKEEPERS_DATABASE_URL"),
+    );
+    expect(commandBlock, "inventory command block not found").toBeDefined();
+    const command = commandBlock!.trim();
+    expect(command).not.toMatch(/-c\s+["']SET/i);
+
+    const workdir = `/tmp/hk_r10_${version}_${process.pid}`;
+    const prepare = spawnSync(
+      "docker",
+      [
+        "exec",
+        CONTAINERS[version],
+        "sh",
+        "-c",
+        `rm -rf '${workdir}' && mkdir -p '${workdir}/housekeeping/inventory'`,
+      ],
+      { encoding: "utf8", timeout: 10_000 },
+    );
+    expect(prepare.status, prepare.stderr).toBe(0);
+    const copy = spawnSync(
+      "docker",
+      [
+        "cp",
+        join(repoRoot, "skills/data-housekeeping/queries"),
+        `${CONTAINERS[version]}:${workdir}/queries`,
+      ],
+      { encoding: "utf8", timeout: 10_000 },
+    );
+    expect(copy.status, copy.stderr).toBe(0);
+    try {
+      const run = spawnSync(
+        "docker",
+        [
+          "exec",
+          "-i",
+          "-w",
+          workdir,
+          "-e",
+          "HOUSEKEEPERS_DATABASE_URL=postgresql://housekeepers_ro@/housekeepers",
+          CONTAINERS[version],
+          "sh",
+          "-c",
+          command,
+        ],
+        { encoding: "utf8", timeout: 20_000 },
+      );
+      expect(run.status, run.stderr).toBe(0);
+      const csv = readContainerFile(
+        version,
+        `${workdir}/housekeeping/inventory/2027-01-05.csv`,
+      );
+      const lines = csv.split("\n");
+      expect(lines[0]).toBe(
+        "schema,table,kind,source_id,partitions,data_bytes,index_bytes,row_estimate,reads_total,writes_total,last_read_at,referenced_by_fk,referenced_by_view,stats_reset",
+      );
+      expect(lines.some((line) => /^SET(\s|$)/i.test(line))).toBe(false);
+      expect(csv).toContain("sales,orders");
+    } finally {
+      spawnSync("docker", ["exec", CONTAINERS[version], "rm", "-rf", workdir], {
+        encoding: "utf8",
+        timeout: 10_000,
+      });
+    }
+  }
+
+  for (const version of ["14", "16"] as const) {
+    it(
+      `M2-R10 perintah inventaris di dokumen tidak mencetak SET ke CSV di PostgreSQL ${version}`,
+      async () => {
+        await runInventoryCommand(version);
+      },
+      30_000,
+    );
+  }
 });
