@@ -1,0 +1,58 @@
+name: housekeepers-dev
+
+services:
+  postgres14:
+    image: postgres:14-alpine
+    environment:
+      POSTGRES_USER: housekeepers
+      POSTGRES_PASSWORD: housekeepers_dev
+      POSTGRES_DB: housekeepers
+    ports:
+      - "127.0.0.1:55414:5432"
+    volumes:
+      - pg14-data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U housekeepers -d housekeepers"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  postgres16:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: housekeepers
+      POSTGRES_PASSWORD: housekeepers_dev
+      POSTGRES_DB: housekeepers
+    ports:
+      - "127.0.0.1:55416:5432"
+    volumes:
+      - pg16-data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U housekeepers -d housekeepers"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mysql8:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: housekeepers_dev
+      MYSQL_USER: housekeepers
+      MYSQL_PASSWORD: housekeepers_dev
+    ports:
+      - "127.0.0.1:53306:3306"
+    volumes:
+      - mysql8-data:/var/lib/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -phousekeepers_dev --silent"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+volumes:
+  pg14-data:
+  pg16-data:
+  mysql8-data:

@@ -1,0 +1,9 @@
+{
+  "slug": "v1",
+  "judul": "housekeepers v0.1.0",
+  "ringkas": "Peta storage PostgreSQL/MySQL dan skill housekeeping data.",
+  "spec": "spec.md",
+  "akar": "../..",
+  "port": 4530,
+  "model": "opencode-go/deepseek-v4.1-flash"
+}

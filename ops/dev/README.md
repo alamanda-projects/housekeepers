@@ -1,0 +1,25 @@
+# Database uji
+
+```sh
+docker compose -f ops/dev/docker-compose.yml up -d --wait
+docker compose -f ops/dev/docker-compose.yml down
+```
+
+| Service | Alamat | Image |
+| :--- | :--- | :--- |
+| `postgres14` | `127.0.0.1:55414` | `postgres:14-alpine` |
+| `postgres16` | `127.0.0.1:55416` | `postgres:16-alpine` |
+| `mysql8` | `127.0.0.1:53306` | `mysql:8.0` |
+
+Project name: `housekeepers-dev`. Semua port hanya diikat ke `127.0.0.1`.
+Data uji deterministik ada di `postgres/init.sql` dan `mysql/init.sql`, dijalankan
+saat volume kosong. Untuk mengulang dari awal, pakai `down -v`.
+
+Fixture berisi tiga schema (`sales`, `logs`, `crm`), table berpartisi
+(`sales.events`), table kosong (`logs.empty_table`), materialized view
+(`crm.customer_summary`, hanya PostgreSQL), dan nama dengan huruf besar, spasi,
+serta `<b>` (`sales."Orders ARCHIVE"`, `crm."Customers Lama"`, `logs."Tabel <b>"`).
+
+Kredensial pengembangan (bukan rahasia produksi): user `housekeepers` dengan
+password `housekeepers_dev`; PostgreSQL juga punya `housekeepers_ro` dengan
+password `housekeepers_ro_dev` tanpa GRANT.

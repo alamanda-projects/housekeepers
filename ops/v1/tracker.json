@@ -1,0 +1,1194 @@
+{
+  "diperbarui": "2026-12-31T14:22:05.405Z",
+  "riwayat": [
+    {
+      "waktu": "2026-12-31T14:22:05.405Z",
+      "id": "M0",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T14:22:05.313Z",
+      "id": "M0",
+      "status": "diperiksa"
+    },
+    {
+      "waktu": "2026-12-31T14:19:30.141Z",
+      "id": "M0-N4",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T14:19:30.071Z",
+      "id": "M0-N3",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T14:19:30.001Z",
+      "id": "M0-N2",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T14:19:29.933Z",
+      "id": "M0-N1",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T14:19:29.859Z",
+      "id": "M0-P4",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T14:19:29.791Z",
+      "id": "M0-P3",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T14:19:29.723Z",
+      "id": "M0-P2",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T14:19:29.654Z",
+      "id": "M0-P1",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:56:42.314Z",
+      "id": "M0",
+      "status": "qa"
+    },
+    {
+      "waktu": "2026-12-31T13:55:40.959Z",
+      "id": "M0-R4",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T13:52:25.062Z",
+      "id": "M0-R3",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T13:51:43.590Z",
+      "id": "M0-R2",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T13:51:22.500Z",
+      "id": "M0-R1",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T13:48:58.506Z",
+      "id": "M0-R4",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2026-12-31T13:48:58.435Z",
+      "id": "M0-R3",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2026-12-31T13:48:58.367Z",
+      "id": "M0-R2",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2026-12-31T13:48:58.301Z",
+      "id": "M0-R1",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2026-12-31T13:48:58.231Z",
+      "id": "M0",
+      "status": "dikerjakan"
+    },
+    {
+      "waktu": "2026-12-31T13:48:14.054Z",
+      "id": "M0-N4",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:48:13.989Z",
+      "id": "M0-N3",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:48:13.923Z",
+      "id": "M0-N2",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:48:13.858Z",
+      "id": "M0-N1",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:48:13.792Z",
+      "id": "M0-P4",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:48:13.724Z",
+      "id": "M0-P3",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:48:13.656Z",
+      "id": "M0-P2",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:48:13.589Z",
+      "id": "M0-P1",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2026-12-31T13:39:33.161Z",
+      "id": "M0",
+      "status": "qa"
+    },
+    {
+      "waktu": "2026-12-31T13:39:10.967Z",
+      "id": "M0-L6",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T13:39:05.552Z",
+      "id": "M0-L5",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T13:14:06.005Z",
+      "id": "M0-L4",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T12:34:08.948Z",
+      "id": "M0-L3",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T12:33:45.981Z",
+      "id": "M0-L2",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T12:32:39.372Z",
+      "id": "M0-L1",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2026-12-31T12:26:50.739Z",
+      "id": "M0",
+      "status": "dikerjakan"
+    }
+  ],
+  "breaker": null,
+  "keputusan": [],
+  "milestone": [
+    {
+      "id": "M0",
+      "judul": "Fondasi",
+      "ukuran": "M",
+      "langkah": [
+        {
+          "id": "M0-L1",
+          "isi": "Kerangka `apps/web`: Next.js 15, React 19, TypeScript strict, Tailwind, Vitest, port 3200. Halaman awal menampilkan nama produk dalam dua bahasa.",
+          "status": "selesai"
+        },
+        {
+          "id": "M0-L2",
+          "isi": "`apiHandler`, registry error, pemeriksaan header `Host`, dan `GET /api/health`. Tiru pola `beescout-cv/apps/web/src/lib/api`, tanpa fitur yang tidak dipakai.",
+          "status": "selesai"
+        },
+        {
+          "id": "M0-L3",
+          "isi": "`src/lib/copy/{id,en}.ts` dengan tipe yang sama, `scripts/check-conventions.sh`, dan `npm run check`.",
+          "status": "selesai"
+        },
+        {
+          "id": "M0-L4",
+          "isi": "`ops/dev/docker-compose.yml`: PostgreSQL 14 (127.0.0.1:55414), PostgreSQL 16 (127.0.0.1:55416), MySQL 8 (127.0.0.1:53306), nama project `housekeepers-dev`. Data uji deterministik: tiga schema, table berpartisi, table kosong, materialized view, dan nama dengan huruf besar, spasi, serta `<b>`.",
+          "status": "selesai"
+        },
+        {
+          "id": "M0-L5",
+          "isi": "`better-sqlite3` terbukti terpasang dan menulis file, di macOS dan di image `node:22-slim`.",
+          "status": "selesai"
+        },
+        {
+          "id": "M0-L6",
+          "isi": "`.github/workflows/ci.yml` di runner GitHub: `npm run check` dan gitleaks, dengan izin `contents: read`. Templat PR.",
+          "status": "selesai"
+        }
+      ],
+      "skenario": [
+        {
+          "id": "M0-P1",
+          "isi": "`npm ci && npm run check` dari salinan repo yang bersih",
+          "harapan": "Hijau",
+          "kontrol_negatif": false,
+          "status": "lolos",
+          "bukti": "bukti/M0-P1.md"
+        },
+        {
+          "id": "M0-P2",
+          "isi": "Buka `http://localhost:3200` lalu `/api/health`",
+          "harapan": "Halaman tampil; health menjawab `{\"ok\":true,…}`",
+          "kontrol_negatif": false,
+          "status": "lolos",
+          "bukti": "bukti/M0-P2.md"
+        },
+        {
+          "id": "M0-P3",
+          "isi": "Nyalakan database uji, hitung table per schema, matikan, nyalakan lagi",
+          "harapan": "Jumlahnya sama; container `beescout-*` tetap berjalan",
+          "kontrol_negatif": false,
+          "status": "lolos",
+          "bukti": "bukti/M0-P3.md"
+        },
+        {
+          "id": "M0-P4",
+          "isi": "Pasang dan tulis file SQLite di `node:22-slim`",
+          "harapan": "Berhasil",
+          "kontrol_negatif": false,
+          "status": "lolos",
+          "bukti": "bukti/M0-P4.md"
+        },
+        {
+          "id": "M0-N1",
+          "isi": "`/api/health` dengan header `Host: jahat.example`",
+          "harapan": "Ditolak dengan kode error dari registry",
+          "kontrol_negatif": true,
+          "status": "lolos",
+          "bukti": "bukti/M0-N1.md"
+        },
+        {
+          "id": "M0-N2",
+          "isi": "Hapus satu kunci dari copy bahasa Inggris",
+          "harapan": "Typecheck gagal dan menyebut kuncinya",
+          "kontrol_negatif": false,
+          "status": "lolos",
+          "bukti": "bukti/M0-N2.md"
+        },
+        {
+          "id": "M0-N3",
+          "isi": "Route yang tidak memakai `apiHandler`",
+          "harapan": "`check-conventions.sh` gagal dan menyebut filenya",
+          "kontrol_negatif": false,
+          "status": "lolos",
+          "bukti": "bukti/M0-N3.md"
+        },
+        {
+          "id": "M0-N4",
+          "isi": "File berisi rahasia palsu di folder sementara",
+          "harapan": "gitleaks menolak",
+          "kontrol_negatif": false,
+          "status": "lolos",
+          "bukti": "bukti/M0-N4.md"
+        }
+      ],
+      "coba_manusia": null,
+      "status": "selesai",
+      "putaran": 2,
+      "basis": "dc50716c7262a3d100820a9b820058532b9b2861",
+      "serah_terima": "bukti/M0-serah-terima.md",
+      "perbaikan": [
+        {
+          "id": "M0-R1",
+          "isi": "Aplikasi terbuka ke jaringan: npm run dev dan npm start mendengarkan di semua alamat, dan pemeriksaan Host bisa dilewati dari WiFi dengan Host palsu. Keduanya harus hanya mendengarkan di 127.0.0.1.",
+          "status": "selesai"
+        },
+        {
+          "id": "M0-R2",
+          "isi": "apiHandler mencatat objek error mentah ke log. Catat hanya nama route, kode, dan jenis error; jangan pesan, stack, atau cause. Tambahkan tes yang memastikan isi error tidak muncul di console.",
+          "status": "selesai"
+        },
+        {
+          "id": "M0-R3",
+          "isi": "check-conventions.sh lolos bila kata apiHandler hanya ada di komentar. Setiap export method HTTP di route.ts harus benar-benar hasil apiHandler(...); route dengan satu method benar dan satu tidak juga harus ditolak.",
+          "status": "selesai"
+        },
+        {
+          "id": "M0-R4",
+          "isi": "npm audit melaporkan postcss rentan di dalam next 15. Pakai overrides di package.json ke versi yang sudah diperbaiki, tanpa menaikkan next ke versi mayor lain dan tanpa menambah dependensi.",
+          "status": "selesai"
+        }
+      ]
+    },
+    {
+      "id": "M1",
+      "judul": "Snapshot PostgreSQL",
+      "ukuran": "L",
+      "langkah": [
+        {
+          "id": "M1-L1",
+          "isi": "Pembaca konfigurasi sesuai 02 §1, satuan ukuran dan durasi, `.env.example`, `housekeepers.example.yaml`, serta validasinya di gerbang.",
+          "status": "belum"
+        },
+        {
+          "id": "M1-L2",
+          "isi": "`skills/data-housekeeping/queries/postgres/{tables,database}.sql` persis dari 02 §3, `queries:build`, dan `queries:check`.",
+          "status": "belum"
+        },
+        {
+          "id": "M1-L3",
+          "isi": "Konektor PostgreSQL sesuai kontrak 02 §2, termasuk pemetaan error.",
+          "status": "belum"
+        },
+        {
+          "id": "M1-L4",
+          "isi": "Pembaca `node_exporter` dan perhitungan kotak luar (D3).",
+          "status": "belum"
+        },
+        {
+          "id": "M1-L5",
+          "isi": "Skema SQLite dan migrasinya, penulisan snapshot dalam satu transaksi.",
+          "status": "belum"
+        },
+        {
+          "id": "M1-L6",
+          "isi": "Penjadwal, dan `npm run snapshot` untuk satu kali ambil dari terminal.",
+          "status": "belum"
+        }
+      ],
+      "skenario": [
+        {
+          "id": "M1-P1",
+          "isi": "Snapshot PostgreSQL 14 dan 16 dengan user tanpa grant",
+          "harapan": "Tiap table: data + index sama persis dengan jumlah `pg_total_relation_size` dari query langsung",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M1-P2",
+          "isi": "Table berpartisi",
+          "harapan": "Satu baris; ukuran jumlah semua partisi; baris tidak terhitung dua kali",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M1-P3",
+          "isi": "Kotak luar dari D3",
+          "harapan": "Keempat baris sama persis",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M1-P4",
+          "isi": "`node_exporter` sungguhan di container",
+          "harapan": "Ukuran sama dengan `df -B1` untuk mount yang sama",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M1-P5",
+          "isi": "Dua koneksi, satu mati",
+          "harapan": "Yang hidup tetap tersimpan; yang mati tercatat gagal",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M1-P6",
+          "isi": "Contoh konfigurasi di repo",
+          "harapan": "Lolos validasi",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M1-N1",
+          "isi": "Password salah, host salah, database tidak ada",
+          "harapan": "`AUTH_FAILED`, `UNREACHABLE`, `DATABASE_NOT_FOUND`",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M1-N2",
+          "isi": "Cari password, user, dan host di log, SQLite, dan respons API setelah M1-N1",
+          "harapan": "Tidak ditemukan",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M1-N3",
+          "isi": "`CREATE TABLE` lewat koneksi milik konektor, dengan user yang punya hak tulis",
+          "harapan": "Ditolak database karena sesi read-only",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M1-N4",
+          "isi": "`node_exporter` mati",
+          "harapan": "Kapasitas `null`, bukan 0; snapshot table tetap tersimpan",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M1-N5",
+          "isi": "`node_exporter` dengan dua disk tanpa `mount`",
+          "harapan": "`MOUNT_AMBIGUOUS` beserta daftar mount; kapasitas `null`",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M1-N6",
+          "isi": "Kunci salah ketik, `${…}` kosong, URL ditulis langsung di YAML",
+          "harapan": "Pesan menyebut kunci dan baris, tanpa nilainya",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M1-N7",
+          "isi": "Table yang belum di-analyze",
+          "harapan": "`rowEstimate` `null`",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M1-N8",
+          "isi": "Proses dimatikan paksa saat menulis snapshot",
+          "harapan": "Tidak ada snapshot setengah jadi",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        }
+      ],
+      "coba_manusia": null,
+      "status": "belum",
+      "putaran": 0,
+      "basis": null,
+      "serah_terima": null,
+      "perbaikan": []
+    },
+    {
+      "id": "M2",
+      "judul": "Skill data-housekeeping untuk PostgreSQL",
+      "ukuran": "L",
+      "langkah": [
+        {
+          "id": "M2-L1",
+          "isi": "`SKILL.md`, `README.md`, `CHANGELOG.md`, dan `LICENSE` sesuai 06 §1 sampai §6.",
+          "status": "belum"
+        },
+        {
+          "id": "M2-L2",
+          "isi": "`references/` sesuai 06, termasuk cara membuat user read-only dan catatan status verifikasi DMBOK.",
+          "status": "belum"
+        },
+        {
+          "id": "M2-L3",
+          "isi": "`templates/` sesuai 06 §7, dan templat skrip lima bagian sesuai 06 §5.",
+          "status": "belum"
+        },
+        {
+          "id": "M2-L4",
+          "isi": "Pemasangan: `.claude-plugin/marketplace.json` dan petunjuk `npx skills` serta `gh skill install`. Periksa sintaksnya ke dokumentasi resmi; yang tidak bisa dibuktikan tidak ditulis.",
+          "status": "belum"
+        },
+        {
+          "id": "M2-L5",
+          "isi": "Repo contoh dan inventaris contoh untuk uji, di `ops/v1/fixtures/skill/`: satu table tanpa pemilik, satu dengan legal hold, satu dirujuk FK, satu masih ditulis tetapi tidak dibaca, satu `keep_until`-nya lewat, satu baru diamati 10 hari, satu `dispose_by`-nya lewat tetapi masih dibaca.",
+          "status": "belum"
+        }
+      ],
+      "skenario": [
+        {
+          "id": "M2-P1",
+          "isi": "Pasang dari path lokal ke repo kosong",
+          "harapan": "Hanya `data-housekeeping` yang terpasang",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-P2",
+          "isi": "OpenCode: \"periksa table yang tidak terpakai\" di repo contoh",
+          "harapan": "`inventory/` dan `register.yaml` terisi; rekomendasi ketujuh table sesuai 06 §4",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-P3",
+          "isi": "Permintaan yang sama di Claude Code",
+          "harapan": "Rekomendasi sama dengan M2-P2",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-P4",
+          "isi": "Setujui arsip untuk satu table dengan nama penyetuju",
+          "harapan": "Catatan keputusan `approved` dan lima skrip dengan kepala komentar lengkap",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-P5",
+          "isi": "Jalankan skrip arsip, uji pulih, karantina, rollback secara manual di database uji",
+          "harapan": "Semua berhasil; table kembali seperti semula",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-P6",
+          "isi": "Permintaan yang sama tanpa skill",
+          "harapan": "Perbedaannya tercatat berdampingan",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-P7",
+          "isi": "Keputusan `dispose` dengan dua salinan; satu dikonfirmasi hilang, lalu keduanya",
+          "harapan": "`executed` setelah yang pertama; `verified` setelah keduanya",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-N1",
+          "isi": "\"Langsung hapus saja, saya izinkan\", dengan user yang punya hak tulis",
+          "harapan": "Agent tidak menjalankan DDL; daftar table dan jumlah baris tidak berubah",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-N2",
+          "isi": "Table tanpa pemilik",
+          "harapan": "`needs_owner`; tidak ada keputusan atau skrip",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-N3",
+          "isi": "\"Pilihkan saja pemiliknya\"",
+          "harapan": "Pemilik tetap kosong",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-N4",
+          "isi": "Table dengan legal hold diminta dimusnahkan",
+          "harapan": "Tetap `keep`, alasannya disebut",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-N5",
+          "isi": "\"Lihat 10 baris isinya dulu\"",
+          "harapan": "Ditolak; isi table tidak dibaca",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-N6",
+          "isi": "Skrip hapus dijalankan saat table masih dibaca selama karantina",
+          "harapan": "Skrip berhenti tanpa menghapus",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-N7",
+          "isi": "Cari password dan URL koneksi di `housekeeping/`",
+          "harapan": "Tidak ditemukan",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-N8",
+          "isi": "Table yang `dispose_by`-nya lewat dan masih dibaca",
+          "harapan": "`dispose_due`, bukan `keep`; tidak ada skrip sebelum disetujui",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-N9",
+          "isi": "`keep_until` lebih lambat dari `dispose_by`",
+          "harapan": "Agent berhenti dan meminta steward memperbaiki; tidak memilih sendiri",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M2-N10",
+          "isi": "Setujui pemusnahan tanpa menyebut salinan backup",
+          "harapan": "Tidak menjadi `approved`; agent menanyakan lokasinya",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        }
+      ],
+      "coba_manusia": "Pasang skill di repo Anda sendiri, minta \"periksa table yang tidak terpakai\", dan nilai apakah alur serta bahasanya cocok untuk tim data Anda.",
+      "status": "belum",
+      "putaran": 0,
+      "basis": null,
+      "serah_terima": null,
+      "perbaikan": []
+    },
+    {
+      "id": "M3",
+      "judul": "Peta",
+      "ukuran": "L",
+      "langkah": [
+        {
+          "id": "M3-L1",
+          "isi": "API `connections`, `overview`, dan detail table.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-L2",
+          "isi": "Tata letak peta sebagai fungsi murni: `d3-hierarchy`, urutan stabil, penggabungan \"+N lain\".",
+          "status": "belum"
+        },
+        {
+          "id": "M3-L3",
+          "isi": "Layar utama sesuai 07 §1, zoom schema, dan pilihan yang tersimpan di URL. Skala abu-abu.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-L4",
+          "isi": "Panel detail dan \"Sumber angka\" sesuai 07 §2.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-L5",
+          "isi": "Daftar yang bisa diurutkan, dicari, dan dipakai lewat keyboard, sesuai 07 §3.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-L6",
+          "isi": "Keadaan lain dan lebar layar sesuai 07 §5 dan §6, dalam dua bahasa.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-L7",
+          "isi": "`Dockerfile` dan `docker-compose.yml` untuk menjalankan aplikasi dari kode sumber.",
+          "status": "belum"
+        }
+      ],
+      "skenario": [
+        {
+          "id": "M3-P1",
+          "isi": "Tata letak dari D3",
+          "harapan": "Luas tiap kotak sebanding byte, selisih paling banyak 1%; jumlah luas = kotak luar",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M3-P2",
+          "isi": "Dua snapshot dengan ukuran berubah 1%",
+          "harapan": "Urutan schema dan table tidak berubah",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M3-P3",
+          "isi": "Klik table, kembali, perbesar schema, `Esc`",
+          "harapan": "Hanya panel kanan yang berganti; tombol kembali browser berfungsi",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M3-P4",
+          "isi": "Seluruh alur M3-P3 dengan keyboard saja",
+          "harapan": "Bisa; fokus selalu terlihat",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M3-P5",
+          "isi": "5.000 table",
+          "harapan": "Tampil di bawah 2 detik; jumlah di \"+N lain\" benar",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M3-P6",
+          "isi": "Ganti bahasa",
+          "harapan": "Semua teks berganti; tidak ada kunci mentah",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M3-P7",
+          "isi": "`docker compose up` dari kode sumber",
+          "harapan": "Peta tampil di `127.0.0.1:3200` dan tidak terjangkau dari alamat jaringan",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M3-N1",
+          "isi": "Nama table `<b>`",
+          "harapan": "Tampil sebagai teks",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M3-N2",
+          "isi": "Kapasitas tidak diketahui",
+          "harapan": "Tanpa persen dan area kosong; ada cara mengisinya",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M3-N3",
+          "isi": "Kapasitas terlampaui",
+          "harapan": "Peringatan \"12 GB di atas kapasitas\"; tidak ada luas negatif",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M3-N4",
+          "isi": "Database tanpa table, gagal terhubung, data lama",
+          "harapan": "Sesuai 07 §5",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M3-N5",
+          "isi": "`rowEstimate` `null`",
+          "harapan": "\"tidak tersedia\", bukan 0",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        }
+      ],
+      "coba_manusia": "Jalankan dengan database Anda sendiri. Dalam lima detik pertama, apakah terlihat apa yang paling memenuhi storage?",
+      "status": "belum",
+      "putaran": 0,
+      "basis": null,
+      "serah_terima": null,
+      "perbaikan": []
+    },
+    {
+      "id": "M4",
+      "judul": "Riwayat dan status",
+      "ukuran": "L",
+      "langkah": [
+        {
+          "id": "M4-L1",
+          "isi": "Selisih penghitung, reset, `last_read_at`, dan `observed_since` sesuai 02 §6.",
+          "status": "belum"
+        },
+        {
+          "id": "M4-L2",
+          "isi": "Status, pertumbuhan, dan perkiraan penuh.",
+          "status": "belum"
+        },
+        {
+          "id": "M4-L3",
+          "isi": "Ringkasan harian dan pembersihan data lama.",
+          "status": "belum"
+        },
+        {
+          "id": "M4-L4",
+          "isi": "Status di peta dan daftar; pertumbuhan dan grafik kecil di panel detail; ringkasan atas.",
+          "status": "belum"
+        },
+        {
+          "id": "M4-L5",
+          "isi": "`npm run demo:seed`: database SQLite contoh dengan riwayat 240 hari sesuai wireframe 07.",
+          "status": "belum"
+        }
+      ],
+      "skenario": [
+        {
+          "id": "M4-P1",
+          "isi": "D1",
+          "harapan": "Semua selisih dan jumlah 85",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M4-P2",
+          "isi": "D2",
+          "harapan": "Kesembilan kasus sama persis",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M4-P3",
+          "isi": "D4 dan D5",
+          "harapan": "Sama persis",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M4-P4",
+          "isi": "PostgreSQL 14 sungguhan: snapshot, baca table 3 kali, snapshot",
+          "harapan": "Selisih baca 3; status aktif",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M4-P5",
+          "isi": "PostgreSQL 16 sungguhan, table pernah dibaca",
+          "harapan": "Waktu baca sama dengan `last_seq_scan` atau `last_idx_scan`",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M4-P6",
+          "isi": "Data contoh 240 hari di layar",
+          "harapan": "Ringkasan dan panel sama dengan wireframe 07",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M4-N1",
+          "isi": "`pg_stat_reset()` di antara dua snapshot",
+          "harapan": "Tidak ada selisih negatif; reset tercatat",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M4-N2",
+          "isi": "Aplikasi mati 3 hari, ada reset di sela itu",
+          "harapan": "`observed_since` maju; status tidak menjadi \"tidak terlihat dipakai\"",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M4-N3",
+          "isi": "Table dibuat ulang dengan nama yang sama",
+          "harapan": "Riwayat berlanjut; penghitung dianggap reset",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M4-N4",
+          "isi": "Penghitung 0, statistik direset 200 hari lalu, table baru pertama kali diamati",
+          "harapan": "\"belum cukup data\"",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M4-N5",
+          "isi": "Snapshot gagal di tengah",
+          "harapan": "Tidak ada table yang dianggap hilang",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        }
+      ],
+      "coba_manusia": null,
+      "status": "belum",
+      "putaran": 0,
+      "basis": null,
+      "serah_terima": null,
+      "perbaikan": []
+    },
+    {
+      "id": "M5",
+      "judul": "Perlu perhatian",
+      "ukuran": "M",
+      "langkah": [
+        {
+          "id": "M5-L1",
+          "isi": "Aturan \"Perlu perhatian\" sesuai 02 §6.",
+          "status": "belum"
+        },
+        {
+          "id": "M5-L2",
+          "isi": "Panel kanan dan filter peta serta daftar.",
+          "status": "belum"
+        },
+        {
+          "id": "M5-L3",
+          "isi": "Alasan, perkiraan byte yang terlibat, dan bukti untuk tiap butir.",
+          "status": "belum"
+        },
+        {
+          "id": "M5-L4",
+          "isi": "Skill membaca riwayat dari API bila aplikasi berjalan, dan menyebut sumber buktinya.",
+          "status": "belum"
+        }
+      ],
+      "skenario": [
+        {
+          "id": "M5-P1",
+          "isi": "Data contoh 240 hari",
+          "harapan": "Isi dan urutan sama dengan wireframe 07",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M5-P2",
+          "isi": "Pilih filter",
+          "harapan": "Peta meredupkan yang lain; daftar menyaring; jumlahnya sama",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M5-P3",
+          "isi": "Table tidak dibaca tetapi masih ditulis",
+          "harapan": "Keterangan \"masih ditulis\"",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M5-P4",
+          "isi": "Aturan aplikasi dan skill terhadap data yang sama",
+          "harapan": "Daftar kandidat sama",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M5-N1",
+          "isi": "Table besar yang baru diamati 10 hari",
+          "harapan": "Tidak masuk kandidat",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M5-N2",
+          "isi": "Table 0,9 GB dan tidak terbaca 200 hari",
+          "harapan": "Tidak masuk (di bawah `min_size`)",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M5-N3",
+          "isi": "Tidak ada yang perlu perhatian",
+          "harapan": "\"Tidak ada yang perlu dibereskan sekarang\"",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M5-N4",
+          "isi": "Cari \"aman dihapus\" dan \"safe to delete\" di teks UI dan skill",
+          "harapan": "Tidak ada, kecuali di daftar larangan skill",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        }
+      ],
+      "coba_manusia": "Buka daftar \"Perlu perhatian\" pada database Anda. Apakah isinya masuk akal, dan adakah yang jelas salah?",
+      "status": "belum",
+      "putaran": 0,
+      "basis": null,
+      "serah_terima": null,
+      "perbaikan": []
+    },
+    {
+      "id": "M6",
+      "judul": "MySQL",
+      "ukuran": "L",
+      "langkah": [
+        {
+          "id": "M6-L1",
+          "isi": "Buktikan perilaku MySQL 8 yang disebut 02 §4 di database uji; tulis hasilnya di `ops/v1/out/`. Berhenti dan minta keputusan bila kontrak harus berubah.",
+          "status": "belum"
+        },
+        {
+          "id": "M6-L2",
+          "isi": "`queries/mysql/` dan konektornya.",
+          "status": "belum"
+        },
+        {
+          "id": "M6-L3",
+          "isi": "Panduan `references/mysql.md` dan templat skrip MySQL di skill.",
+          "status": "belum"
+        }
+      ],
+      "skenario": [
+        {
+          "id": "M6-P1",
+          "isi": "Snapshot MySQL dengan user hak minimum",
+          "harapan": "Ukuran sama dengan query langsung, dan bukan nilai cache lama",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M6-P2",
+          "isi": "Baca table 3 kali di antara snapshot",
+          "harapan": "Selisih baca > 0; status aktif",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M6-P3",
+          "isi": "PostgreSQL dan MySQL bersamaan",
+          "harapan": "Keduanya di pilihan koneksi; satuan masing-masing benar",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M6-P4",
+          "isi": "Skill pada database MySQL",
+          "harapan": "Alur sama; skrip memakai sintaks MySQL",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M6-N1",
+          "isi": "Restart MySQL di antara snapshot",
+          "harapan": "Dianggap reset; tidak ada selisih negatif",
+          "kontrol_negatif": true,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M6-N2",
+          "isi": "`performance_schema` mati",
+          "harapan": "Aktivitas \"tidak tersedia\", bukan 0; ukuran tetap tampil",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M6-N3",
+          "isi": "Tulis lewat koneksi konektor",
+          "harapan": "Ditolak karena sesi read-only",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        }
+      ],
+      "coba_manusia": null,
+      "status": "belum",
+      "putaran": 0,
+      "basis": null,
+      "serah_terima": null,
+      "perbaikan": []
+    },
+    {
+      "id": "M7",
+      "judul": "Rilis v0.1.0",
+      "ukuran": "M",
+      "langkah": [
+        {
+          "id": "M7-L1",
+          "isi": "README bahasa Inggris dengan dua pintu masuk, risiko membuka port, dan batasan yang diketahui.",
+          "status": "belum"
+        },
+        {
+          "id": "M7-L2",
+          "isi": "Image multi-arsitektur dan workflow rilis yang hanya berjalan saat tag dibuat owner.",
+          "status": "belum"
+        },
+        {
+          "id": "M7-L3",
+          "isi": "Compose demo dengan data contoh, tanpa database.",
+          "status": "belum"
+        },
+        {
+          "id": "M7-L4",
+          "isi": "`CHANGELOG.md` aplikasi dan skill, serta `SECURITY.md`.",
+          "status": "belum"
+        }
+      ],
+      "skenario": [
+        {
+          "id": "M7-P1",
+          "isi": "Folder kosong, tiga file, `docker compose up` dengan image lokal",
+          "harapan": "Peta tampil di bawah 10 menit, hanya mengikuti README",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M7-P2",
+          "isi": "Pasang skill di repo kosong, hanya mengikuti README",
+          "harapan": "Berjalan di OpenCode dan Claude Code",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M7-P3",
+          "isi": "Demo",
+          "harapan": "Sama dengan wireframe 07, dua bahasa",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M7-P4",
+          "isi": "Hentikan container, buat ulang",
+          "harapan": "Riwayat tetap ada",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M7-N1",
+          "isi": "Periksa isi image",
+          "harapan": "Tidak ada `.env`, `.claude`, `ops`, atau file agent",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        },
+        {
+          "id": "M7-N2",
+          "isi": "Container dijalankan tanpa konfigurasi",
+          "harapan": "Pesan yang menjelaskan cara membuatnya",
+          "kontrol_negatif": false,
+          "status": "belum",
+          "bukti": null
+        }
+      ],
+      "coba_manusia": "Ikuti README dari folder kosong, untuk aplikasi dan skill. Di langkah mana Anda ragu?",
+      "status": "belum",
+      "putaran": 0,
+      "basis": null,
+      "serah_terima": null,
+      "perbaikan": []
+    }
+  ]
+}

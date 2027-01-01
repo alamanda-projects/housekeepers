@@ -1,0 +1,18 @@
+node_modules/
+.env
+.env.*
+!.env.example
+/housekeepers.yaml
+.next/
+coverage/
+*.tsbuildinfo
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+.claude/settings.local.json
+
+# Bahan berhak cipta milik owner; tidak pernah masuk repo
+/referensi/
+*.pdf
+*.epub

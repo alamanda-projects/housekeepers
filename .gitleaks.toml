@@ -1,0 +1,9 @@
+# Gitleaks scans the working tree, including build output that is gitignored.
+# Next.js writes random build-time signing/encryption keys to .next/; those are
+# not repository secrets and must not hide real leaks elsewhere.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Next.js generated build output"
+paths = ['''^apps/web/\.next/''']
