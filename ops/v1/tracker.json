@@ -1,6 +1,26 @@
 {
-  "diperbarui": "2027-01-01T12:17:12.300Z",
+  "diperbarui": "2027-01-01T12:19:46.397Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T12:19:46.397Z",
+      "id": "M3-R13",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T12:19:46.183Z",
+      "id": "M3-R12",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T12:19:45.968Z",
+      "id": "M3-R11",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T12:19:45.642Z",
+      "id": "M3",
+      "status": "dikerjakan"
+    },
     {
       "waktu": "2027-01-01T12:17:12.300Z",
       "id": "M3",
@@ -280,26 +300,6 @@
       "waktu": "2027-01-01T10:05:06.170Z",
       "id": "M2-R13",
       "status": "selesai"
-    },
-    {
-      "waktu": "2027-01-01T10:04:59.510Z",
-      "id": "M2-R12",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2027-01-01T10:03:43.912Z",
-      "id": "M2-R11",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2027-01-01T09:57:59.153Z",
-      "id": "M2",
-      "status": "dikerjakan"
-    },
-    {
-      "waktu": "2027-01-01T09:57:50.382Z",
-      "id": "M2",
-      "status": "lanjut"
     }
   ],
   "breaker": null,
@@ -1024,8 +1024,8 @@
         }
       ],
       "coba_manusia": "Jalankan dengan database Anda sendiri. Dalam lima detik pertama, apakah terlihat apa yang paling memenuhi storage?",
-      "status": "qa",
-      "putaran": 1,
+      "status": "dikerjakan",
+      "putaran": 2,
       "basis": "6d477c376541029c25465802ec6b8df66ef8b63d",
       "serah_terima": null,
       "perbaikan": [
@@ -1078,6 +1078,21 @@
           "id": "M3-R10",
           "isi": "Pengukuran 5.000 table tidak mewakili pemakaian nyata: semua table berukuran sama di satu schema, sehingga peta hanya menggambar satu kotak '+5000 lain'. Ukur dengan banyak schema dan ukuran yang beragam, termasuk memperbesar schema dan membuka Daftar, serta pastikan jumlah di semua +N lain ditambah kotak table tepat 5.000.",
           "status": "selesai"
+        },
+        {
+          "id": "M3-R11",
+          "isi": "Kotak +N lain yang sangat kecil masih digambar lebih lebar dari luas sebenarnya: pada database 0,3 GB dari 500 GB, kotak yang seharusnya di bawah 1 px tampil sekitar 8 px karena padding, lalu menutupi huruf pertama tulisan 'kosong' dan ukurannya. Ukuran di layar semua jenis kotak (table, +N lain, kategori) harus sama dengan hasil tata letak. Tes luas di DOM harus mencakup +N lain dan kategori, bukan hanya table.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-R12",
+          "isi": "Tulisan di kotak sempit terpotong tanpa tanda: '+1 lain' tampil '+' dan '+24 lain' bisa tampil '+2', sehingga jumlahnya salah terbaca (melanggar 07 §4 butir 2). Tulisan hanya tampil bila muat utuh; bila tidak, kotak dibiarkan tanpa tulisan, dengan nama lengkap tetap tersedia untuk pembaca layar dan saat kursor atau fokus berada di atasnya.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-R13",
+          "isi": "Setelah memperbesar schema lalu menekan 'Semua schema' atau Esc, tombol kembali browser sekali tekan tidak berpengaruh karena riwayat memuat alamat yang sama dua kali. Dan bila aplikasi sendiri yang gagal (INTERNAL), pesannya menyuruh memeriksa konfigurasi koneksi database; bedakan kegagalan aplikasi dari kegagalan database.",
+          "status": "belum"
         }
       ]
     },
