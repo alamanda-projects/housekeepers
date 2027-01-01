@@ -1,4 +1,5 @@
 import { hierarchy, treemap, treemapSquarify, type HierarchyRectangularNode } from "d3-hierarchy";
+import { formatBytesValue } from "../format";
 
 export interface MapTableInput {
   id: number;
@@ -36,6 +37,8 @@ export interface TableBoxLayout extends BoxRect {
   schema: string;
   name: string;
   bytes: number;
+  /** Height of the schema title overlay that covers the top of this box. */
+  insetTop: number;
 }
 
 export interface OtherBoxLayout extends BoxRect {
@@ -44,6 +47,8 @@ export interface OtherBoxLayout extends BoxRect {
   count: number;
   bytes: number;
   tableIds: number[];
+  /** Height of the schema title overlay that covers the top of this box. */
+  insetTop: number;
 }
 
 export type TableOrOtherBox = TableBoxLayout | OtherBoxLayout;
@@ -52,6 +57,8 @@ export interface SchemaLayout extends BoxRect {
   schema: string;
   bytes: number;
   tables: TableOrOtherBox[];
+  titleVisible: boolean;
+  titleRect: BoxRect | null;
 }
 
 export interface CategoryLayout extends BoxRect {
@@ -68,6 +75,58 @@ export interface MapLayout {
 }
 
 const DEFAULT_MIN_SHARE = 0.02;
+
+export const MAP_MIN_FONT_PX = 12;
+export const MAP_TITLE_HEIGHT_PX = 18;
+const TITLE_H_PADDING = 12;
+const TITLE_MIN_CONTENT_ROOM = 24;
+
+/**
+ * Deterministic width estimate for text rendered in the map. Conservative
+ * enough for the system font stack at 12-16 px; no DOM measurement is used so
+ * the layout stays a pure function.
+ */
+export function approxTextWidth(text: string, fontSize: number = MAP_MIN_FONT_PX): number {
+  let units = 0;
+  for (const char of text) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code > 0x2e7f) units += 1.8;
+    else if (char === " " || char === "." || char === ":" || char === "," || char === "'" || char === "i" || char === "l" || char === "I") units += 0.45;
+    else if (char >= "A" && char <= "Z") units += 0.72;
+    else units += 0.61;
+  }
+  return Math.ceil(units * fontSize);
+}
+
+interface TitleInfo {
+  visible: boolean;
+  rect: BoxRect | null;
+}
+
+function schemaTitleInfo(schema: string, bytes: number, rect: BoxRect): TitleInfo {
+  const title = `${schema} ${formatBytesValue(bytes, "en")}`;
+  const width = approxTextWidth(title, MAP_MIN_FONT_PX) + TITLE_H_PADDING;
+  const height = MAP_TITLE_HEIGHT_PX;
+  const visible =
+    rect.width >= width &&
+    rect.height >= height + TITLE_MIN_CONTENT_ROOM;
+  if (!visible) return { visible: false, rect: null };
+  return {
+    visible: true,
+    rect: { x: rect.x, y: rect.y, width, height },
+  };
+}
+
+function titleInsetTop(box: BoxRect, title: BoxRect | null): number {
+  if (!title) return 0;
+  if (box.width <= 0 || box.height <= 0) return 0;
+  const overlapsX = box.x < title.x + title.width && box.x + box.width > title.x;
+  const overlapsY = box.y < title.y + title.height && box.y + box.height > title.y;
+  if (!overlapsX || !overlapsY) return 0;
+  const top = Math.max(box.y, title.y);
+  const bottom = Math.min(box.y + box.height, title.y + title.height);
+  return Math.max(0, bottom - top);
+}
 
 interface NormalizedTable {
   id: number;
@@ -251,11 +310,13 @@ export function buildMapLayout(input: MapLayoutInput): MapLayout {
       ? sanitizeRect(schemaNode.x0, schemaNode.y0, schemaNode.x1, schemaNode.y1)
       : sanitizeRect(0, 0, 0, 0);
 
+    const title = schemaTitleInfo(schemaNodeData.schema, schemaNodeData.bytes, schemaRect);
     const boxes: TableOrOtherBox[] = schemaNodeData.leaves.map((leaf) => {
       const leafNode = nodeByData.get(leaf);
       const rect = leafNode
         ? sanitizeRect(leafNode.x0, leafNode.y0, leafNode.x1, leafNode.y1)
         : zeroRectAt(schemaRect.x, schemaRect.y);
+      const insetTop = titleInsetTop(rect, title.rect);
       if (leaf.kind === "table") {
         return {
           kind: "table",
@@ -263,6 +324,7 @@ export function buildMapLayout(input: MapLayoutInput): MapLayout {
           schema: leaf.schema,
           name: leaf.table.name,
           bytes: leaf.bytes,
+          insetTop,
           ...rect,
         };
       }
@@ -272,6 +334,7 @@ export function buildMapLayout(input: MapLayoutInput): MapLayout {
         count: leaf.count,
         bytes: leaf.bytes,
         tableIds: leaf.tableIds,
+        insetTop,
         ...rect,
       };
     });
@@ -280,6 +343,8 @@ export function buildMapLayout(input: MapLayoutInput): MapLayout {
       schema: schemaNodeData.schema,
       bytes: schemaNodeData.bytes,
       ...schemaRect,
+      titleVisible: title.visible,
+      titleRect: title.rect,
       tables: boxes,
     };
   });

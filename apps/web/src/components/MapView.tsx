@@ -1,15 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Copy } from "@/lib/copy/types";
 import type { Locale } from "@/lib/copy";
 import type { OuterBox } from "@/lib/capacity/outerBox";
 import type { OverviewTable } from "@/lib/app-data";
-import { buildMapLayout, type BoxRect } from "@/lib/map/layout";
+import {
+  approxTextWidth,
+  buildMapLayout,
+  MAP_MIN_FONT_PX,
+  type BoxRect,
+  type TableOrOtherBox,
+} from "@/lib/map/layout";
 import { fill, formatBytesValue } from "@/lib/format";
 
-const WIDTH = 1000;
-const HEIGHT = 600;
+const DEFAULT_WIDTH = 1000;
+const DEFAULT_HEIGHT = 600;
+const CONTENT_PADDING_X = 10;
+const CONTENT_PADDING_Y = 6;
+const STATUS_TEXT = "notEnoughData";
 
 interface MapViewProps {
   tables: OverviewTable[];
@@ -23,13 +32,46 @@ interface MapViewProps {
   locale: Locale;
 }
 
-function rectStyle(rect: BoxRect): React.CSSProperties {
+function rectStyle(rect: BoxRect, width: number, height: number): React.CSSProperties {
+  const safeWidth = width > 0 ? width : 1;
+  const safeHeight = height > 0 ? height : 1;
   return {
-    left: `${(rect.x / WIDTH) * 100}%`,
-    top: `${(rect.y / HEIGHT) * 100}%`,
-    width: `${(rect.width / WIDTH) * 100}%`,
-    height: `${(rect.height / HEIGHT) * 100}%`,
+    left: `${(rect.x / safeWidth) * 100}%`,
+    top: `${(rect.y / safeHeight) * 100}%`,
+    width: `${(rect.width / safeWidth) * 100}%`,
+    height: `${(rect.height / safeHeight) * 100}%`,
   };
+}
+
+function contentSize(box: BoxRect & { insetTop: number }): { width: number; height: number } {
+  return {
+    width: Math.max(0, box.width - CONTENT_PADDING_X),
+    height: Math.max(0, box.height - CONTENT_PADDING_Y - box.insetTop),
+  };
+}
+
+function fontSizesFor(box: BoxRect): { name: number; size: number; status: number } {
+  if (box.width >= 120 && box.height >= 70) return { name: 16, size: 14, status: 12 };
+  if (box.width >= 70 && box.height >= 44) return { name: 14, size: 12, status: 12 };
+  return { name: MAP_MIN_FONT_PX, size: MAP_MIN_FONT_PX, status: MAP_MIN_FONT_PX };
+}
+
+function pickNameFont(text: string, wanted: number, contentWidth: number): number {
+  for (const candidate of [wanted, 14, MAP_MIN_FONT_PX]) {
+    if (candidate <= wanted && approxTextWidth(text, candidate) <= contentWidth) {
+      return candidate;
+    }
+  }
+  return MAP_MIN_FONT_PX;
+}
+
+function pickMetaFont(text: string, wanted: number, contentWidth: number): number {
+  for (const candidate of [wanted, MAP_MIN_FONT_PX]) {
+    if (candidate <= wanted && approxTextWidth(text, candidate) <= contentWidth) {
+      return candidate;
+    }
+  }
+  return MAP_MIN_FONT_PX;
 }
 
 export default function MapView({
@@ -43,13 +85,45 @@ export default function MapView({
   copy,
   locale,
 }: MapViewProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const resetRef = useRef<HTMLButtonElement>(null);
+  const previousZoomRef = useRef<string | null>(zoomSchema);
+  const [size, setSize] = useState({ width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT });
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+    const update = () => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      setSize((previous) => {
+        if (
+          Math.abs(previous.width - rect.width) < 0.5 &&
+          Math.abs(previous.height - rect.height) < 0.5
+        ) {
+          return previous;
+        }
+        return { width: rect.width, height: rect.height };
+      });
+    };
+    update();
+    const observer =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    observer?.observe(element);
+    window.addEventListener("resize", update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
   const layout = useMemo(() => {
     if (zoomSchema) {
       const scoped = tables.filter((table) => table.schema === zoomSchema);
       const bytes = scoped.reduce((sum, table) => sum + table.bytes, 0);
       return buildMapLayout({
-        width: WIDTH,
-        height: HEIGHT,
+        width: size.width,
+        height: size.height,
         outerBytes: bytes,
         systemBytes: 0,
         outsideBytes: null,
@@ -59,20 +133,18 @@ export default function MapView({
       });
     }
     return buildMapLayout({
-      width: WIDTH,
-      height: HEIGHT,
+      width: size.width,
+      height: size.height,
       outerBytes: box.outerBytes,
       systemBytes: box.systemBytes,
       outsideBytes: box.source === "node_exporter" ? box.outsideBytes : null,
       emptyBytes: box.emptyBytes,
       tables,
     });
-  }, [tables, box, zoomSchema]);
+  }, [tables, box, zoomSchema, size]);
 
   const status = copy.status.notEnoughData;
-  const containerRef = useRef<HTMLDivElement>(null);
-  const resetRef = useRef<HTMLButtonElement>(null);
-  const previousZoomRef = useRef<string | null>(zoomSchema);
+  const statusText = `${status.symbol} ${status.label}`;
 
   useEffect(() => {
     const previous = previousZoomRef.current;
@@ -84,6 +156,115 @@ export default function MapView({
       containerRef.current?.focus();
     }
   }, [zoomSchema]);
+
+  const renderTableBox = (boxLayout: TableOrOtherBox, schemaName: string) => {
+    const content = contentSize(boxLayout);
+    const sizeText = formatBytesValue(boxLayout.bytes, locale);
+    const wanted = fontSizesFor(boxLayout);
+
+    if (boxLayout.kind === "other") {
+      const label = fill(copy.map.other, { n: boxLayout.count });
+      const nameFont = pickNameFont(label, wanted.name, content.width);
+      const nameLine = Math.ceil(nameFont * 1.25);
+      const sizeFont = pickMetaFont(sizeText, wanted.size, content.width);
+      const showSize =
+        content.height >= nameLine + Math.ceil(sizeFont * 1.25) + 2 &&
+        approxTextWidth(sizeText, sizeFont) <= content.width;
+      return (
+        <button
+          key={`other:${schemaName}`}
+          type="button"
+          onClick={() => onZoomSchema(schemaName)}
+          aria-label={`${label} · ${schemaName} · ${sizeText}`}
+          data-map-box="other"
+          data-schema={schemaName}
+          data-other-count={boxLayout.count}
+          data-bytes={boxLayout.bytes}
+          className="map-box absolute z-10 flex flex-col overflow-hidden border border-[var(--border)] bg-[var(--background)] p-1 text-left hover:bg-[var(--muted)]"
+          style={{
+            ...rectStyle(boxLayout, layout.width, layout.height),
+            paddingTop: `${4 + boxLayout.insetTop}px`,
+          }}
+        >
+          <span
+            className="block whitespace-nowrap font-medium"
+            style={{ fontSize: nameFont, lineHeight: 1.25 }}
+          >
+            {label}
+          </span>
+          {showSize && (
+            <span
+              className="block whitespace-nowrap"
+              style={{ fontSize: sizeFont, lineHeight: 1.25 }}
+            >
+              {sizeText}
+            </span>
+          )}
+        </button>
+      );
+    }
+
+    const selected = boxLayout.id === selectedTableId;
+    const label = `${schemaName}.${boxLayout.name}`;
+    const nameFont = pickNameFont(boxLayout.name, wanted.name, content.width);
+    const nameLine = Math.ceil(nameFont * 1.25);
+    const sizeFont = pickMetaFont(sizeText, wanted.size, content.width);
+    const sizeLine = Math.ceil(sizeFont * 1.25);
+    const showSize =
+      content.height >= nameLine + sizeLine + 2 &&
+      approxTextWidth(sizeText, sizeFont) <= content.width;
+    const statusLine = Math.ceil(MAP_MIN_FONT_PX * 1.25);
+    const showStatus =
+      showSize &&
+      content.height >= nameLine + sizeLine + statusLine + 4 &&
+      approxTextWidth(statusText, MAP_MIN_FONT_PX) <= content.width;
+
+    return (
+      <button
+        key={`table:${boxLayout.id}`}
+        type="button"
+        onClick={() => onSelectTable(boxLayout.id)}
+        aria-pressed={selected}
+        aria-label={`${label} ${sizeText} ${status.symbol} ${status.label}`}
+        data-map-box="table"
+        data-table-id={boxLayout.id}
+        data-schema={schemaName}
+        data-bytes={boxLayout.bytes}
+        className={`map-box absolute z-10 flex flex-col overflow-hidden border p-1 text-left ${
+          selected
+            ? "border-current bg-[var(--muted)] outline outline-2 outline-current"
+            : "border-[var(--border)] bg-[var(--background)] hover:bg-[var(--muted)]"
+        }`}
+        style={{
+          ...rectStyle(boxLayout, layout.width, layout.height),
+          paddingTop: `${4 + boxLayout.insetTop}px`,
+        }}
+      >
+        <span
+          className="block whitespace-nowrap font-medium"
+          style={{ fontSize: nameFont, lineHeight: 1.25 }}
+        >
+          {boxLayout.name}
+        </span>
+        {showSize && (
+          <span
+            className="block whitespace-nowrap"
+            style={{ fontSize: sizeFont, lineHeight: 1.25 }}
+          >
+            {sizeText}
+          </span>
+        )}
+        {showStatus && (
+          <span
+            className="block whitespace-nowrap"
+            style={{ fontSize: MAP_MIN_FONT_PX, lineHeight: 1.25 }}
+          >
+            {status.symbol} {status.label}
+          </span>
+        )}
+      </button>
+    );
+  };
 
   return (
     <div>
@@ -105,96 +286,91 @@ export default function MapView({
           </span>
         </div>
       )}
-      <div
-        ref={containerRef}
-        tabIndex={-1}
-        className="map-region relative w-full overflow-hidden border border-[var(--border)] bg-[var(--muted)]"
-        style={{ aspectRatio: "5 / 3" }}
-        role="group"
-        aria-label={copy.map.mapRegion}
-      >
-        {layout.schemas.map((schema) => (
-          <div
-            key={schema.schema}
-            className="pointer-events-none absolute border border-[var(--border)] bg-[var(--background)]"
-            style={rectStyle(schema)}
-          >
-            <span className="absolute left-0 top-0 z-20 max-w-full truncate bg-[var(--background)]/90 px-1 text-[10px] font-semibold">
-              {schema.schema} {formatBytesValue(schema.bytes, locale)}
-            </span>
-          </div>
-        ))}
-        {layout.categories.map((category) => {
-          const label =
-            category.key === "system"
-              ? copy.map.system
-              : category.key === "outside"
-                ? copy.map.outside
-                : copy.map.free;
-          return (
+      <div className="w-full border border-[var(--border)]">
+        <div
+          ref={containerRef}
+          tabIndex={-1}
+          data-map-region
+          data-map-width={Math.round(layout.width)}
+          data-map-height={Math.round(layout.height)}
+          className="map-region relative w-full overflow-hidden bg-[var(--muted)]"
+          style={{ aspectRatio: "5 / 3" }}
+          role="group"
+          aria-label={copy.map.mapRegion}
+        >
+          {layout.schemas.map((schema) => (
             <div
-              key={category.key}
-              className="pointer-events-none absolute flex flex-col justify-center overflow-hidden border border-[var(--border)] bg-[var(--muted)] p-1 text-[10px]"
-              style={rectStyle(category)}
-            >
-              <span className="truncate">{label}</span>
-              <span className="truncate">{formatBytesValue(category.bytes, locale)}</span>
-            </div>
-          );
-        })}
-        {layout.schemas.flatMap((schema) =>
-          schema.tables.map((boxLayout) => {
-            const selected =
-              boxLayout.kind === "table" && boxLayout.id === selectedTableId;
-            const size = formatBytesValue(boxLayout.bytes, locale);
-            if (boxLayout.kind === "other") {
-              const label = fill(copy.map.other, { n: boxLayout.count });
-              return (
-                <button
-                  key={`other:${schema.schema}`}
-                  type="button"
-                  onClick={() => onZoomSchema(schema.schema)}
-                  aria-label={`${label} · ${schema.schema} · ${size}`}
-                  className="map-box absolute z-10 flex flex-col overflow-hidden border border-[var(--border)] bg-[var(--background)] p-1 text-left hover:bg-[var(--muted)]"
-                  style={rectStyle(boxLayout)}
-                >
-                  <span className="w-full truncate text-[11px] font-medium">{label}</span>
-                  {boxLayout.height >= 40 && (
-                    <span className="w-full truncate text-[10px]">{size}</span>
-                  )}
-                </button>
-              );
-            }
-            const label = `${schema.schema}.${boxLayout.name}`;
+              key={`schema:${schema.schema}`}
+              className="pointer-events-none absolute border border-[var(--border)]"
+              data-schema-region={schema.schema}
+              data-bytes={schema.bytes}
+              style={rectStyle(schema, layout.width, layout.height)}
+            />
+          ))}
+          {layout.categories.map((category) => {
+            const label =
+              category.key === "system"
+                ? copy.map.system
+                : category.key === "outside"
+                  ? copy.map.outside
+                  : copy.map.free;
+            const sizeText = formatBytesValue(category.bytes, locale);
+            const contentWidth = Math.max(0, category.width - CONTENT_PADDING_X);
+            const contentHeight = Math.max(0, category.height - CONTENT_PADDING_Y);
+            const showLabel =
+              contentHeight >= 16 && approxTextWidth(label, MAP_MIN_FONT_PX) <= contentWidth;
+            const showSize =
+              contentHeight >= 34 && approxTextWidth(sizeText, MAP_MIN_FONT_PX) <= contentWidth;
             return (
-              <button
-                key={`table:${boxLayout.id}`}
-                type="button"
-                onClick={() => onSelectTable(boxLayout.id)}
-                aria-pressed={selected}
-                aria-label={`${label} ${size} ${status.symbol} ${status.label}`}
-                className={`map-box absolute z-10 flex flex-col overflow-hidden border p-1 text-left ${
-                  selected
-                    ? "border-current bg-[var(--muted)] outline outline-2 outline-current"
-                    : "border-[var(--border)] bg-[var(--background)] hover:bg-[var(--muted)]"
-                }`}
-                style={rectStyle(boxLayout)}
+              <div
+                key={category.key}
+                data-map-box="category"
+                data-category={category.key}
+                data-bytes={category.bytes}
+                className="pointer-events-none absolute flex flex-col justify-center overflow-hidden border border-[var(--border)] bg-[var(--muted)] p-1"
+                style={rectStyle(category, layout.width, layout.height)}
               >
-                <span className="w-full truncate text-[11px] font-medium">
-                  {boxLayout.name}
-                </span>
-                {boxLayout.height >= 40 && (
-                  <span className="w-full truncate text-[10px]">{size}</span>
-                )}
-                {boxLayout.height >= 60 && boxLayout.width >= 80 && (
-                  <span className="w-full truncate text-[10px]">
-                    {status.symbol} {status.label}
+                {showLabel && (
+                  <span
+                    className="block whitespace-nowrap"
+                    style={{ fontSize: MAP_MIN_FONT_PX, lineHeight: 1.25 }}
+                  >
+                    {label}
                   </span>
                 )}
-              </button>
+                {showSize && (
+                  <span
+                    className="block whitespace-nowrap"
+                    style={{ fontSize: MAP_MIN_FONT_PX, lineHeight: 1.25 }}
+                  >
+                    {sizeText}
+                  </span>
+                )}
+              </div>
             );
-          }),
-        )}
+          })}
+          {layout.schemas.flatMap((schema) =>
+            schema.tables.map((boxLayout) => renderTableBox(boxLayout, schema.schema)),
+          )}
+          {layout.schemas.map((schema) =>
+            schema.titleVisible && schema.titleRect ? (
+              <div
+                key={`title:${schema.schema}`}
+                data-schema-title={schema.schema}
+                className="pointer-events-none absolute z-30 flex items-center overflow-hidden border-b border-r border-[var(--border)] bg-[var(--background)] px-1 font-semibold"
+                style={{
+                  ...rectStyle(schema.titleRect, layout.width, layout.height),
+                  fontSize: MAP_MIN_FONT_PX,
+                  lineHeight: 1.25,
+                }}
+              >
+                <span className="whitespace-nowrap">
+                  {schema.schema} {formatBytesValue(schema.bytes, locale)}
+                </span>
+              </div>
+            ) : null,
+          )}
+        </div>
       </div>
     </div>
   );

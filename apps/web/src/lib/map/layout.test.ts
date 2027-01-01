@@ -153,6 +153,38 @@ describe("tata letak peta (M3-L2)", () => {
     }
   });
 
+  it("M3-R1 judul schema punya lapisan sendiri dan tidak mengubah luas kotak table", () => {
+    const layout = buildMapLayout(d3Input());
+    const sales = layout.schemas.find((s) => s.schema === "sales")!;
+    expect(sales.titleVisible).toBe(true);
+    expect(sales.titleRect).not.toBeNull();
+    expect(sales.titleRect!.height).toBeGreaterThanOrEqual(16);
+    expect(sales.titleRect!.width).toBeGreaterThan(0);
+
+    const covered = sales.tables.filter((box) => box.insetTop > 0);
+    expect(covered.length).toBeGreaterThan(0);
+    expect(Math.max(...covered.map((box) => box.insetTop))).toBeCloseTo(sales.titleRect!.height, 5);
+
+    const sum = [...layout.schemas.flatMap((s) => s.tables), ...layout.categories].reduce(
+      (acc, box) => acc + box.width * box.height,
+      0,
+    );
+    expect(sum).toBeCloseTo(1000 * 600, 1);
+
+    const tiny = buildMapLayout({
+      width: 80,
+      height: 30,
+      outerBytes: 100 * GB,
+      systemBytes: 0,
+      outsideBytes: null,
+      emptyBytes: 0,
+      tables: [table(1, "sales", "orders", 100 * GB)],
+    });
+    expect(tiny.schemas[0].titleVisible).toBe(false);
+    expect(tiny.schemas[0].titleRect).toBeNull();
+    expect(tiny.schemas[0].tables[0].insetTop).toBe(0);
+  });
+
   it("M3-N3 dan M3-N2 kapasitas terlampaui dan tidak diketahui tidak membuat luas negatif", () => {
     const exceeded = buildMapLayout({
       width: 1000,
