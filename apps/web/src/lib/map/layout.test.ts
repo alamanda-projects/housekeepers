@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+import { buildMapLayout, type MapLayoutInput, type MapTableInput } from "./layout";
+
+const GB = 1_000_000_000;
+
+function table(id: number, schema: string, name: string, bytes: number): MapTableInput {
+  return { id, schema, name, bytes };
+}
+
+function d3Input(): MapLayoutInput {
+  const tables = [
+    table(1, "sales", "orders", 96 * GB),
+    table(2, "sales", "items", 58 * GB),
+    ...Array.from({ length: 14 }, (_, i) => table(3 + i, "sales", `other_${i}`, 1 * GB)),
+    table(30, "logs", "audit_2023", 84 * GB),
+    table(31, "logs", "log_a", (8 / 3) * GB),
+    table(32, "logs", "log_b", (8 / 3) * GB),
+    table(33, "logs", "log_c", (8 / 3) * GB),
+    table(40, "crm", "customers", 31 * GB),
+    ...Array.from({ length: 5 }, (_, i) => table(41 + i, "crm", `old_${i}`, (9 / 5) * GB)),
+  ];
+  return {
+    width: 1000,
+    height: 600,
+    outerBytes: 500 * GB,
+    systemBytes: 12 * GB,
+    outsideBytes: 28 * GB,
+    emptyBytes: 160 * GB,
+    tables,
+  };
+}
+
+describe("tata letak peta (M3-L2)", () => {
+  it("M3-P1 luas tiap kotak sebanding byte, selisih paling banyak 1%, dan jumlah luas = kotak luar", () => {
+    const input = d3Input();
+    const layout = buildMapLayout(input);
+    const totalArea = input.width * input.height;
+    const outerBytes = input.outerBytes!;
+
+    const boxes = [
+      ...layout.schemas.flatMap((schema) => schema.tables),
+      ...layout.categories,
+    ];
+    const sumArea = boxes.reduce((sum, box) => sum + box.width * box.height, 0);
+    expect(sumArea).toBeCloseTo(totalArea, 1);
+
+    for (const box of boxes) {
+      const area = box.width * box.height;
+      const expected = (box.bytes / outerBytes) * totalArea;
+      const label = "kind" in box ? `${box.kind} ${box.bytes}` : `${box.key} ${box.bytes}`;
+      expect(area, label).toBeGreaterThanOrEqual(0);
+      expect(Math.abs(area - expected) / Math.max(expected, 1), label).toBeLessThanOrEqual(0.01);
+    }
+
+    const sales = layout.schemas.find((s) => s.schema === "sales")!;
+    expect(sales.bytes).toBe(168 * GB);
+    expect(sales.tables.map((t) => t.kind === "table" ? t.name : `+${t.count}`)).toEqual([
+      "items",
+      "orders",
+      "+14",
+    ]);
+    const logs = layout.schemas.find((s) => s.schema === "logs")!;
+    expect(logs.tables.find((t) => t.kind === "other")).toMatchObject({ count: 3, bytes: 8 * GB });
+    const crm = layout.schemas.find((s) => s.schema === "crm")!;
+    expect(crm.tables.find((t) => t.kind === "other")).toMatchObject({ count: 5, bytes: 9 * GB });
+
+    expect(layout.categories.map((c) => [c.key, c.bytes])).toEqual([
+      ["system", 12 * GB],
+      ["outside", 28 * GB],
+      ["empty", 160 * GB],
+    ]);
+  });
+
+  it("M3-P1 jumlah byte di +N lain sama persis dengan table yang digabung", () => {
+    const input = d3Input();
+    const layout = buildMapLayout(input);
+    const allTables = new Map(input.tables.map((t) => [t.id, t]));
+    for (const schema of layout.schemas) {
+      for (const box of schema.tables) {
+        if (box.kind !== "other") continue;
+        const ids = box.tableIds;
+        expect(ids).toHaveLength(box.count);
+        expect(new Set(ids).size).toBe(box.count);
+        const sum = ids.reduce((acc, id) => acc + (allTables.get(id)?.bytes ?? 0), 0);
+        expect(sum).toBe(box.bytes);
+      }
+    }
+  });
+
+  it("M3-P2 perubahan ukuran 1% tidak mengubah urutan schema dan table", () => {
+    const base = d3Input();
+    const baseLayout = buildMapLayout(base);
+    const changed: MapLayoutInput = {
+      ...base,
+      tables: base.tables.map((t) => ({
+        ...t,
+        bytes: Math.round((t.bytes ?? 0) * (t.name === "orders" ? 1.01 : t.name === "items" ? 0.99 : 1)),
+      })),
+    };
+    const changedLayout = buildMapLayout(changed);
+
+    expect(changedLayout.schemas.map((s) => s.schema)).toEqual(
+      baseLayout.schemas.map((s) => s.schema),
+    );
+    for (let i = 0; i < baseLayout.schemas.length; i++) {
+      const a = baseLayout.schemas[i].tables.map((t) => (t.kind === "table" ? t.name : `+${t.count}`));
+      const b = changedLayout.schemas[i].tables.map((t) => (t.kind === "table" ? t.name : `+${t.count}`));
+      expect(b).toEqual(a);
+    }
+  });
+
+  it("byte 0 dan nilai null tidak menghasilkan NaN atau luas negatif", () => {
+    const layout = buildMapLayout({
+      width: 1000,
+      height: 600,
+      outerBytes: 100 * GB,
+      systemBytes: null,
+      outsideBytes: null,
+      emptyBytes: null,
+      tables: [
+        { id: 1, schema: "s", name: "zero", bytes: 0 },
+        { id: 2, schema: "s", name: "nil", bytes: null },
+        { id: 3, schema: "s", name: "ok", bytes: 100 * GB },
+      ],
+    });
+    const boxes = [...layout.schemas.flatMap((s) => s.tables), ...layout.categories];
+    for (const box of boxes) {
+      for (const value of [box.x, box.y, box.width, box.height]) {
+        expect(Number.isFinite(value)).toBe(true);
+      }
+      expect(box.width).toBeGreaterThanOrEqual(0);
+      expect(box.height).toBeGreaterThanOrEqual(0);
+    }
+    const sum = boxes.reduce((acc, box) => acc + box.width * box.height, 0);
+    expect(sum).toBeCloseTo(600_000, 1);
+  });
+
+  it("hasil nol total tetap aman tanpa NaN", () => {
+    const layout = buildMapLayout({
+      width: 1000,
+      height: 600,
+      outerBytes: 0,
+      systemBytes: 0,
+      outsideBytes: 0,
+      emptyBytes: 0,
+      tables: [{ id: 1, schema: "s", name: "zero", bytes: 0 }],
+    });
+    expect(layout.schemas).toHaveLength(1);
+    for (const box of layout.schemas.flatMap((s) => s.tables)) {
+      expect(Number.isFinite(box.width)).toBe(true);
+      expect(box.width).toBeGreaterThanOrEqual(0);
+      expect(box.height).toBeGreaterThanOrEqual(0);
+    }
+  });
+});

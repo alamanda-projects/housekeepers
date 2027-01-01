@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2027-01-01T11:04:09.899Z",
+  "diperbarui": "2027-01-01T11:11:18.943Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T11:11:18.943Z",
+      "id": "M3-L1",
+      "status": "selesai"
+    },
     {
       "waktu": "2027-01-01T11:04:09.899Z",
       "id": "M3",
@@ -294,11 +299,6 @@
     {
       "waktu": "2027-01-01T07:55:37.981Z",
       "id": "M2-R9",
-      "status": "ditambahkan"
-    },
-    {
-      "waktu": "2027-01-01T07:55:37.722Z",
-      "id": "M2-R8",
       "status": "ditambahkan"
     }
   ],
@@ -892,7 +892,7 @@
         {
           "id": "M3-L1",
           "isi": "API `connections`, `overview`, dan detail table.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M3-L2",
