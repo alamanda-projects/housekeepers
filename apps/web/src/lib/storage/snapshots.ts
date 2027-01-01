@@ -2,6 +2,7 @@ import type Database from "better-sqlite3";
 import type { ConnectionType } from "../config/config";
 import { computeOuterBox, type CapacityInfo, type CapacitySource } from "../capacity/outerBox";
 import type { ConnectorErrorCode, SourceReading } from "../connectors/types";
+import { pruneOldData } from "./retention";
 
 export interface SnapshotCapacity {
   source: CapacitySource;
@@ -131,8 +132,11 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
   );
   const upsertDaily = db.prepare(
     `INSERT INTO table_daily (table_id, day, last_size_bytes, reads_delta, writes_delta)
-     VALUES (?, ?, ?, 0, 0)
-     ON CONFLICT(table_id, day) DO UPDATE SET last_size_bytes = excluded.last_size_bytes`,
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(table_id, day) DO UPDATE SET
+       last_size_bytes = excluded.last_size_bytes,
+       reads_delta = table_daily.reads_delta + excluded.reads_delta,
+       writes_delta = table_daily.writes_delta + excluded.writes_delta`,
   );
 
   let tableBytes = 0;
@@ -252,7 +256,7 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
 
     const size = table.dataBytes + table.indexBytes;
     tableBytes += size;
-    upsertDaily.run(tableId, day, size);
+    upsertDaily.run(tableId, day, size, readsDelta ?? 0, writesDelta ?? 0);
   }
 
   if (reading.databaseBytes !== null) {
@@ -277,6 +281,10 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
 
 /** Writes a snapshot in one transaction: all rows or none. */
 export function saveSnapshot(db: Database.Database, input: SnapshotInput): number {
-  const run = db.transaction((payload: SnapshotInput) => insertSnapshotRows(db, payload));
+  const run = db.transaction((payload: SnapshotInput) => {
+    const id = insertSnapshotRows(db, payload);
+    pruneOldData(db, payload.takenAt);
+    return id;
+  });
   return run(input);
 }
