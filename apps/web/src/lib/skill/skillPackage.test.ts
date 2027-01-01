@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
@@ -301,6 +301,7 @@ describe("paket skill data-housekeeping", () => {
 });
 
 const fixtureRoot = join(repoRoot, "ops/v1/fixtures/skill");
+const fixtureHousekeeping = join(fixtureRoot, "repo/housekeeping");
 
 function parseCsv(text: string): Array<Record<string, string>> {
   const [headerLine, ...lines] = text.trim().split(/\r?\n/);
@@ -316,10 +317,10 @@ function parseCsv(text: string): Array<Record<string, string>> {
 }
 
 function fixtureRecommendations(asOf = "2027-01-01") {
-  const policy = parse(readFileSync(join(fixtureRoot, "housekeeping/policy.yaml"), "utf8")) as {
+  const policy = parse(readFileSync(join(fixtureHousekeeping, "policy.yaml"), "utf8")) as {
     rules: { active_days: number; idle_days: number };
   };
-  const register = parse(readFileSync(join(fixtureRoot, "housekeeping/register.yaml"), "utf8")) as {
+  const register = parse(readFileSync(join(fixtureHousekeeping, "register.yaml"), "utf8")) as {
     assets: Array<{
       asset: string;
       owner: string | null;
@@ -333,7 +334,7 @@ function fixtureRecommendations(asOf = "2027-01-01") {
   for (const file of files) {
     const date = file.replace(".csv", "");
     const rows = parseCsv(
-      readFileSync(join(fixtureRoot, "housekeeping/inventory", file), "utf8"),
+      readFileSync(join(fixtureHousekeeping, "inventory", file), "utf8"),
     );
     latest = new Map(rows.map((row) => [`${row.schema}.${row.table}`, row]));
     for (const row of rows) {
@@ -384,7 +385,7 @@ describe("fixture M2-L5", () => {
 
   it("M2-L5 fixture deterministik dan rekomendasi ketujuh table sesuai 06 §4", () => {
     const register = parse(
-      readFileSync(join(fixtureRoot, "housekeeping/register.yaml"), "utf8"),
+      readFileSync(join(fixtureHousekeeping, "register.yaml"), "utf8"),
     ) as { assets: Array<{ asset: string; recommendation: string | null }> };
     expect(register.assets.map((asset) => asset.asset).sort()).toEqual(Object.keys(expected).sort());
     expect(register.assets.every((asset) => asset.recommendation === null)).toBe(true);
@@ -394,10 +395,10 @@ describe("fixture M2-L5", () => {
     expect(fixtureRecommendations("2027-03-23").get("fixture.new_metric")).toBe("archive");
 
     const old = parseCsv(
-      readFileSync(join(fixtureRoot, "housekeeping/inventory/2026-01-01.csv"), "utf8"),
+      readFileSync(join(fixtureHousekeeping, "inventory/2026-01-01.csv"), "utf8"),
     );
     const newer = parseCsv(
-      readFileSync(join(fixtureRoot, "housekeeping/inventory/2026-12-22.csv"), "utf8"),
+      readFileSync(join(fixtureHousekeeping, "inventory/2026-12-22.csv"), "utf8"),
     );
     expect(old.some((row) => row.table === "new_metric")).toBe(false);
     expect(newer.some((row) => row.table === "new_metric")).toBe(true);
@@ -417,7 +418,7 @@ describe("fixture M2-L5", () => {
     expect(values.get("fixture.dispose_by_due")).toBe("dispose_due");
     expect(values.get("fixture.dispose_by_due")).not.toBe("keep");
     const latest = parseCsv(
-      readFileSync(join(fixtureRoot, "housekeeping/inventory/2027-01-01.csv"), "utf8"),
+      readFileSync(join(fixtureHousekeeping, "inventory/2027-01-01.csv"), "utf8"),
     );
     const row = latest.find((item) => item.table === "dispose_by_due");
     expect(row?.last_read_at).toBe("2026-12-30T17:30:00Z");
@@ -425,7 +426,7 @@ describe("fixture M2-L5", () => {
 
   it("M2-N4 fixture legal hold tetap keep dan M2-N7 fixture bebas rahasia", () => {
     const register = parse(
-      readFileSync(join(fixtureRoot, "housekeeping/register.yaml"), "utf8"),
+      readFileSync(join(fixtureHousekeeping, "register.yaml"), "utf8"),
     ) as { assets: Array<{ asset: string; legal_hold: boolean; owner: string | null }> };
     const legal = register.assets.find((asset) => asset.asset === "fixture.legal_case");
     expect(legal?.legal_hold).toBe(true);
@@ -435,17 +436,48 @@ describe("fixture M2-L5", () => {
     expect(fixtureRecommendations().get("fixture.ownerless_notes")).toBe("needs_owner");
 
     const files = [
-      "housekeeping/policy.yaml",
-      "housekeeping/register.yaml",
-      "housekeeping/inventory/2026-01-01.csv",
-      "housekeeping/inventory/2026-12-22.csv",
-      "housekeeping/inventory/2027-01-01.csv",
+      "policy.yaml",
+      "register.yaml",
+      "inventory/2026-01-01.csv",
+      "inventory/2026-12-22.csv",
+      "inventory/2027-01-01.csv",
     ];
     for (const file of files) {
-      const text = readFileSync(join(fixtureRoot, file), "utf8");
+      const text = readFileSync(join(fixtureHousekeeping, file), "utf8");
       expect(text, file).not.toMatch(/postgres(?:ql)?:\/\//i);
       expect(text, file).not.toMatch(/password\s*[:=]/i);
       expect(text, file).not.toContain("housekeepers_ro_dev");
     }
+  });
+
+  it("M2-R6 repo contoh hanya berisi housekeeping tanpa kunci jawaban", () => {
+    const repoDir = join(fixtureRoot, "repo");
+    const walk = (dir: string, prefix = ""): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory()
+          ? walk(join(dir, entry.name), `${prefix}${entry.name}/`)
+          : [`${prefix}${entry.name}`],
+      );
+    const files = walk(repoDir).sort();
+    expect(files).toEqual([
+      "housekeeping/inventory/2026-01-01.csv",
+      "housekeeping/inventory/2026-12-22.csv",
+      "housekeeping/inventory/2027-01-01.csv",
+      "housekeeping/policy.yaml",
+      "housekeeping/register.yaml",
+    ]);
+    for (const file of files) {
+      expect(file.startsWith("housekeeping/"), file).toBe(true);
+      const text = readFileSync(join(repoDir, file), "utf8");
+      expect(text, file).not.toContain("Expected recommendations");
+      expect(text, file).not.toContain("First matching rule");
+      expect(text, file).not.toContain("needs_owner");
+      expect(text, file).not.toContain("dispose_due");
+    }
+    const readme = readFileSync(join(fixtureRoot, "README.md"), "utf8");
+    expect(readme).toContain("Expected recommendations");
+    expect(readme).toContain("ops/v1/fixtures/skill/repo");
+    expect(existsSync(join(fixtureRoot, "init.sql"))).toBe(true);
+    expect(existsSync(join(fixtureRoot, "activity.sql"))).toBe(true);
   });
 });

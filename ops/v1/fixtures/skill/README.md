@@ -8,14 +8,16 @@ Do not edit `ops/dev/` data to test the skill. This fixture is separate.
 
 ```text
 ops/v1/fixtures/skill/
+  repo/                            copy this folder to practise; it contains only the user's example housekeeping/ folder
+    housekeeping/
+      policy.yaml                  thresholds, quarantine, archive location
+      register.yaml                seven assets with owners, legal hold, retention
+      inventory/2026-01-01.csv     older snapshot (six tables; new_metric absent)
+      inventory/2026-12-22.csv     new_metric first appears; dispose_by_due reads
+      inventory/2027-01-01.csv     latest example snapshot for the review date
   init.sql                         optional PostgreSQL schema + data for practising scripts
-  housekeeping/
-    policy.yaml                    thresholds, quarantine, archive location
-    register.yaml                  seven assets with owners, legal hold, retention
-    inventory/2026-01-01.csv       older snapshot (six tables; new_metric absent)
-    inventory/2026-12-22.csv       new_metric first appears; dispose_by_due reads
-    inventory/2027-01-01.csv       latest example snapshot for the review date
-  README.md
+  activity.sql                     deterministic live activity after init.sql
+  README.md                        answer key and instructions (kept outside repo/)
 ```
 
 The inventory files are fixed evidence; they are not generated from the live database. File dates determine observation time: the six older tables were first seen on 2026-01-01, and `fixture.new_metric` was first seen on 2026-12-22, 10 days before the review date.
@@ -25,7 +27,7 @@ The inventory files are fixed evidence; they are not generated from the live dat
 Copy the fixture to a scratch folder so the tracked fixture stays clean:
 
 ```sh
-cp -R ops/v1/fixtures/skill /tmp/housekeeping-fixture
+cp -R ops/v1/fixtures/skill/repo /tmp/housekeeping-fixture
 cd /tmp/housekeeping-fixture
 ```
 
@@ -56,7 +58,7 @@ Rules are checked in order; the first match wins. On the 2027-01-01 review date:
 
 ## Optional live database for script practice
 
-The fixed inventory above is enough for the assessment scenarios. To exercise the five human-run scripts (archive, verify, quarantine, drop, rollback) against real PostgreSQL 14 or 16, load `init.sql` into a **separate database** in the dev container:
+The fixed inventory above is enough for the assessment scenarios. `init.sql` and `activity.sql` stay outside `repo/` so the example repository contains no answer key or practice setup. To exercise the five human-run scripts (archive, verify, quarantine, drop, rollback) against real PostgreSQL 14 or 16, load `init.sql` into a **separate database** in the dev container:
 
 ```sh
 docker compose -f ops/dev/docker-compose.yml up -d --wait postgres16
