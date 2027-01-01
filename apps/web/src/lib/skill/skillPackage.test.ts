@@ -439,6 +439,22 @@ describe("paket skill data-housekeeping", () => {
     expect(changelog).toContain("## 0.2.0");
   });
 
+  it("M5-R6 skill menanyakan koneksi, menyebut ambang aplikasi, dan menghitung ulang dengan policy.yaml", () => {
+    const skill = readSkill("SKILL.md");
+    expect(skill).toMatch(/more than one connection[\s\S]*ask/i);
+    expect(skill).toMatch(/app(?:lication)?'?s? (?:own )?(?:thresholds|rules)/i);
+    expect(skill).toMatch(/policy\.yaml/);
+    expect(skill).toMatch(/differ|different|unknown/i);
+    expect(skill).toMatch(/recompute|recalculate|compute again/i);
+    const evidence = readSkill("references/evidence.md");
+    expect(evidence).toMatch(/more than one connection[\s\S]*ask/i);
+    expect(evidence).toMatch(/app(?:lication)?'?s? (?:own )?(?:thresholds|rules)/i);
+    expect(evidence).toMatch(/differ|different|unknown/i);
+    expect(evidence).toMatch(/tables/);
+    expect(evidence).toMatch(/recompute|recalculate|compute again/i);
+    expect(skill).not.toMatch(/\b(POST|PUT|PATCH|DELETE)\s+\/api\//);
+  });
+
   it("M5-N4 teks UI dan skill tidak menyebut aman dihapus atau safe to delete kecuali larangan", () => {
     const uiFiles = [
       join(repoRoot, "apps/web/src/lib/copy/id.ts"),
