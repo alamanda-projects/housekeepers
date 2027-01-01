@@ -160,6 +160,54 @@ describe("migrasi SQLite M1 ke M3", () => {
     db.close();
   });
 
+  it("M4-R11 migrasi mengosongkan selisih harian 0 dan memajukan observed_since tanpa waktu baca", () => {
+    const file = tempFile();
+    const old = new Database(file);
+    old.exec(V1_SCHEMA);
+    old.exec("ALTER TABLE snapshots ADD COLUMN warnings TEXT;");
+    old.pragma("user_version = 2");
+    old.prepare("INSERT INTO connections (name, type) VALUES (?, ?)").run("toko", "postgres");
+    const insertTable = old.prepare(
+      `INSERT INTO tables (connection, schema, name, kind, source_id, first_seen_at,
+        observed_since, last_seen_at, last_read_at, last_read_source, last_write_at)
+       VALUES ('toko', 'sales', ?, 'table', '1', 1000, 1000, ?, ?, ?, NULL)`,
+    );
+    insertTable.run("orders", 5000, null, null);
+    insertTable.run("items", 5000, 4000, "source");
+    const insertDaily = old.prepare(
+      `INSERT INTO table_daily (table_id, day, last_size_bytes, reads_delta, writes_delta)
+       VALUES (?, ?, ?, ?, ?)`,
+    );
+    insertDaily.run(1, "2027-01-01", 100, 0, 0);
+    insertDaily.run(1, "2027-01-02", 110, 0, 0);
+    insertDaily.run(2, "2027-01-01", 200, 7, 3);
+    old.close();
+
+    const db = openDatabase(file);
+    expect(
+      db
+        .prepare(
+          "SELECT name, observed_since FROM tables ORDER BY name",
+        )
+        .all(),
+    ).toEqual([
+      { name: "items", observed_since: 1000 },
+      { name: "orders", observed_since: 5000 },
+    ]);
+    expect(
+      db
+        .prepare(
+          "SELECT table_id, day, reads_delta, writes_delta FROM table_daily ORDER BY table_id, day",
+        )
+        .all(),
+    ).toEqual([
+      { table_id: 1, day: "2027-01-01", reads_delta: null, writes_delta: null },
+      { table_id: 1, day: "2027-01-02", reads_delta: null, writes_delta: null },
+      { table_id: 2, day: "2027-01-01", reads_delta: 7, writes_delta: 3 },
+    ]);
+    db.close();
+  });
+
   it("M4-R9 kolom hari ringkasan harian punya indeks untuk pembersihan", () => {
     const db = openDatabase(tempFile());
     for (const tableName of ["table_daily", "connection_daily"]) {

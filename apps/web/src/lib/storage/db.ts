@@ -95,7 +95,13 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (table_id, day)
   );
   INSERT INTO table_daily_m4 (table_id, day, last_size_bytes, reads_delta, writes_delta)
-  SELECT table_id, day, last_size_bytes, reads_delta, writes_delta FROM table_daily;
+  SELECT
+    table_id,
+    day,
+    last_size_bytes,
+    CASE WHEN reads_delta = 0 AND writes_delta = 0 THEN NULL ELSE reads_delta END,
+    CASE WHEN reads_delta = 0 AND writes_delta = 0 THEN NULL ELSE writes_delta END
+  FROM table_daily;
   DROP TABLE table_daily;
   ALTER TABLE table_daily_m4 RENAME TO table_daily;
   CREATE INDEX table_daily_day ON table_daily(day);
@@ -136,6 +142,10 @@ const MIGRATIONS: readonly string[] = [
       JOIN snapshots s ON s.id = ts.snapshot_id
       WHERE ts.table_id = tables.id AND ts.reset = 1
     );
+
+  UPDATE tables
+  SET observed_since = last_seen_at
+  WHERE last_read_at IS NULL;
 
   CREATE TABLE connection_daily_m4 (
     connection TEXT NOT NULL REFERENCES connections(name),
