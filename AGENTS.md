@@ -25,7 +25,7 @@ Sumber kebenaran rancangan: [docs/v1/README.md](docs/v1/README.md). Milestone da
 apps/web/                    aplikasi Next.js
 skills/data-housekeeping/    skill yang dibagikan ke pengguna; mandiri
 docs/v1/                     rancangan
-ops/v1/                      tracker, spec milestone, bukti QA
+ops/v1/                      spec semua milestone; tracker dan bukti QA M0 sampai M3 (arsip)
 ops/dev/                     database uji
 .claude/skills/              skill internal untuk mengembangkan repo ini
 ```
@@ -39,17 +39,20 @@ ops/dev/                     database uji
 | Peran | Siapa | Tugas |
 | :--- | :--- | :--- |
 | Brainstorming, spec, pemeriksa | Claude Code | Menulis rancangan; membaca diff dan mengulang sebagian uji. Tidak menulis kode aplikasi |
-| Dev | OpenCode `v1-dev` | Semua kode dan tes, satu milestone |
-| QA | OpenCode `v1-qa`, sesi baru | Menjalankan skenario dan menulis bukti; tidak memperbaiki |
+| Dev | OpenCode `housekeepers-<tiket>-dev` | Semua kode dan tes, satu milestone |
+| QA | OpenCode `housekeepers-<tiket>-qa`, sesi baru | Menjalankan skenario dan menulis bukti; tidak memperbaiki |
 | Owner | @haninp | Memantau tracker, menjawab breaker |
 
-Temuan pemeriksa dikembalikan ke dev lewat `node ops/v1/tracker.mjs perbaikan`.
+Temuan pemeriksa dikembalikan ke dev lewat perintah `perbaikan` di tracker tiket itu (§5).
 
 ## 5. Alur kerja
 
 - Mulai sesi: baca [docs/v1/STATUS.md](docs/v1/STATUS.md). Akhir sesi: perbarui dan commit.
-- Status milestone hanya diubah lewat `ops/v1/tracker.mjs`.
-- Satu milestone = satu branch `<type>/m<N>-<slug>` = satu PR squash. Commit memakai gaya conventional commits.
+- **Mulai M4, satu milestone = satu tiket GitHub**, dijalankan dengan skill `agent-tracker`. Statusnya hanya ada di tracker tiket itu, `.claude/tracker/housekeepers-<tiket>/` di folder kerja tiketnya, dan hanya diubah lewat `tracker.mjs` di sana.
+- Tracker tiket, bukti QA, dan `.claude/agent-tracker.json` tersimpan di laptop saja; jangan di-commit. Kerjakan satu tiket sampai selesai di satu laptop. Ringkasan serah terimanya ditulis di PR.
+- Spec tiket adalah salinan bagian milestone itu dari `ops/v1/spec.md`. Bila berbeda, `ops/v1/spec.md` yang menang.
+- Tracker `ops/v1` adalah arsip M0 sampai M3. Jangan mengubahnya; status M4 dan seterusnya di sana tidak berlaku.
+- Satu milestone = satu branch `<type>/<tiket>-m<N>-<slug>` = satu PR squash. Commit memakai gaya conventional commits.
 - **Push, PR, merge, tag, dan publikasi image hanya atas perintah owner.**
 - Spec, kontrak konektor, dan data emas hanya berubah dengan persetujuan owner. Bila terasa harus berubah: berhenti dan lapor.
 - Bila aturan bertentangan: file ini, lalu blok konteks di skill `housekeepers-*`, lalu teks asli skill.

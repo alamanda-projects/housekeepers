@@ -7,7 +7,7 @@
 <!-- Contoh: M1 · Snapshot PostgreSQL -->
 
 - [ ] Hanya mengerjakan milestone yang diminta di `ops/v1/spec.md`
-- [ ] Status di `ops/v1/tracker.json` diperbarui lewat `ops/v1/tracker.mjs`
+- [ ] Tiket ditautkan, dan statusnya di tracker tiket sudah diperbarui
 - [ ] Bukti QA dan hasil skenario ditautkan (bila ada)
 
 ## Gerbang
