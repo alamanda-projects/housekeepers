@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2027-01-01T11:19:04.063Z",
+  "diperbarui": "2027-01-01T11:19:23.640Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T11:19:23.640Z",
+      "id": "M3-L4",
+      "status": "selesai"
+    },
     {
       "waktu": "2027-01-01T11:19:04.063Z",
       "id": "M3-L3",
@@ -294,11 +299,6 @@
     {
       "waktu": "2027-01-01T08:07:27.873Z",
       "id": "M2-R9",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2027-01-01T08:04:28.377Z",
-      "id": "M2-R8",
       "status": "selesai"
     }
   ],
@@ -907,7 +907,7 @@
         {
           "id": "M3-L4",
           "isi": "Panel detail dan \"Sumber angka\" sesuai 07 §2.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M3-L5",
