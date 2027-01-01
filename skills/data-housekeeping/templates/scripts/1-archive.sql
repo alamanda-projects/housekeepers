@@ -3,7 +3,8 @@
 -- Approved by: {{approved_by}} at {{approved_at}}
 -- Prerequisites:
 --   - Decision status is approved and the archive location is chosen by the data owner.
---   - The human executor has SELECT on the table and can write both archive files.
+--   - The human executor has SELECT on the table and its owned sequences (or owns
+--     the table) and can write both archive files.
 --   - The archive directory exists on the psql client machine.
 --   - Only the human custodian runs this script; the agent never runs it.
 --   - Regular tables are supported, including quoted names, identity columns, serial

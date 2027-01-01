@@ -54,7 +54,7 @@ Notes:
 
 ## 3. Scripts for a human to run
 
-The agent writes scripts from `templates/scripts/` into `housekeeping/scripts/<decision-id>/`; a human runs them with a role that has the needed privileges. Never run the scripts from the agent.
+The agent writes scripts from `templates/scripts/` into `housekeeping/scripts/<decision-id>/`; a human runs them with a role that has the needed privileges. Never run the scripts from the agent. The archive role needs `SELECT` on the table and on sequences owned by it (table ownership covers both), because the structure archive records each owned sequence's last value.
 
 Placeholders to replace:
 
