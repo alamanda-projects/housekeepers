@@ -1,6 +1,56 @@
 {
-  "diperbarui": "2027-01-01T11:30:02.959Z",
+  "diperbarui": "2027-01-01T11:49:13.043Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T11:49:13.043Z",
+      "id": "M3-R10",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T11:49:12.829Z",
+      "id": "M3-R9",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T11:49:12.618Z",
+      "id": "M3-R8",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T11:49:12.392Z",
+      "id": "M3-R7",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T11:49:12.092Z",
+      "id": "M3-R6",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T11:49:11.881Z",
+      "id": "M3-R5",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T11:49:11.599Z",
+      "id": "M3-R4",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T11:49:11.395Z",
+      "id": "M3-R3",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T11:49:11.196Z",
+      "id": "M3-R2",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T11:49:10.991Z",
+      "id": "M3-R1",
+      "status": "ditambahkan"
+    },
     {
       "waktu": "2027-01-01T11:30:02.959Z",
       "id": "M3-L7",
@@ -249,56 +299,6 @@
     {
       "waktu": "2027-01-01T08:31:22.430Z",
       "id": "M2-N4",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T08:31:22.210Z",
-      "id": "M2-N3",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T08:31:21.991Z",
-      "id": "M2-N2",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T08:31:21.774Z",
-      "id": "M2-N1",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T08:31:21.555Z",
-      "id": "M2-P7",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T08:31:21.335Z",
-      "id": "M2-P6",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T08:31:21.107Z",
-      "id": "M2-P5",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T08:31:20.891Z",
-      "id": "M2-P4",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T08:31:20.671Z",
-      "id": "M2-P3",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T08:31:20.355Z",
-      "id": "M2-P2",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T08:31:17.049Z",
-      "id": "M2-P1",
       "status": "lolos"
     }
   ],
@@ -1028,7 +1028,58 @@
       "putaran": 1,
       "basis": "6d477c376541029c25465802ec6b8df66ef8b63d",
       "serah_terima": null,
-      "perbaikan": []
+      "perbaikan": [
+        {
+          "id": "M3-R1",
+          "isi": "Judul schema di peta menimpa nama table pertama sehingga keduanya tidak terbaca (terlihat di semua schema pada data D3). Judul harus punya tempat sendiri tanpa merusak perbandingan luas table, dan tidak tampil bila tidak muat. Tulisan di kotak juga terlalu kecil (10-11 px): minimal 12 px, dan nama serta ukuran table besar tampil lebih besar.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-R2",
+          "isi": "Table digabung ke +N lain berdasarkan batas tetap 2% dari kotak luar, bukan karena kotaknya terlalu kecil. Akibatnya 60 table yang memenuhi 100% database, terbesar 1,9%, tampil sebagai satu kotak '+60 lain' dan peta tidak memberi tahu apa-apa. Sesuai 07 §4 butir 2, gabungkan hanya bila kotaknya tidak muat menampilkan nama pada ukuran layar sebenarnya. Di schema yang diperbesar, kotak yang tidak terbaca juga harus digabung, dan +N lain di sana membuka Daftar yang tersaring ke schema itu, bukan jalan buntu.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-R3",
+          "isi": "Bila database jauh lebih kecil dari kapasitas (0,3 GB dari 500 GB), peta hanya menampilkan area kosong: kotak schema terlalu kecil untuk dibaca atau diklik, padding membuatnya tampak lebih besar dari luas sebenarnya dan menutupi tulisan 'kosong', dan ringkasan menulis 0%. Sediakan pemilih schema di atas peta supaya semua schema bisa diperbesar, termasuk lewat keyboard; padding dan garis tidak boleh memperbesar kotak; pemakaian di atas 0 tetapi di bawah 1% ditulis '<1%'. Keterangan sistem, di luar database, dan kosong yang tidak muat harus tetap bisa dibaca, misalnya di keterangan bawah peta.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-R4",
+          "isi": "Tombol Kembali di panel detail tidak menutup panel: buka orders lalu items, tekan Kembali, yang muncul panel orders. Buka table di Peta, pindah ke Daftar, tekan Kembali, yang terjadi kembali ke Peta dengan panel tetap terbuka. Kembali dan Esc harus selalu menutup panel dan membiarkan tampilan lain, sedangkan tombol kembali browser mengikuti riwayat. 'Semua schema' juga harus konsisten dengan Esc dan tombol kembali browser.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-R5",
+          "isi": "Fokus keyboard hilang ke body setelah panel detail ditutup dari Peta (M3-P4 meminta fokus selalu terlihat). Saat panel dibuka fokus pindah ke panel; saat ditutup fokus kembali ke kotak atau baris asalnya. Dialog bantuan juga harus menerima fokus, menahannya di dalam, dan mengembalikannya saat ditutup.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-R6",
+          "isi": "Bila data koneksi gagal dimuat saat berganti koneksi, layar berhenti di 'Memuat…' selamanya karena pesan gagalnya tidak pernah tercapai. Tampilkan penyebab dan tombol coba lagi. Berganti koneksi dengan cepat juga tidak boleh menampilkan data koneksi sebelumnya karena jawabannya datang terlambat.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-R7",
+          "isi": "Layar tidak pernah memperbarui datanya sendiri. Setelah docker compose up pertama kali, pengguna melihat 'Mengambil data pertama dari …' terus sampai halaman dimuat ulang. Ambil ulang secara berkala (lebih sering selama data pertama belum ada), tanpa mengganggu pilihan, pencarian, posisi gulir, atau fokus, dan hanya saat tab terlihat.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-R8",
+          "isi": "Panel detail belum punya tombol 'Salin nama' seperti 07 §2. Tambahkan dengan umpan balik yang terbaca, dan tetap berguna bila browser menolak akses clipboard.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-R9",
+          "isi": "Ganti bahasa belum menyeluruh: atribut lang halaman tetap 'id' saat bahasa Inggris, pesan kesalahan konfigurasi selalu bahasa Indonesia, dan halaman kesalahan konfigurasi tidak punya pilihan bahasa. Kepala kolom Daftar juga ditulis TABEL, seharusnya TABLE sesuai 07 §3.",
+          "status": "belum"
+        },
+        {
+          "id": "M3-R10",
+          "isi": "Pengukuran 5.000 table tidak mewakili pemakaian nyata: semua table berukuran sama di satu schema, sehingga peta hanya menggambar satu kotak '+5000 lain'. Ukur dengan banyak schema dan ukuran yang beragam, termasuk memperbesar schema dan membuka Daftar, serta pastikan jumlah di semua +N lain ditambah kotak table tepat 5.000.",
+          "status": "belum"
+        }
+      ]
     },
     {
       "id": "M4",
