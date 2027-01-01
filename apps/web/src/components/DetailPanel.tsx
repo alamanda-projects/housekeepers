@@ -59,7 +59,12 @@ export default function DetailPanel({
     return <p className="text-sm text-[var(--muted-foreground)]">{copy.detail.hint}</p>;
   }
 
-  const status = statusCopy(copy, table.status.kind);
+  const status = statusCopy(copy, table.status?.kind ?? "notEnoughData");
+  const growth = table.growth ?? {
+    deltaBytes: null,
+    isNew: false,
+    growingFast: false,
+  };
   const warnings = snapshot?.warnings ?? [];
   const fullName = `${table.schema}.${table.name}`;
   const lastRead = formatLastSeen(
@@ -84,9 +89,9 @@ export default function DetailPanel({
     copy,
     false,
   );
-  const growthValue = formatDetailGrowth(table.growth, locale, copy);
+  const growthValue = formatDetailGrowth(growth, locale, copy);
   const growthText =
-    table.growth.deltaBytes === null && !table.growth.isNew
+    growth.deltaBytes === null && !growth.isNew
       ? growthValue
       : fill(copy.detail.growthWindow, { growth: growthValue });
   const observedDays = Math.max(

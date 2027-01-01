@@ -202,7 +202,12 @@ export default function ListView({
           <tbody>
             {rows.map((table) => {
               const selected = table.id === selectedTableId;
-              const status = statusCopy(copy, table.status.kind);
+              const status = statusCopy(copy, table.status?.kind ?? "notEnoughData");
+              const growth = table.growth ?? {
+                deltaBytes: null,
+                isNew: false,
+                growingFast: false,
+              };
               const lastRead = formatLastSeen(
                 {
                   at: table.lastReadAt,
@@ -247,7 +252,7 @@ export default function ListView({
                     {formatBytesValue(table.bytes, locale)}
                   </td>
                   <td className="px-2 py-1 text-right tabular-nums whitespace-nowrap">
-                    {formatListGrowth(table.growth, locale, copy)}
+                    {formatListGrowth(growth, locale, copy)}
                   </td>
                   <td className="px-2 py-1 whitespace-nowrap">{lastRead}</td>
                   <td className="px-2 py-1 whitespace-nowrap">{lastWrite}</td>

@@ -255,7 +255,7 @@ export default function MapView({
 
     const selected = boxLayout.id === selectedTableId;
     const tableMeta = tablesById.get(boxLayout.id);
-    const status = statusCopy(copy, tableMeta?.status.kind ?? "notEnoughData");
+    const status = statusCopy(copy, tableMeta?.status?.kind ?? "notEnoughData");
     const statusText = `${status.symbol} ${status.label}`;
     const label = `${schemaName}.${boxLayout.name}`;
     const fullLabel = `${label} ${sizeText} ${status.symbol} ${status.label}`;
