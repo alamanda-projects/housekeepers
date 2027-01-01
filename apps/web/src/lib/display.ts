@@ -2,6 +2,7 @@ import type { Copy } from "./copy/types";
 import type { Locale } from "./copy";
 import { fill, formatBytesValue } from "./format";
 import { DAY_MS, type StatusKind } from "./history/status";
+import type { AttentionItem } from "./history/attention";
 
 export function statusCopy(copy: Copy, kind: StatusKind): { symbol: string; label: string } {
   if (kind === "active") return copy.status.active;
@@ -85,4 +86,18 @@ export function formatLastSeen(
     return fill(copy.time.moreThanDaysAgo, { n: observedDays });
   }
   return short ? "-" : copy.common.unavailable;
+}
+
+export function formatAttentionInvolved(
+  item: AttentionItem,
+  locale: Locale,
+  copy: Copy,
+): string {
+  if (item.involvedBasis === "growth") {
+    const sign = item.involvedBytes > 0 ? "+" : "";
+    return fill(copy.attention.growthInvolved, {
+      bytes: `${sign}${formatBytesValue(item.involvedBytes, locale)}`,
+    });
+  }
+  return formatBytesValue(item.involvedBytes, locale);
 }

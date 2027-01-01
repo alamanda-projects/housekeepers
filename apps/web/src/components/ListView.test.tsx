@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import ListView from "./ListView";
 import id from "@/lib/copy/id";
 import type { OverviewTable } from "@/lib/app-data";
+import type { AttentionItem } from "@/lib/history/attention";
 
 const NOW = 1_800_000_000_000;
 
@@ -81,7 +82,12 @@ describe("daftar (M3-L5)", () => {
         onSort={onSort}
         onSelectTable={onSelectTable}
         hrefForTable={(id) => `/?table=${id}`}
-        copy={id}
+        filter="all"
+        attentionItems={[]}
+        attentionAll={false}
+        snapshotTakenAt={NOW}
+        onClearAttention={vi.fn()}
+      copy={id}
         locale="id"
         {...overrides}
       />,
@@ -237,6 +243,93 @@ describe("daftar (M3-L5)", () => {
     expect(screen.getByText(/Menampilkan 2 dari 2/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Semua schema" }));
     expect(onClear).toHaveBeenCalled();
+  });
+
+  it("M5-L2 filter Tidak terlihat dipakai dan Tumbuh cepat menyaring baris daftar", () => {
+    const observed = NOW - 240 * 86_400_000;
+    const rows: OverviewTable[] = [
+      makeTable(1, "sales", "orders", 96_000_000_000, {
+        firstSeenAt: observed,
+        observedSince: observed,
+        status: { kind: "active", ageDays: 0, reference: "lastRead", referenceAt: NOW },
+        growth: { deltaBytes: 22_000_000_000, baselineBytes: 74_000_000_000, isNew: false, growingFast: true },
+      }),
+      makeTable(2, "logs", "audit_2023", 84_000_000_000, {
+        firstSeenAt: observed,
+        observedSince: observed,
+        status: { kind: "noReads", ageDays: 210, reference: "lastRead", referenceAt: NOW - 210 * 86_400_000 },
+        growth: { deltaBytes: 0, baselineBytes: 84_000_000_000, isNew: false, growingFast: false },
+      }),
+      makeTable(3, "crm", "customers", 31_000_000_000, {
+        firstSeenAt: observed,
+        observedSince: observed,
+        status: { kind: "rare", ageDays: 12, reference: "lastRead", referenceAt: NOW - 12 * 86_400_000 },
+        growth: { deltaBytes: 1_000_000_000, baselineBytes: 30_000_000_000, isNew: false, growingFast: false },
+      }),
+    ];
+    renderList({ tables: rows, connectionObservedSince: observed, filter: "noReads" });
+    expect(screen.getByText("logs.audit_2023")).toBeTruthy();
+    expect(screen.queryByText("sales.orders")).toBeNull();
+    expect(screen.queryByText("crm.customers")).toBeNull();
+    cleanup();
+
+    renderList({ tables: rows, connectionObservedSince: observed, filter: "growingFast" });
+    expect(screen.getByText("sales.orders")).toBeTruthy();
+    expect(screen.queryByText("logs.audit_2023")).toBeNull();
+  });
+
+  it("M5-L2 Lihat semua menampilkan semua butir perlu perhatian termasuk yang keenam dengan urutan byte terlibat", () => {
+    const items: AttentionItem[] = [
+      {
+        id: 10,
+        schema: "logs",
+        name: "audit_2023",
+        bytes: 84_000_000_000,
+        reasons: ["noReads"],
+        involvedBytes: 84_000_000_000,
+        involvedBasis: "size",
+        status: { kind: "noReads", ageDays: 210, reference: "lastRead", referenceAt: NOW - 210 * 86_400_000 },
+        growth: { deltaBytes: 0, baselineBytes: 84_000_000_000, isNew: false, growingFast: false },
+        lastReadAt: NOW - 210 * 86_400_000,
+        lastReadSource: "source",
+        lastWriteAt: null,
+        observedSince: NOW - 240 * 86_400_000,
+        firstSeenAt: NOW - 240 * 86_400_000,
+        observedDays: 240,
+        stillWritten: null,
+      },
+      ...Array.from({ length: 5 }, (_, i) => ({
+        id: 11 + i,
+        schema: "sales",
+        name: `extra_${i}`,
+        bytes: (10 - i) * 1_000_000_000,
+        reasons: ["noReads" as const],
+        involvedBytes: (10 - i) * 1_000_000_000,
+        involvedBasis: "size" as const,
+        status: { kind: "noReads" as const, ageDays: 120, reference: "lastRead" as const, referenceAt: NOW - 120 * 86_400_000 },
+        growth: { deltaBytes: 0, baselineBytes: (10 - i) * 1_000_000_000, isNew: false, growingFast: false },
+        lastReadAt: NOW - 120 * 86_400_000,
+        lastReadSource: "source" as const,
+        lastWriteAt: null,
+        observedSince: NOW - 240 * 86_400_000,
+        firstSeenAt: NOW - 240 * 86_400_000,
+        observedDays: 240,
+        stillWritten: null,
+      })),
+    ];
+    const onSelect = vi.fn();
+    renderList({
+      tables,
+      attentionItems: items,
+      attentionAll: true,
+      onSelectTable: onSelect,
+    });
+    const rows = [...document.querySelectorAll<HTMLElement>("[data-attention-row]")];
+    expect(rows).toHaveLength(6);
+    expect(rows.map((row) => row.dataset.attentionRow)).toEqual(["10", "11", "12", "13", "14", "15"]);
+    expect(screen.getByText("sales.extra_4")).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "sales.extra_4" }));
+    expect(onSelect).toHaveBeenCalledWith(15);
   });
 
   it("M3-L5 nomor urut tidak bergantung pada ukuran yang sama (stabil)", () => {

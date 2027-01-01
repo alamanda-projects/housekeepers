@@ -4,8 +4,11 @@ import type { MouseEvent } from "react";
 import type { Copy } from "@/lib/copy/types";
 import type { Locale } from "@/lib/copy";
 import type { OverviewTable } from "@/lib/app-data";
+import type { AttentionFilter, AttentionItem } from "@/lib/history/attention";
+import { matchesAttentionFilter } from "@/lib/history/attention";
 import { fill, formatBytesValue } from "@/lib/format";
 import {
+  formatAttentionInvolved,
   formatLastSeen,
   formatListGrowth,
   statusCopy,
@@ -27,6 +30,11 @@ interface ListViewProps {
   onSort: (sort: SortKey) => void;
   onSelectTable: (id: number) => void;
   hrefForTable: (id: number) => string;
+  filter: AttentionFilter;
+  attentionItems: AttentionItem[];
+  attentionAll: boolean;
+  snapshotTakenAt: number;
+  onClearAttention: () => void;
   copy: Copy;
   locale: Locale;
 }
@@ -40,11 +48,13 @@ function filteredAndSorted(
   query: string,
   sort: SortKey,
   schemaFilter: string | null,
+  filter: AttentionFilter,
 ): OverviewTable[] {
   const needle = query.trim().toLowerCase();
-  const scoped = schemaFilter
+  const scoped0 = schemaFilter
     ? tables.filter((table) => table.schema === schemaFilter)
     : tables;
+  const scoped = scoped0.filter((table) => matchesAttentionFilter(table, filter));
   const filtered =
     needle.length === 0
       ? [...scoped]
@@ -84,10 +94,16 @@ export default function ListView({
   onSort,
   onSelectTable,
   hrefForTable,
+  filter,
+  attentionItems,
+  attentionAll,
+  snapshotTakenAt,
+  onClearAttention,
   copy,
   locale,
 }: ListViewProps) {
-  const rows = filteredAndSorted(tables, query, sort, schemaFilter);
+  void snapshotTakenAt;
+  const rows = filteredAndSorted(tables, query, sort, schemaFilter, filter);
   const totalInScope = schemaFilter
     ? tables.filter((table) => table.schema === schemaFilter).length
     : tables.length;
@@ -128,6 +144,80 @@ export default function ListView({
     if (value === "none") return "";
     return value === "ascending" ? " ↑" : " ↓";
   };
+
+  if (attentionAll) {
+    return (
+      <div data-attention-list>
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <h2 className="text-base font-semibold">{copy.attention.title}</h2>
+          <button
+            type="button"
+            onClick={onClearAttention}
+            className="border border-current px-2 py-0.5 text-sm"
+          >
+            {copy.list.attentionBack}
+          </button>
+        </div>
+        <div className="overflow-x-auto border border-[var(--border)]">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-[var(--border)]">
+                <th scope="col" className="px-2 py-2 font-semibold">
+                  {copy.list.tableHeader}
+                </th>
+                <th scope="col" className="px-2 py-2 text-right font-semibold">
+                  {copy.list.involvedHeader}
+                </th>
+                <th scope="col" className="px-2 py-2 font-semibold">
+                  {copy.list.reasonHeader}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {attentionItems.map((item) => (
+                <tr
+                  key={item.id}
+                  data-attention-row={item.id}
+                  onClick={() => onSelectTable(item.id)}
+                  className={`cursor-pointer border-b border-[var(--border)] ${
+                    item.id === selectedTableId ? "bg-[var(--muted)]" : ""
+                  }`}
+                >
+                  <td className="px-2 py-1">
+                    <a
+                      data-table-id={item.id}
+                      href={hrefForTable(item.id)}
+                      onClick={(event) => activate(event, item.id)}
+                      className="underline-offset-2 hover:underline"
+                    >
+                      {item.schema}.{item.name}
+                    </a>
+                  </td>
+                  <td className="px-2 py-1 text-right tabular-nums whitespace-nowrap">
+                    {formatAttentionInvolved(item, locale, copy)}
+                  </td>
+                  <td className="px-2 py-1">
+                    {item.reasons
+                      .map((reason) =>
+                        reason === "noReads"
+                          ? copy.status.noReads.label
+                          : copy.status.growingFast,
+                      )
+                      .join(" · ")}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-sm text-[var(--muted-foreground)]">
+          {copy.list.showing
+            .replace("{shown}", String(attentionItems.length))
+            .replace("{total}", String(attentionItems.length))}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div>

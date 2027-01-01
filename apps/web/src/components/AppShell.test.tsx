@@ -175,12 +175,13 @@ describe("keadaan lain dan bahasa (M3-L6)", () => {
     expect(html).not.toContain("(0%)");
   });
 
-  it("M3-L6 tidak menampilkan pertumbuhan, perkiraan penuh, grafik, filter kandidat, atau daftar perhatian", () => {
+  it("M5-L2 tombol filter dan panel perlu perhatian tampil dengan jumlah yang sama", () => {
     const html = render({ initialOverview: overview({ snapshotCount: 2 }) });
-    expect(html).not.toContain("Perlu perhatian");
-    expect(html).not.toContain("Tidak ada yang perlu dibereskan");
-    expect(html).not.toContain("perkiraan penuh");
-    expect(html).not.toContain("Tumbuh cepat");
+    expect(html).toContain("Perlu perhatian");
+    expect(html).toContain("Tidak ada yang perlu dibereskan sekarang");
+    expect(html).toContain("Semua 1");
+    expect(html).toContain("Tidak terlihat dipakai 0");
+    expect(html).toContain("Tumbuh cepat 0");
   });
 
   it("M4-L4 ringkasan atas menampilkan pemakaian, pertumbuhan 30 hari, dan perkiraan penuh", () => {
@@ -216,7 +217,7 @@ describe("keadaan lain dan bahasa (M3-L6)", () => {
     expect(html).toContain("+38 GB / 30 hari");
     expect(html).toContain("perkiraan penuh ± 4 bulan lagi");
     expect(html).toContain("● aktif");
-    expect(html).not.toContain("Perlu perhatian");
+    expect(html).toContain("Tumbuh cepat 1");
   });
 
   it("M4-R10 daftar menghitung umur kejadian dari jam sekarang walau snapshot lama", () => {

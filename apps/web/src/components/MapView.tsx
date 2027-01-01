@@ -5,6 +5,8 @@ import type { Copy } from "@/lib/copy/types";
 import type { Locale } from "@/lib/copy";
 import type { OuterBox } from "@/lib/capacity/outerBox";
 import type { OverviewTable } from "@/lib/app-data";
+import type { AttentionFilter } from "@/lib/history/attention";
+import { matchesAttentionFilter } from "@/lib/history/attention";
 import {
   buildMapLayout,
   MAP_MIN_FONT_PX,
@@ -34,6 +36,7 @@ interface MapViewProps {
   box: OuterBox;
   zoomSchema: string | null;
   selectedTableId: number | null;
+  filter: AttentionFilter;
   onSelectTable: (id: number) => void;
   onZoomSchema: (schema: string) => void;
   onOpenSchemaList: (schema: string) => void;
@@ -87,6 +90,7 @@ export default function MapView({
   box,
   zoomSchema,
   selectedTableId,
+  filter,
   onSelectTable,
   onZoomSchema,
   onOpenSchemaList,
@@ -194,9 +198,33 @@ export default function MapView({
     const wanted = fontSizesFor(boxLayout);
 
     if (boxLayout.kind === "other") {
-      const label = fill(copy.map.other, { n: boxLayout.count });
-      const fullLabel = `${label} · ${schemaName} · ${sizeText}`;
-      const nameFont = pickFont(measure, label, wanted.name, content.width, NAME_WEIGHT);
+      const baseLabel = fill(copy.map.other, { n: boxLayout.count });
+      const matchingCount = boxLayout.tableIds.filter((tableId) => {
+        const meta = tablesById.get(tableId);
+        return meta ? matchesAttentionFilter(meta, filter) === true && filter !== "all" : false;
+      }).length;
+      const matches = filter === "all" || matchingCount > 0;
+      const matchText = fill(copy.map.matchingCount, { n: matchingCount });
+      const filteredLabel =
+        filter === "all" ? baseLabel : `${baseLabel} · ${matchText}`;
+      const fullLabel =
+        filter === "all"
+          ? `${baseLabel} · ${schemaName} · ${sizeText}`
+          : `${filteredLabel} · ${schemaName} · ${sizeText}${
+              matches ? "" : ` · ${copy.map.excluded}`
+            }`;
+      let nameFont = pickFont(
+        measure,
+        filteredLabel,
+        wanted.name,
+        content.width,
+        NAME_WEIGHT,
+      );
+      let label = filteredLabel;
+      if (nameFont === null && filter !== "all") {
+        nameFont = pickFont(measure, baseLabel, wanted.name, content.width, NAME_WEIGHT);
+        label = baseLabel;
+      }
       const showLabel = nameFont !== null;
       const nameLine = nameFont === null ? 0 : mapLineHeight(nameFont);
       const sizeFont = showLabel
@@ -220,9 +248,11 @@ export default function MapView({
           data-schema={schemaName}
           data-other-count={boxLayout.count}
           data-bytes={boxLayout.bytes}
+          data-filter-match={matches ? "true" : "false"}
+          data-filter-matching-count={filter === "all" ? undefined : matchingCount}
           className={`map-box absolute z-10 overflow-hidden bg-[var(--background)] text-left hover:bg-[var(--muted)] ${
             boxLayout.width >= 2 && boxLayout.height >= 2 ? "map-outline" : ""
-          }`}
+          } ${filter !== "all" && !matches ? "opacity-40" : ""}`}
           style={rectStyle(boxLayout, layout.width, layout.height)}
         >
           <span
@@ -255,10 +285,15 @@ export default function MapView({
 
     const selected = boxLayout.id === selectedTableId;
     const tableMeta = tablesById.get(boxLayout.id);
+    const matches =
+      filter === "all" ||
+      (tableMeta ? matchesAttentionFilter(tableMeta, filter) : false);
     const status = statusCopy(copy, tableMeta?.status?.kind ?? "notEnoughData");
     const statusText = `${status.symbol} ${status.label}`;
     const label = `${schemaName}.${boxLayout.name}`;
-    const fullLabel = `${label} ${sizeText} ${status.symbol} ${status.label}`;
+    const fullLabel = `${label} ${sizeText} ${status.symbol} ${status.label}${
+      filter !== "all" && !matches ? ` · ${copy.map.excluded}` : ""
+    }`;
     const nameFont = pickFont(
       measure,
       boxLayout.name,
@@ -294,13 +329,14 @@ export default function MapView({
         data-table-id={boxLayout.id}
         data-schema={schemaName}
         data-bytes={boxLayout.bytes}
+        data-filter-match={matches ? "true" : "false"}
         className={`map-box absolute z-10 overflow-hidden text-left ${
           selected
             ? "map-selected bg-[var(--muted)]"
             : `bg-[var(--background)] hover:bg-[var(--muted)] ${
                 boxLayout.width >= 2 && boxLayout.height >= 2 ? "map-outline" : ""
               }`
-        }`}
+        } ${filter !== "all" && !matches ? "opacity-40" : ""}`}
         style={rectStyle(boxLayout, layout.width, layout.height)}
       >
         <span

@@ -63,6 +63,20 @@ export interface Copy {
     free: string;
     mapRegion: string;
     schemaLabel: string;
+    matchingCount: string;
+    excluded: string;
+  };
+  attention: {
+    title: string;
+    empty: string;
+    notAssessed: string;
+    showAll: string;
+    backToAll: string;
+    filterLabel: string;
+    filterAll: string;
+    filterNoReads: string;
+    filterGrowingFast: string;
+    growthInvolved: string;
   };
   detail: {
     back: string;
@@ -105,6 +119,9 @@ export interface Copy {
     caveatSize: string;
   };
   list: {
+    involvedHeader: string;
+    reasonHeader: string;
+    attentionBack: string;
     searchPlaceholder: string;
     tableHeader: string;
     sizeHeader: string;
