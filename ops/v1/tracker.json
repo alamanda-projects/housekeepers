@@ -1,6 +1,21 @@
 {
-  "diperbarui": "2027-01-01T08:31:23.842Z",
+  "diperbarui": "2027-01-01T08:32:13.598Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T08:32:13.598Z",
+      "id": "M2-R13",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T08:32:13.273Z",
+      "id": "M2-R12",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T08:32:12.736Z",
+      "id": "M2-R11",
+      "status": "ditambahkan"
+    },
     {
       "waktu": "2027-01-01T08:31:23.842Z",
       "id": "M2-N10",
@@ -284,21 +299,6 @@
     {
       "waktu": "2027-01-01T04:12:48.337Z",
       "id": "M1-N2",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T04:12:48.267Z",
-      "id": "M1-N1",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T04:12:48.197Z",
-      "id": "M1-P6",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T04:12:48.125Z",
-      "id": "M1-P5",
       "status": "lolos"
     }
   ],
@@ -842,6 +842,21 @@
           "id": "M2-R10",
           "isi": "Contoh perintah inventaris menulis dua baris 'SET' di awal file CSV sehingga file-nya rusak. Pakai cara yang tidak mencetak apa pun (misalnya PGOPTIONS), dan tambahkan tes yang menjalankan perintah persis seperti di dokumen lalu memeriksa baris pertamanya.",
           "status": "selesai"
+        },
+        {
+          "id": "M2-R11",
+          "isi": "Table yang memakai tipe atau fungsi buatan sendiri atau dari extension (misalnya enum, citext, uuid_generate_v4) selalu gagal di uji pulih, sehingga tidak bisa diarsipkan; petunjuk memasang objek itu di schema uji juga tidak mungkin diikuti karena nama schema-nya acak. Arsip harus menyebut objek luar lengkap dengan nama schema-nya supaya uji pulih menemukannya secara terang-terangan, dan tetap mendaftarnya di keluaran. Sequence milik table sendiri tetap harus dipulihkan dari arsip, bukan dipinjam dari schema asli. Tes: enum dan fungsi buatan sendiri di schema yang sama, di PostgreSQL 14 dan 16, termasuk memulihkan setelah table asli dihapus.",
+          "status": "belum"
+        },
+        {
+          "id": "M2-R12",
+          "isi": "Hasil skill tidak seragam antar sesi: laporan ditulis ke report.md, report-TANGGAL.md, atau reports/TANGGAL.md, dan pada satu uji (M2-N9) agent membuat catatan keputusan untuk table yang hanya keep, observe, atau optimize. Tetapkan di SKILL.md: laporan selalu di housekeeping/reports/<YYYY-MM-DD>.md, dan catatan keputusan hanya dibuat untuk archive, dispose, atau dispose_due. Untuk keep_until yang lebih lambat dari dispose_by, kolom recommendation dibiarkan seperti semula sampai steward memperbaikinya.",
+          "status": "belum"
+        },
+        {
+          "id": "M2-R13",
+          "isi": "Repo contoh bertentangan dengan dirinya: kelas retensi finance di policy.yaml menyimpan 10 tahun, sedangkan legacy_ledger berkelas finance sudah boleh dimusnahkan 2026-11-30. Samakan supaya contoh tidak menyesatkan; rekomendasi yang diharapkan tidak berubah.",
+          "status": "belum"
         }
       ]
     },
