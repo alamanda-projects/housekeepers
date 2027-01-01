@@ -82,6 +82,92 @@ const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE snapshots ADD COLUMN warnings TEXT;
   `,
+  // M4: unknown daily deltas stay null, history comparison survives pruning,
+  // daily summaries remember the capacity source, and day columns get indexes.
+  // One migration keeps older databases intact when opened.
+  `
+  CREATE TABLE table_daily_m4 (
+    table_id INTEGER NOT NULL REFERENCES tables(id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    last_size_bytes INTEGER NOT NULL,
+    reads_delta INTEGER,
+    writes_delta INTEGER,
+    PRIMARY KEY (table_id, day)
+  );
+  INSERT INTO table_daily_m4 (table_id, day, last_size_bytes, reads_delta, writes_delta)
+  SELECT table_id, day, last_size_bytes, reads_delta, writes_delta FROM table_daily;
+  DROP TABLE table_daily;
+  ALTER TABLE table_daily_m4 RENAME TO table_daily;
+  CREATE INDEX table_daily_day ON table_daily(day);
+
+  ALTER TABLE tables ADD COLUMN last_reads_total INTEGER;
+  ALTER TABLE tables ADD COLUMN last_writes_total INTEGER;
+  ALTER TABLE tables ADD COLUMN last_stats_reset_at INTEGER;
+  ALTER TABLE tables ADD COLUMN last_started_at INTEGER;
+  ALTER TABLE tables ADD COLUMN reset_seen_at INTEGER;
+
+  UPDATE tables SET
+    last_reads_total = (
+      SELECT ts.reads_total FROM table_snapshots ts
+      JOIN snapshots s ON s.id = ts.snapshot_id
+      WHERE ts.table_id = tables.id
+      ORDER BY s.taken_at DESC, s.id DESC, ts.id DESC LIMIT 1
+    ),
+    last_writes_total = (
+      SELECT ts.writes_total FROM table_snapshots ts
+      JOIN snapshots s ON s.id = ts.snapshot_id
+      WHERE ts.table_id = tables.id
+      ORDER BY s.taken_at DESC, s.id DESC, ts.id DESC LIMIT 1
+    ),
+    last_stats_reset_at = (
+      SELECT s.stats_reset_at FROM table_snapshots ts
+      JOIN snapshots s ON s.id = ts.snapshot_id
+      WHERE ts.table_id = tables.id
+      ORDER BY s.taken_at DESC, s.id DESC, ts.id DESC LIMIT 1
+    ),
+    last_started_at = (
+      SELECT s.started_at FROM table_snapshots ts
+      JOIN snapshots s ON s.id = ts.snapshot_id
+      WHERE ts.table_id = tables.id
+      ORDER BY s.taken_at DESC, s.id DESC, ts.id DESC LIMIT 1
+    ),
+    reset_seen_at = (
+      SELECT MAX(s.taken_at) FROM table_snapshots ts
+      JOIN snapshots s ON s.id = ts.snapshot_id
+      WHERE ts.table_id = tables.id AND ts.reset = 1
+    );
+
+  CREATE TABLE connection_daily_m4 (
+    connection TEXT NOT NULL REFERENCES connections(name),
+    day TEXT NOT NULL,
+    database_bytes INTEGER,
+    used_bytes INTEGER,
+    capacity_bytes INTEGER,
+    capacity_source TEXT NOT NULL DEFAULT 'unknown'
+      CHECK (capacity_source IN ('manual', 'node_exporter', 'unknown')),
+    PRIMARY KEY (connection, day)
+  );
+  INSERT INTO connection_daily_m4
+    (connection, day, database_bytes, used_bytes, capacity_bytes, capacity_source)
+  SELECT
+    c.connection, c.day, c.database_bytes, c.used_bytes, c.capacity_bytes,
+    COALESCE((
+      SELECT CASE
+        WHEN s.capacity_source = 'manual' AND s.capacity_bytes IS NOT NULL THEN 'manual'
+        WHEN s.capacity_source = 'node_exporter' AND s.capacity_bytes IS NOT NULL
+             AND s.capacity_avail_bytes IS NOT NULL THEN 'node_exporter'
+        ELSE 'unknown'
+      END
+      FROM snapshots s
+      WHERE s.connection = c.connection AND s.ok = 1
+        AND date(s.taken_at / 1000, 'unixepoch') = c.day
+      ORDER BY s.taken_at DESC, s.id DESC LIMIT 1
+    ), 'unknown')
+  FROM connection_daily c;
+  DROP TABLE connection_daily;
+  ALTER TABLE connection_daily_m4 RENAME TO connection_daily;
+  CREATE INDEX connection_daily_day ON connection_daily(day);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

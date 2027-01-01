@@ -79,4 +79,101 @@ describe("migrasi SQLite M1 ke M3", () => {
     ]);
     db.close();
   });
+
+  it("M4-R4 database versi M3 beserta isinya terbuka utuh setelah migrasi baru", () => {
+    const file = tempFile();
+    const old = new Database(file);
+    old.exec(V1_SCHEMA);
+    old.exec("ALTER TABLE snapshots ADD COLUMN warnings TEXT;");
+    old.pragma("user_version = 2");
+    old.prepare("INSERT INTO connections (name, type) VALUES (?, ?)").run("toko", "postgres");
+    const oldTaken = Date.UTC(2027, 0, 1);
+    old
+      .prepare(
+        `INSERT INTO snapshots (connection, taken_at, ok, error_code, database_bytes, capacity_bytes,
+          capacity_source, capacity_avail_bytes, capacity_status, capacity_mounts, stats_reset_at, started_at, warnings)
+         VALUES ('toko', ?, 1, NULL, 100, 500, 'manual', NULL, NULL, NULL, NULL, NULL, NULL)`,
+      )
+      .run(oldTaken);
+    old
+      .prepare(
+        `INSERT INTO tables (connection, schema, name, kind, source_id, first_seen_at, observed_since,
+          last_seen_at, last_read_at, last_read_source, last_write_at)
+         VALUES ('toko', 'sales', 'orders', 'table', '1', 1000, 1000, 1000, NULL, NULL, NULL)`,
+      )
+      .run();
+    old
+      .prepare(
+        `INSERT INTO table_snapshots (snapshot_id, table_id, data_bytes, index_bytes, partitions,
+          row_estimate, reads_total, writes_total, reads_delta, writes_delta, reset)
+         VALUES (1, 1, 100, 0, 0, 10, 5, 2, NULL, NULL, 0)`,
+      )
+      .run();
+    old
+      .prepare(
+        `INSERT INTO table_daily (table_id, day, last_size_bytes, reads_delta, writes_delta)
+         VALUES (1, '2027-01-01', 100, 7, 3)`,
+      )
+      .run();
+    old
+      .prepare(
+        `INSERT INTO connection_daily (connection, day, database_bytes, used_bytes, capacity_bytes)
+         VALUES ('toko', '2027-01-01', 100, 100, 500)`,
+      )
+      .run();
+    old.close();
+
+    const db = openDatabase(file);
+    expect(db.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION);
+    expect(SCHEMA_VERSION).toBeGreaterThan(2);
+    expect(db.prepare("SELECT connection, taken_at, warnings FROM snapshots").all()).toEqual([
+      { connection: "toko", taken_at: oldTaken, warnings: null },
+    ]);
+    expect(db.prepare("SELECT schema, name, source_id FROM tables").all()).toEqual([
+      { schema: "sales", name: "orders", source_id: "1" },
+    ]);
+    expect(
+      db
+        .prepare("SELECT table_id, day, last_size_bytes, reads_delta, writes_delta FROM table_daily")
+        .all(),
+    ).toEqual([
+      { table_id: 1, day: "2027-01-01", last_size_bytes: 100, reads_delta: 7, writes_delta: 3 },
+    ]);
+    expect(
+      db
+        .prepare("SELECT connection, day, database_bytes, used_bytes, capacity_bytes, capacity_source FROM connection_daily")
+        .all(),
+    ).toEqual([
+      {
+        connection: "toko",
+        day: "2027-01-01",
+        database_bytes: 100,
+        used_bytes: 100,
+        capacity_bytes: 500,
+        capacity_source: "manual",
+      },
+    ]);
+    db.prepare(
+      `INSERT INTO table_daily (table_id, day, last_size_bytes, reads_delta, writes_delta)
+       VALUES (1, '2027-01-02', 100, NULL, NULL)`,
+    ).run();
+    db.close();
+  });
+
+  it("M4-R9 kolom hari ringkasan harian punya indeks untuk pembersihan", () => {
+    const db = openDatabase(tempFile());
+    for (const tableName of ["table_daily", "connection_daily"]) {
+      const indexes = db
+        .prepare(`PRAGMA index_list(${tableName})`)
+        .all() as Array<{ name: string }>;
+      const hasDayIndex = indexes.some((index) => {
+        const columns = db
+          .prepare(`PRAGMA index_info(${index.name})`)
+          .all() as Array<{ name: string }>;
+        return columns.length === 1 && columns[0]?.name === "day";
+      });
+      expect(hasDayIndex, `${tableName}(day)`).toBe(true);
+    }
+    db.close();
+  });
 });

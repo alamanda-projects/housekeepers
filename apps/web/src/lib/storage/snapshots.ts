@@ -89,39 +89,27 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
   if (reading === null) return snapshotId;
 
   const day = utcDay(takenAt);
-  const previousSnapshot = db
-    .prepare(
-      `SELECT id, taken_at, stats_reset_at, started_at
-       FROM snapshots
-       WHERE connection = ? AND ok = 1
-         AND (taken_at < ? OR (taken_at = ? AND id < ?))
-       ORDER BY taken_at DESC, id DESC
-       LIMIT 1`,
-    )
-    .get(connection.name, takenAt, takenAt, snapshotId) as
-    | { id: number; taken_at: number; stats_reset_at: number | null; started_at: number | null }
-    | undefined;
 
   const findTable = db.prepare(
-    `SELECT id, source_id, observed_since, last_read_at, last_read_source, last_write_at
+    `SELECT id, source_id, observed_since, last_seen_at, last_read_at, last_read_source,
+            last_write_at, last_reads_total, last_writes_total,
+            last_stats_reset_at, last_started_at, reset_seen_at
      FROM tables
      WHERE connection = ? AND schema = ? AND name = ?`,
-  );
-  const findPreviousTableSnapshot = db.prepare(
-    `SELECT reads_total, writes_total
-     FROM table_snapshots
-     WHERE snapshot_id = ? AND table_id = ?`,
   );
   const insertTable = db.prepare(
     `INSERT INTO tables
       (connection, schema, name, kind, source_id, first_seen_at, observed_since,
-       last_seen_at, last_read_at, last_read_source, last_write_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
+       last_seen_at, last_read_at, last_read_source, last_write_at,
+       last_reads_total, last_writes_total, last_stats_reset_at, last_started_at, reset_seen_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, NULL)`,
   );
   const updateTable = db.prepare(
     `UPDATE tables
      SET kind = ?, source_id = ?, observed_since = ?, last_seen_at = ?,
-         last_read_at = ?, last_read_source = ?, last_write_at = ?
+         last_read_at = ?, last_read_source = ?, last_write_at = ?,
+         last_reads_total = ?, last_writes_total = ?, last_stats_reset_at = ?,
+         last_started_at = ?, reset_seen_at = ?
      WHERE id = ?`,
   );
   const insertTableSnapshot = db.prepare(
@@ -135,8 +123,18 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
      VALUES (?, ?, ?, ?, ?)
      ON CONFLICT(table_id, day) DO UPDATE SET
        last_size_bytes = excluded.last_size_bytes,
-       reads_delta = table_daily.reads_delta + excluded.reads_delta,
-       writes_delta = table_daily.writes_delta + excluded.writes_delta`,
+       reads_delta = CASE
+         WHEN table_daily.reads_delta IS NULL AND excluded.reads_delta IS NULL THEN NULL
+         WHEN table_daily.reads_delta IS NULL THEN excluded.reads_delta
+         WHEN excluded.reads_delta IS NULL THEN table_daily.reads_delta
+         ELSE table_daily.reads_delta + excluded.reads_delta
+       END,
+       writes_delta = CASE
+         WHEN table_daily.writes_delta IS NULL AND excluded.writes_delta IS NULL THEN NULL
+         WHEN table_daily.writes_delta IS NULL THEN excluded.writes_delta
+         WHEN excluded.writes_delta IS NULL THEN table_daily.writes_delta
+         ELSE table_daily.writes_delta + excluded.writes_delta
+       END`,
   );
 
   let tableBytes = 0;
@@ -146,9 +144,15 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
           id: number;
           source_id: string | null;
           observed_since: number;
+          last_seen_at: number;
           last_read_at: number | null;
           last_read_source: string | null;
           last_write_at: number | null;
+          last_reads_total: number | null;
+          last_writes_total: number | null;
+          last_stats_reset_at: number | null;
+          last_started_at: number | null;
+          reset_seen_at: number | null;
         }
       | undefined;
 
@@ -156,41 +160,36 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
     let writesDelta: number | null = null;
     let reset = false;
 
-    if (existing && previousSnapshot) {
-      const previous = findPreviousTableSnapshot.get(previousSnapshot.id, existing.id) as
-        | { reads_total: number | null; writes_total: number | null }
-        | undefined;
-      if (previous) {
-        const sourceChanged = table.sourceId !== existing.source_id;
-        const statsResetChanged =
-          (previousSnapshot.stats_reset_at ?? null) !== (reading.statsResetAt ?? null);
-        const startedChanged =
-          connection.type === "mysql" &&
-          (previousSnapshot.started_at ?? null) !== (reading.startedAt ?? null);
-        const readsDecreased =
-          table.readsTotal !== null &&
-          previous.reads_total !== null &&
-          table.readsTotal < previous.reads_total;
-        const writesDecreased =
-          table.writesTotal !== null &&
-          previous.writes_total !== null &&
-          table.writesTotal < previous.writes_total;
-        const metadataReset = sourceChanged || statsResetChanged || startedChanged;
-        reset = metadataReset || readsDecreased || writesDecreased;
+    if (existing) {
+      const sourceChanged = table.sourceId !== existing.source_id;
+      const statsResetChanged =
+        (existing.last_stats_reset_at ?? null) !== (reading.statsResetAt ?? null);
+      const startedChanged =
+        connection.type === "mysql" &&
+        (existing.last_started_at ?? null) !== (reading.startedAt ?? null);
+      const readsDecreased =
+        table.readsTotal !== null &&
+        existing.last_reads_total !== null &&
+        table.readsTotal < existing.last_reads_total;
+      const writesDecreased =
+        table.writesTotal !== null &&
+        existing.last_writes_total !== null &&
+        table.writesTotal < existing.last_writes_total;
+      const metadataReset = sourceChanged || statsResetChanged || startedChanged;
+      reset = metadataReset || readsDecreased || writesDecreased;
 
-        if (metadataReset || readsDecreased || writesDecreased) {
-          readsDelta = table.readsTotal;
-          writesDelta = table.writesTotal;
-        } else {
-          readsDelta =
-            table.readsTotal !== null && previous.reads_total !== null
-              ? table.readsTotal - previous.reads_total
-              : null;
-          writesDelta =
-            table.writesTotal !== null && previous.writes_total !== null
-              ? table.writesTotal - previous.writes_total
-              : null;
-        }
+      if (reset) {
+        readsDelta = table.readsTotal;
+        writesDelta = table.writesTotal;
+      } else {
+        readsDelta =
+          table.readsTotal !== null && existing.last_reads_total !== null
+            ? table.readsTotal - existing.last_reads_total
+            : null;
+        writesDelta =
+          table.writesTotal !== null && existing.last_writes_total !== null
+            ? table.writesTotal - existing.last_writes_total
+            : null;
       }
     }
 
@@ -202,17 +201,31 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
       if (table.lastReadAt !== null) {
         lastReadAt = table.lastReadAt;
         lastReadSource = "source";
-      } else if (readsDelta !== null && readsDelta > 0) {
-        lastReadAt = takenAt;
-        lastReadSource = "delta";
+      } else {
+        // The remembered read time stays visible, but only the latest snapshot
+        // can make it count as coming from the source.
+        if (lastReadSource === "source") lastReadSource = null;
+        if (readsDelta !== null && readsDelta > 0) {
+          lastReadAt = takenAt;
+          lastReadSource = "delta";
+        }
       }
       let lastWriteAt = existing.last_write_at;
       if (writesDelta !== null && writesDelta > 0) {
         lastWriteAt = takenAt;
       }
+      const readsComparable =
+        table.readsTotal !== null && existing.last_reads_total !== null;
       let observedSince = existing.observed_since;
-      if (reset && previousSnapshot && takenAt - previousSnapshot.taken_at > 86_400_000) {
+      if (
+        (reset || !readsComparable) &&
+        takenAt - existing.last_seen_at > 86_400_000
+      ) {
         observedSince = takenAt;
+      }
+      let resetSeenAt = existing.reset_seen_at;
+      if (reset && takenAt > observedSince) {
+        resetSeenAt = takenAt;
       }
       updateTable.run(
         table.kind,
@@ -222,6 +235,11 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
         lastReadAt,
         lastReadSource,
         lastWriteAt,
+        table.readsTotal,
+        table.writesTotal,
+        reading.statsResetAt,
+        reading.startedAt,
+        resetSeenAt,
         tableId,
       );
     } else {
@@ -236,6 +254,10 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
         takenAt,
         table.lastReadAt,
         table.lastReadAt !== null ? "source" : null,
+        table.readsTotal,
+        table.writesTotal,
+        reading.statsResetAt,
+        reading.startedAt,
       );
       tableId = Number(inserted.lastInsertRowid);
     }
@@ -256,7 +278,7 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
 
     const size = table.dataBytes + table.indexBytes;
     tableBytes += size;
-    upsertDaily.run(tableId, day, size, readsDelta ?? 0, writesDelta ?? 0);
+    upsertDaily.run(tableId, day, size, readsDelta, writesDelta);
   }
 
   if (reading.databaseBytes !== null) {
@@ -267,13 +289,21 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
     });
     db.prepare(
       `INSERT INTO connection_daily
-        (connection, day, database_bytes, used_bytes, capacity_bytes)
-       VALUES (?, ?, ?, ?, ?)
+        (connection, day, database_bytes, used_bytes, capacity_bytes, capacity_source)
+       VALUES (?, ?, ?, ?, ?, ?)
        ON CONFLICT(connection, day) DO UPDATE SET
          database_bytes = excluded.database_bytes,
          used_bytes = excluded.used_bytes,
-         capacity_bytes = excluded.capacity_bytes`,
-    ).run(connection.name, day, reading.databaseBytes, box.usedBytes, capacity.capacityBytes);
+         capacity_bytes = excluded.capacity_bytes,
+         capacity_source = excluded.capacity_source`,
+    ).run(
+      connection.name,
+      day,
+      reading.databaseBytes,
+      box.usedBytes,
+      capacity.capacityBytes,
+      box.source,
+    );
   }
 
   return snapshotId;

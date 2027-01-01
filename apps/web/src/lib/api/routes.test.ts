@@ -212,7 +212,7 @@ describe("API koneksi, ringkasan, dan detail table (M3-L1)", () => {
       rowEstimate: null,
       dataBytes: 20_000_000_000,
     });
-    expect(body.data.series).toEqual([{ day: "2027-01-15", lastSizeBytes: 20_000_000_000, readsDelta: 0, writesDelta: 0 }]);
+    expect(body.data.series).toEqual([{ day: "2027-01-15", lastSizeBytes: 20_000_000_000, readsDelta: null, writesDelta: null }]);
   });
 
   it("M3-L1 koneksi yang belum punya snapshot mengembalikan snapshot null dan table kosong", async () => {
