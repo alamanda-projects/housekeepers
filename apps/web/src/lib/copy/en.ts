@@ -128,6 +128,8 @@ const en: Copy = {
     title: "Needs attention",
     empty: "Nothing needs tidying up right now",
     notAssessed: "{n} tables cannot be assessed yet because there has not been enough observation.",
+    growthNotAssessed:
+      "Growth cannot be assessed because the connection has not been observed for 30 days.",
     showAll: "See all",
     backToAll: "All tables",
     filterLabel: "Filter by table state",

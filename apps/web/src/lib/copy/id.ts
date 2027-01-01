@@ -128,6 +128,8 @@ const id: Copy = {
     title: "Perlu perhatian",
     empty: "Tidak ada yang perlu dibereskan sekarang",
     notAssessed: "{n} table belum bisa dinilai karena pengamatan belum cukup.",
+    growthNotAssessed:
+      "Pertumbuhan belum bisa dinilai karena koneksi belum diamati 30 hari.",
     showAll: "Lihat semua",
     backToAll: "Semua table",
     filterLabel: "Saring keadaan table",

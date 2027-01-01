@@ -4,6 +4,7 @@ import type { Copy } from "@/lib/copy/types";
 import type { Locale } from "@/lib/copy";
 import type { AttentionItem } from "@/lib/history/attention";
 import { fill } from "@/lib/format";
+import { canAssessGrowth } from "@/lib/history/growth";
 import {
   attentionEvidenceLines,
   attentionReasonLines,
@@ -36,6 +37,7 @@ export default function NeedsAttentionPanel({
 }: NeedsAttentionPanelProps) {
   const top = items.slice(0, PANEL_LIMIT);
   const topGrowthBytes = topGrowingFastBytes(items);
+  const growthAssessable = canAssessGrowth(snapshotTakenAt, connectionObservedSince);
   return (
     <section aria-labelledby="needs-attention-title" data-needs-attention>
       <h2 id="needs-attention-title" className="text-sm font-semibold uppercase tracking-wide">
@@ -90,6 +92,14 @@ export default function NeedsAttentionPanel({
       {unassessedCount > 0 && (
         <p className="mt-2 text-xs text-[var(--muted-foreground)]">
           {fill(copy.attention.notAssessed, { n: unassessedCount })}
+        </p>
+      )}
+      {!growthAssessable && (
+        <p
+          data-growth-not-assessed
+          className="mt-2 text-xs text-[var(--muted-foreground)]"
+        >
+          {copy.attention.growthNotAssessed}
         </p>
       )}
       {items.length > 0 && (

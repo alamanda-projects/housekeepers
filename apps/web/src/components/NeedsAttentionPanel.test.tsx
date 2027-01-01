@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import NeedsAttentionPanel from "./NeedsAttentionPanel";
 import id from "@/lib/copy/id";
+import en from "@/lib/copy/en";
 import type { AttentionItem } from "@/lib/history/attention";
 
 const GB = 1_000_000_000;
@@ -247,5 +248,29 @@ describe("panel perlu perhatian (M5-L2)", () => {
     renderPanel({ items: [], unassessedCount: 3 });
     expect(screen.getByText("Tidak ada yang perlu dibereskan sekarang")).toBeTruthy();
     expect(screen.getByText(/3 table belum bisa dinilai/)).toBeTruthy();
+  });
+
+  it("M5-R3 pertumbuhan belum bisa dinilai saat koneksi diamati kurang dari 30 hari, juga saat daftar berisi", () => {
+    const observed = NOW - 10 * 86_400_000;
+    renderPanel({ items: [], snapshotTakenAt: NOW, connectionObservedSince: observed });
+    expect(screen.getByText(/Pertumbuhan belum bisa dinilai/)).toBeTruthy();
+    cleanup();
+
+    renderPanel({ items, snapshotTakenAt: NOW, connectionObservedSince: observed });
+    expect(screen.getByText(/Pertumbuhan belum bisa dinilai/)).toBeTruthy();
+    cleanup();
+
+    renderPanel({ items, snapshotTakenAt: NOW, connectionObservedSince: NOW - 30 * 86_400_000 });
+    expect(screen.queryByText(/Pertumbuhan belum bisa dinilai/)).toBeNull();
+    cleanup();
+
+    renderPanel({
+      items: [],
+      snapshotTakenAt: NOW,
+      connectionObservedSince: NOW - 10 * 86_400_000,
+      copy: en,
+      locale: "en",
+    });
+    expect(screen.getByText(/Growth cannot be assessed/)).toBeTruthy();
   });
 });

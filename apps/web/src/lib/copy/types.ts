@@ -70,6 +70,7 @@ export interface Copy {
     title: string;
     empty: string;
     notAssessed: string;
+    growthNotAssessed: string;
     showAll: string;
     backToAll: string;
     filterLabel: string;
