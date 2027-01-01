@@ -1,6 +1,16 @@
 {
-  "diperbarui": "2027-01-01T12:51:10.670Z",
+  "diperbarui": "2027-01-01T12:57:02.928Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T12:57:02.928Z",
+      "id": "M3",
+      "status": "selesai"
+    },
+    {
+      "waktu": "2027-01-01T12:57:02.692Z",
+      "id": "M3",
+      "status": "lanjut"
+    },
     {
       "waktu": "2027-01-01T12:51:10.670Z",
       "id": "M3",
@@ -290,25 +300,9 @@
       "waktu": "2027-01-01T10:37:01.979Z",
       "id": "M2-N8",
       "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:37:01.745Z",
-      "id": "M2-N7",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T10:37:01.514Z",
-      "id": "M2-N6",
-      "status": "lolos"
     }
   ],
-  "breaker": {
-    "id": "M3",
-    "tanya": "1. Buka http://127.0.0.1:3200. Isinya database contoh buatan.\n2. Klik beberapa kotak, lalu coba tombol Daftar.\n3. Bila ingin memakai database sendiri, ikuti petunjuk di chat.\nPertanyaan: dalam lima detik pertama, apakah terlihat apa yang paling memenuhi storage?",
-    "jenis": "coba",
-    "putaran": 2,
-    "waktu": "2027-01-01T12:51:10.670Z"
-  },
+  "breaker": null,
   "keputusan": [
     {
       "id": "M2",
@@ -327,6 +321,15 @@
       "waktu": "2027-01-01T10:42:23.523Z",
       "jawab": "sudah sesuai",
       "dijawab": "2027-01-01T10:48:05.564Z"
+    },
+    {
+      "id": "M3",
+      "tanya": "1. Buka http://127.0.0.1:3200. Isinya database contoh buatan.\n2. Klik beberapa kotak, lalu coba tombol Daftar.\n3. Bila ingin memakai database sendiri, ikuti petunjuk di chat.\nPertanyaan: dalam lima detik pertama, apakah terlihat apa yang paling memenuhi storage?",
+      "jenis": "coba",
+      "putaran": 2,
+      "waktu": "2027-01-01T12:51:10.670Z",
+      "jawab": "merge M3 dan berhenti dulu untuk M4 saya mau menguji agent tracker yang baru",
+      "dijawab": "2027-01-01T12:57:02.691Z"
     }
   ],
   "milestone": [
@@ -1030,10 +1033,10 @@
         }
       ],
       "coba_manusia": "Jalankan dengan database Anda sendiri. Dalam lima detik pertama, apakah terlihat apa yang paling memenuhi storage?",
-      "status": "diperiksa",
+      "status": "selesai",
       "putaran": 2,
       "basis": "6d477c376541029c25465802ec6b8df66ef8b63d",
-      "serah_terima": null,
+      "serah_terima": "bukti/M3-serah-terima.md",
       "perbaikan": [
         {
           "id": "M3-R1",

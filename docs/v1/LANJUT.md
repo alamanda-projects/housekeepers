@@ -9,7 +9,6 @@ Butuh: Git, Node 22 atau lebih baru, Docker (Colima atau Docker Desktop), `gitle
 ```sh
 git clone https://github.com/alamanda-projects/housekeepers.git
 cd housekeepers
-git switch feat/m3-map      # bila sudah di-merge, tetap di main
 opencode auth login        # pilih penyedia yang menyediakan opencode-go
 cd apps/web && npm ci && cd ../..
 docker compose -f ops/dev/docker-compose.yml up -d --wait
@@ -20,14 +19,14 @@ Di macOS, simpan repo di bawah `$HOME`; Colima tidak membaca folder di luar itu.
 ## Pastikan siap
 
 ```sh
-node ops/v1/tracker.mjs ringkas      # M0 sampai M2 selesai
+node ops/v1/tracker.mjs ringkas      # M0 sampai M3 selesai
 cd apps/web && npm run check         # semua gerbang hijau
 ```
 
 ## Lanjutkan
 
 1. Layar pantau: `node ops/v1/pantau.mjs`, lalu buka http://127.0.0.1:4530.
-2. Buka Claude Code di folder repo dan tulis: **"Baca docs/v1/STATUS.md, lalu lanjutkan milestone berikutnya."**
+2. Buka Claude Code di folder repo dan tulis: **"Baca docs/v1/STATUS.md, lalu mulai M4."**
 
 Claude Code menulis rancangan dan memeriksa; OpenCode mengerjakan kode, tes, dan QA (`AGENTS.md` §4). Branch milestone baru dibuat dari `main`.
 

@@ -2,7 +2,7 @@
 
 Tanggal: 2027-01-01 · Branch: `feat/m3-map` · Kode yang diuji: `fcee017`
 
-**Status: menunggu owner mencoba.**
+**Status: selesai.** Owner menutup breaker percobaan dengan perintah: "merge M3 dan berhenti dulu untuk M4". Pertanyaan percobaannya (apakah dalam lima detik pertama terlihat apa yang paling memenuhi storage) tidak dijawab secara khusus.
 
 ## Yang jadi
 
