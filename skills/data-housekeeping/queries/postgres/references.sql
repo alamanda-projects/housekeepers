@@ -10,6 +10,7 @@ JOIN pg_namespace n ON n.oid = c.relnamespace
 JOIN pg_class rc ON rc.oid = con.conrelid
 JOIN pg_namespace rn ON rn.oid = rc.relnamespace
 WHERE con.contype = 'f'
+  AND con.conrelid <> con.confrelid
   AND n.nspname NOT IN ('pg_catalog','information_schema')
   AND n.nspname !~ '^pg_(toast|temp)'
 UNION ALL

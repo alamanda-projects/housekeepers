@@ -47,6 +47,7 @@ Notes:
 - Partitioned tables are reported once under the parent; child sizes are summed. `source_id` is the table OID; a change means the table was recreated.
 - `pg_class.relowner` is the database object owner/custodian, not the business data owner. Data owner and steward come from `register.yaml` only.
 - Incoming FK/view references are in `referenced_by_fk` and `referenced_by_view`; jobs and external consumers are not visible in metadata, so ask and record them as unknown if not provided.
+- A foreign key from a table to itself (for example a `parent_id` column) is not an incoming reference from another table, so it is excluded from `referenced_by_fk` and from `references.sql`.
 
 ## 3. Scripts for a human to run
 

@@ -24,7 +24,7 @@ LEFT JOIN LATERAL (
     FROM pg_constraint con
     JOIN pg_class rc ON rc.oid = con.conrelid
     JOIN pg_namespace rn ON rn.oid = rc.relnamespace
-    WHERE con.contype = 'f' AND con.confrelid = r.oid
+    WHERE con.contype = 'f' AND con.confrelid = r.oid AND con.conrelid <> con.confrelid
   ) x
 ) fk ON true
 LEFT JOIN LATERAL (

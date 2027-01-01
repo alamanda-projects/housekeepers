@@ -46,4 +46,11 @@ describe("query metadata skill", () => {
       expect(privileges).toContain(token);
     }
   });
+
+  it("M2-R4 query inventory dan references tidak menghitung FK ke diri sendiri", () => {
+    const inventory = QUERIES["postgres/inventory.sql"];
+    const references = QUERIES["postgres/references.sql"];
+    expect(inventory).toMatch(/con\.conrelid\s*<>\s*(con\.confrelid|r\.oid)/);
+    expect(references).toMatch(/con\.conrelid\s*<>\s*con\.confrelid/);
+  });
 });

@@ -537,4 +537,63 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
       35_000,
     );
   }
+
+  async function runSelfReferences(version: Version) {
+    const db = `hk_m2_fk_${version}_${process.pid}`.toLowerCase();
+    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
+    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
+    created.push({ version, name: db });
+    const setup = psql(
+      version,
+      db,
+      `CREATE SCHEMA r4;
+       CREATE TABLE r4.solo (id int PRIMARY KEY, parent_id int REFERENCES r4.solo(id));
+       CREATE TABLE r4.tree (id int PRIMARY KEY, parent_id int REFERENCES r4.tree(id));
+       CREATE TABLE r4.child (id int PRIMARY KEY, tree_id int REFERENCES r4.tree(id));`,
+    );
+    expect(setup.status, setup.stderr).toBe(0);
+    const inventory = psql(
+      version,
+      db,
+      readFileSync(join(queriesDir, "inventory.sql"), "utf8"),
+      "housekeepers_ro",
+      true,
+    );
+    expect(inventory.status, inventory.stderr).toBe(0);
+    const rows = inventory.stdout
+      .trim()
+      .split("\n")
+      .slice(1)
+      .map((line) => line.split(","));
+    const header = inventory.stdout.trim().split("\n")[0].split(",");
+    const fkColumn = header.indexOf("referenced_by_fk");
+    expect(fkColumn).toBeGreaterThanOrEqual(0);
+    const solo = rows.find((cells) => cells[0] === "r4" && cells[1] === "solo");
+    const tree = rows.find((cells) => cells[0] === "r4" && cells[1] === "tree");
+    expect(solo?.[fkColumn]).toBe("");
+    expect(tree?.[fkColumn]).toContain("r4.child");
+    expect(tree?.[fkColumn]).not.toContain("r4.tree");
+
+    const refs = psql(
+      version,
+      db,
+      readFileSync(join(queriesDir, "references.sql"), "utf8"),
+      "housekeepers_ro",
+      true,
+    );
+    expect(refs.status, refs.stderr).toBe(0);
+    expect(refs.stdout).not.toContain("r4.solo,r4.solo");
+    expect(refs.stdout).not.toContain("r4.tree,r4.tree");
+    expect(refs.stdout).toContain("r4,tree,foreign_key,r4.child.");
+  }
+
+  for (const version of ["14", "16"] as const) {
+    it(
+      `M2-R4 rujukan FK ke diri sendiri tidak dihitung di PostgreSQL ${version}`,
+      async () => {
+        await runSelfReferences(version);
+      },
+      30_000,
+    );
+  }
 });
