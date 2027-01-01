@@ -1,6 +1,21 @@
 {
-  "diperbarui": "2027-01-01T08:32:13.598Z",
+  "diperbarui": "2027-01-01T09:57:59.153Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T09:57:59.153Z",
+      "id": "M2",
+      "status": "dikerjakan"
+    },
+    {
+      "waktu": "2027-01-01T09:57:50.382Z",
+      "id": "M2",
+      "status": "lanjut"
+    },
+    {
+      "waktu": "2027-01-01T08:32:22.671Z",
+      "id": "M2",
+      "status": "breaker"
+    },
     {
       "waktu": "2027-01-01T08:32:13.598Z",
       "id": "M2-R13",
@@ -285,25 +300,20 @@
       "waktu": "2027-01-01T04:12:48.554Z",
       "id": "M1-N5",
       "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T04:12:48.477Z",
-      "id": "M1-N4",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T04:12:48.408Z",
-      "id": "M1-N3",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T04:12:48.337Z",
-      "id": "M1-N2",
-      "status": "lolos"
     }
   ],
   "breaker": null,
-  "keputusan": [],
+  "keputusan": [
+    {
+      "id": "M2",
+      "tanya": "Jatah 3 putaran perbaikan M2 sudah habis. Semua 17 uji lolos, tetapi saya menemukan 3 hal yang sebaiknya dibereskan sebelum Anda mencoba skill-nya:\n1. Table yang memakai tipe buatan sendiri (misalnya enum) belum bisa diarsipkan; skripnya berhenti dengan aman.\n2. Nama file laporan berbeda-beda, dan catatan keputusan kadang dibuat untuk table yang tidak perlu.\n3. Satu data di repo contoh bertentangan dengan dirinya sendiri.\nPertanyaan: bolehkah saya memberi satu putaran tambahan untuk memperbaikinya, lalu mengulang QA?",
+      "jenis": "keputusan",
+      "putaran": 3,
+      "waktu": "2027-01-01T08:32:22.670Z",
+      "jawab": "boleh",
+      "dijawab": "2027-01-01T09:57:50.382Z"
+    }
+  ],
   "milestone": [
     {
       "id": "M0",
@@ -788,8 +798,8 @@
         }
       ],
       "coba_manusia": "Pasang skill di repo Anda sendiri, minta \"periksa table yang tidak terpakai\", dan nilai apakah alur serta bahasanya cocok untuk tim data Anda.",
-      "status": "qa",
-      "putaran": 3,
+      "status": "dikerjakan",
+      "putaran": 1,
       "basis": "3e6425e5d4649fec88f384d11a317c82f92d8001",
       "serah_terima": null,
       "perbaikan": [
