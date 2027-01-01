@@ -23,14 +23,14 @@ test.describe("M3 rework layar", () => {
         schema: el.dataset.schemaTitle!,
         rect: el.getBoundingClientRect().toJSON() as DOMRect,
       }));
-      const names = [...region.querySelectorAll<HTMLElement>('[data-map-box="table"] > span:first-child')].map(
+      const names = [...region.querySelectorAll<HTMLElement>('[data-map-box="table"] [data-box-line="name"]')].map(
         (el) => ({ text: el.textContent ?? "", rect: el.getBoundingClientRect().toJSON() as DOMRect }),
       );
       const fonts = [...region.querySelectorAll<HTMLElement>("span")].map((el) => ({
         text: el.textContent ?? "",
         size: parseFloat(getComputedStyle(el).fontSize),
       }));
-      const ordersName = [...region.querySelectorAll<HTMLElement>('[data-map-box="table"] > span:first-child')]
+      const ordersName = [...region.querySelectorAll<HTMLElement>('[data-map-box="table"] [data-box-line="name"]')]
         .find((el) => el.textContent === "orders");
       const ordersSize = ordersName?.nextElementSibling as HTMLElement | null;
       return {
@@ -95,6 +95,9 @@ test.describe("M3 rework layar", () => {
         };
       });
       expect(result.boxes.length).toBeGreaterThan(3);
+      expect(new Set(result.boxes.map((box) => box.kind))).toEqual(
+        new Set(["table", "other", "category"]),
+      );
       const sumArea = result.boxes.reduce((sum, box) => sum + box.area, 0);
       expect(Math.abs(sumArea - result.totalArea) / result.totalArea).toBeLessThan(0.005);
       for (const box of result.boxes) {
@@ -524,6 +527,122 @@ test.describe("M3 rework layar", () => {
     await expect(manual).toHaveValue("logs.audit_2023");
     expect(await manual.getAttribute("readonly")).not.toBeNull();
     await page2.close();
+  });
+
+  test("M3-R11 padding ada di elemen dalam kotak dan ukuran semua jenis kotak sama dengan tata letak", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const seenKinds = new Set<string>();
+    for (const connection of ["kecil-app", "toko-produksi"] as const) {
+      await page.goto(`/?connection=${connection}&view=map`);
+      const region = page.locator("[data-map-region]");
+      await expect(region).toBeVisible();
+      await expect
+        .poll(async () =>
+          page.evaluate(() => {
+            const el = document.querySelector("[data-map-region]") as HTMLElement | null;
+            const width = Number(el?.dataset.mapWidth ?? 0);
+            return Math.abs(width - (el?.clientWidth ?? -1)) < 2;
+          }),
+        )
+        .toBe(true);
+
+      const geometry = await page.evaluate(() => {
+        const map = document.querySelector("[data-map-region]") as HTMLElement;
+        const mapRect = map.getBoundingClientRect();
+        const boxes = [...map.querySelectorAll<HTMLElement>("[data-map-box]")].map((el) => {
+          const rect = el.getBoundingClientRect();
+          const style = el.style;
+          const computed = getComputedStyle(el);
+          const content = el.querySelector<HTMLElement>("[data-box-content]");
+          const contentStyle = content ? getComputedStyle(content) : null;
+          return {
+            kind: el.dataset.mapBox,
+            category: el.dataset.category ?? null,
+            schema: el.dataset.schema ?? null,
+            actual: {
+              left: rect.left - mapRect.left,
+              top: rect.top - mapRect.top,
+              width: rect.width,
+              height: rect.height,
+            },
+            expected: {
+              left: (parseFloat(style.left) / 100) * mapRect.width,
+              top: (parseFloat(style.top) / 100) * mapRect.height,
+              width: (parseFloat(style.width) / 100) * mapRect.width,
+              height: (parseFloat(style.height) / 100) * mapRect.height,
+            },
+            padding: [
+              computed.paddingTop,
+              computed.paddingRight,
+              computed.paddingBottom,
+              computed.paddingLeft,
+            ],
+            contentPadding: contentStyle
+              ? [
+                  contentStyle.paddingTop,
+                  contentStyle.paddingRight,
+                  contentStyle.paddingBottom,
+                  contentStyle.paddingLeft,
+                ]
+              : null,
+          };
+        });
+        const emptyCategory = map.querySelector<HTMLElement>(
+          '[data-map-box="category"][data-category="empty"]',
+        );
+        const emptyTextRects = emptyCategory
+          ? [...emptyCategory.querySelectorAll("[data-box-line]")]
+              .filter((span) => Boolean(span.textContent?.trim()))
+              .map((span) => span.getBoundingClientRect().toJSON() as DOMRect)
+          : [];
+        return { boxes, emptyTextRects };
+      });
+
+      for (const box of geometry.boxes) seenKinds.add(box.kind ?? "");
+      for (const box of geometry.boxes) {
+        expect(box.padding, `${connection} ${box.kind} ${box.category ?? box.schema}`).toEqual([
+          "0px",
+          "0px",
+          "0px",
+          "0px",
+        ]);
+        expect(
+          box.contentPadding,
+          `${connection} ${box.kind} ${box.category ?? box.schema}`,
+        ).not.toBeNull();
+        expect(parseFloat(box.contentPadding![1])).toBeGreaterThan(0);
+        expect(parseFloat(box.contentPadding![3])).toBeGreaterThan(0);
+        for (const key of ["left", "top", "width", "height"] as const) {
+          expect(
+            Math.abs(box.actual[key] - box.expected[key]),
+            `${connection} ${box.kind} ${box.category ?? box.schema} ${key}`,
+          ).toBeLessThan(0.2);
+        }
+      }
+      if (connection === "kecil-app") {
+        // The tiny boxes on the left edge must not grow to 8px and cover the "kosong" text.
+        const tiny = geometry.boxes.filter(
+          (box) => box.kind === "other" || (box.kind === "category" && box.category !== "empty"),
+        );
+        expect(tiny.length).toBeGreaterThan(0);
+        expect(tiny.some((box) => box.actual.width < 1)).toBe(true);
+        for (const box of geometry.boxes) {
+          if (box.kind === "category" && box.category === "empty") continue;
+          const bx = box.actual.left;
+          const by = box.actual.top;
+          const br = bx + box.actual.width;
+          const bb = by + box.actual.height;
+          for (const text of geometry.emptyTextRects) {
+            const ox = Math.min(br, text.right) - Math.max(bx, text.left);
+            const oy = Math.min(bb, text.bottom) - Math.max(by, text.top);
+            expect(ox > 0.5 && oy > 0.5, `${box.kind} covers empty label`).toBe(false);
+          }
+        }
+      }
+    }
+    expect(seenKinds.has("table")).toBe(true);
+    expect(seenKinds.has("other")).toBe(true);
+    expect(seenKinds.has("category")).toBe(true);
   });
 
   test("M3-R9 bahasa mengganti atribut lang, kepala kolom TABLE, dan halaman config error", async ({ page }) => {

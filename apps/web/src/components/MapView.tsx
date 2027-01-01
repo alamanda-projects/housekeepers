@@ -8,8 +8,6 @@ import type { OverviewTable } from "@/lib/app-data";
 import {
   approxTextWidth,
   buildMapLayout,
-  MAP_BOX_CHROME_X,
-  MAP_BOX_CHROME_Y,
   MAP_MIN_FONT_PX,
   mapLineHeight,
   type BoxRect,
@@ -19,6 +17,10 @@ import { fill, formatBytesValue } from "@/lib/format";
 
 const DEFAULT_WIDTH = 1000;
 const DEFAULT_HEIGHT = 600;
+/** Padding lives on an inner element (px-1 / py-1) so the box itself keeps its exact layout size. */
+const BOX_PADDING_X = 8;
+const BOX_PADDING_Y = 8;
+const BOX_PADDING_TOP = 4;
 
 interface MapViewProps {
   tables: OverviewTable[];
@@ -46,8 +48,8 @@ function rectStyle(rect: BoxRect, width: number, height: number): React.CSSPrope
 
 function contentSize(box: BoxRect & { insetTop: number }): { width: number; height: number } {
   return {
-    width: Math.max(0, box.width - MAP_BOX_CHROME_X),
-    height: Math.max(0, box.height - MAP_BOX_CHROME_Y - box.insetTop),
+    width: Math.max(0, box.width - BOX_PADDING_X),
+    height: Math.max(0, box.height - BOX_PADDING_Y - box.insetTop),
   };
 }
 
@@ -175,6 +177,7 @@ export default function MapView({
 
     if (boxLayout.kind === "other") {
       const label = fill(copy.map.other, { n: boxLayout.count });
+      const fullLabel = `${label} · ${schemaName} · ${sizeText}`;
       const nameFont = pickNameFont(label, wanted.name, content.width);
       const nameLine = mapLineHeight(nameFont);
       const sizeFont = pickMetaFont(sizeText, wanted.size, content.width);
@@ -189,39 +192,45 @@ export default function MapView({
             if (zoomSchema === schemaName) onOpenSchemaList(schemaName);
             else onZoomSchema(schemaName);
           }}
-          aria-label={`${label} · ${schemaName} · ${sizeText}`}
+          aria-label={fullLabel}
           data-map-box="other"
           data-schema={schemaName}
           data-other-count={boxLayout.count}
           data-bytes={boxLayout.bytes}
-          className={`map-box absolute z-10 flex flex-col overflow-hidden bg-[var(--background)] p-1 text-left hover:bg-[var(--muted)] ${
+          className={`map-box absolute z-10 overflow-hidden bg-[var(--background)] text-left hover:bg-[var(--muted)] ${
             boxLayout.width >= 2 && boxLayout.height >= 2 ? "map-outline" : ""
           }`}
-          style={{
-            ...rectStyle(boxLayout, layout.width, layout.height),
-            paddingTop: `${4 + boxLayout.insetTop}px`,
-          }}
+          style={rectStyle(boxLayout, layout.width, layout.height)}
         >
           <span
-            className="block whitespace-nowrap font-medium"
-            style={{ fontSize: nameFont, lineHeight: 1.25 }}
+            data-box-content
+            className="pointer-events-none absolute inset-0 flex flex-col overflow-hidden px-1 pb-1"
+            style={{ paddingTop: `${BOX_PADDING_TOP + boxLayout.insetTop}px` }}
           >
-            {label}
-          </span>
-          {showSize && (
             <span
-              className="block whitespace-nowrap"
-              style={{ fontSize: sizeFont, lineHeight: 1.25 }}
+              data-box-line="name"
+              className="block whitespace-nowrap font-medium"
+              style={{ fontSize: nameFont, lineHeight: 1.25 }}
             >
-              {sizeText}
+              {label}
             </span>
-          )}
+            {showSize && (
+              <span
+                data-box-line="size"
+                className="block whitespace-nowrap"
+                style={{ fontSize: sizeFont, lineHeight: 1.25 }}
+              >
+                {sizeText}
+              </span>
+            )}
+          </span>
         </button>
       );
     }
 
     const selected = boxLayout.id === selectedTableId;
     const label = `${schemaName}.${boxLayout.name}`;
+    const fullLabel = `${label} ${sizeText} ${status.symbol} ${status.label}`;
     const nameFont = pickNameFont(boxLayout.name, wanted.name, content.width);
     const nameLine = mapLineHeight(nameFont);
     const sizeFont = pickMetaFont(sizeText, wanted.size, content.width);
@@ -241,45 +250,51 @@ export default function MapView({
         type="button"
         onClick={() => onSelectTable(boxLayout.id)}
         aria-pressed={selected}
-        aria-label={`${label} ${sizeText} ${status.symbol} ${status.label}`}
+        aria-label={fullLabel}
         data-map-box="table"
         data-table-id={boxLayout.id}
         data-schema={schemaName}
         data-bytes={boxLayout.bytes}
-        className={`map-box absolute z-10 flex flex-col overflow-hidden p-1 text-left ${
+        className={`map-box absolute z-10 overflow-hidden text-left ${
           selected
             ? "map-selected bg-[var(--muted)]"
             : `bg-[var(--background)] hover:bg-[var(--muted)] ${
                 boxLayout.width >= 2 && boxLayout.height >= 2 ? "map-outline" : ""
               }`
         }`}
-        style={{
-          ...rectStyle(boxLayout, layout.width, layout.height),
-          paddingTop: `${4 + boxLayout.insetTop}px`,
-        }}
+        style={rectStyle(boxLayout, layout.width, layout.height)}
       >
         <span
-          className="block whitespace-nowrap font-medium"
-          style={{ fontSize: nameFont, lineHeight: 1.25 }}
+          data-box-content
+          className="pointer-events-none absolute inset-0 flex flex-col overflow-hidden px-1 pb-1"
+          style={{ paddingTop: `${BOX_PADDING_TOP + boxLayout.insetTop}px` }}
         >
-          {boxLayout.name}
+          <span
+            data-box-line="name"
+            className="block whitespace-nowrap font-medium"
+            style={{ fontSize: nameFont, lineHeight: 1.25 }}
+          >
+            {boxLayout.name}
+          </span>
+          {showSize && (
+            <span
+              data-box-line="size"
+              className="block whitespace-nowrap"
+              style={{ fontSize: sizeFont, lineHeight: 1.25 }}
+            >
+              {sizeText}
+            </span>
+          )}
+          {showStatus && (
+            <span
+              data-box-line="status"
+              className="block whitespace-nowrap"
+              style={{ fontSize: MAP_MIN_FONT_PX, lineHeight: 1.25 }}
+            >
+              {status.symbol} {status.label}
+            </span>
+          )}
         </span>
-        {showSize && (
-          <span
-            className="block whitespace-nowrap"
-            style={{ fontSize: sizeFont, lineHeight: 1.25 }}
-          >
-            {sizeText}
-          </span>
-        )}
-        {showStatus && (
-          <span
-            className="block whitespace-nowrap"
-            style={{ fontSize: MAP_MIN_FONT_PX, lineHeight: 1.25 }}
-          >
-            {status.symbol} {status.label}
-          </span>
-        )}
       </button>
     );
   };
@@ -357,39 +372,48 @@ export default function MapView({
                   ? copy.map.outside
                   : copy.map.free;
             const sizeText = formatBytesValue(category.bytes, locale);
-            const contentWidth = Math.max(0, category.width - MAP_BOX_CHROME_X);
-            const contentHeight = Math.max(0, category.height - MAP_BOX_CHROME_Y);
+            const contentWidth = Math.max(0, category.width - BOX_PADDING_X);
+            const contentHeight = Math.max(0, category.height - BOX_PADDING_Y);
             const showLabel =
               contentHeight >= 16 && approxTextWidth(label, MAP_MIN_FONT_PX) <= contentWidth;
             const showSize =
-              contentHeight >= 34 && approxTextWidth(sizeText, MAP_MIN_FONT_PX) <= contentWidth;
+              showLabel &&
+              contentHeight >= 34 &&
+              approxTextWidth(sizeText, MAP_MIN_FONT_PX) <= contentWidth;
             return (
               <div
                 key={category.key}
                 data-map-box="category"
                 data-category={category.key}
                 data-bytes={category.bytes}
-                className={`pointer-events-none absolute flex flex-col justify-center overflow-hidden bg-[var(--muted)] p-1 ${
+                className={`pointer-events-none absolute overflow-hidden bg-[var(--muted)] ${
                   category.width >= 2 && category.height >= 2 ? "map-outline" : ""
                 }`}
                 style={rectStyle(category, layout.width, layout.height)}
               >
-                {showLabel && (
-                  <span
-                    className="block whitespace-nowrap"
-                    style={{ fontSize: MAP_MIN_FONT_PX, lineHeight: 1.25 }}
-                  >
-                    {label}
-                  </span>
-                )}
-                {showSize && (
-                  <span
-                    className="block whitespace-nowrap"
-                    style={{ fontSize: MAP_MIN_FONT_PX, lineHeight: 1.25 }}
-                  >
-                    {sizeText}
-                  </span>
-                )}
+                <span
+                  data-box-content
+                  className="pointer-events-none absolute inset-0 flex flex-col justify-center overflow-hidden p-1"
+                >
+                  {showLabel && (
+                    <span
+                      data-box-line="name"
+                      className="block whitespace-nowrap"
+                      style={{ fontSize: MAP_MIN_FONT_PX, lineHeight: 1.25 }}
+                    >
+                      {label}
+                    </span>
+                  )}
+                  {showSize && (
+                    <span
+                      data-box-line="size"
+                      className="block whitespace-nowrap"
+                      style={{ fontSize: MAP_MIN_FONT_PX, lineHeight: 1.25 }}
+                    >
+                      {sizeText}
+                    </span>
+                  )}
+                </span>
               </div>
             );
           })}
@@ -401,15 +425,17 @@ export default function MapView({
               <div
                 key={`title:${schema.schema}`}
                 data-schema-title={schema.schema}
-                className="pointer-events-none absolute z-30 flex items-center overflow-hidden map-outline bg-[var(--background)] px-1 font-semibold"
+                className="pointer-events-none absolute z-30 overflow-hidden map-outline bg-[var(--background)] font-semibold"
                 style={{
                   ...rectStyle(schema.titleRect, layout.width, layout.height),
                   fontSize: MAP_MIN_FONT_PX,
                   lineHeight: 1.25,
                 }}
               >
-                <span className="whitespace-nowrap">
-                  {schema.schema} {formatBytesValue(schema.bytes, locale)}
+                <span data-box-content className="flex h-full items-center overflow-hidden px-1">
+                  <span className="whitespace-nowrap">
+                    {schema.schema} {formatBytesValue(schema.bytes, locale)}
+                  </span>
                 </span>
               </div>
             ) : null,
