@@ -1,0 +1,25 @@
+{
+  "name": "housekeepers",
+  "description": "The housekeepers data housekeeping skill for PostgreSQL.",
+  "owner": {
+    "name": "Alamanda Projects"
+  },
+  "plugins": [
+    {
+      "name": "data-housekeeping",
+      "source": "./skills/data-housekeeping",
+      "description": "Evidence-based data housekeeping for PostgreSQL: metadata inventory, owners and retention, recommendations, decisions, and human-run scripts.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Alamanda Projects"
+      },
+      "license": "MIT",
+      "category": "data",
+      "tags": [
+        "postgresql",
+        "data-governance",
+        "housekeeping"
+      ]
+    }
+  ]
+}

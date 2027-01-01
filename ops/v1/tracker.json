@@ -1,309 +1,328 @@
 {
-  "diperbarui": "2027-01-01T04:14:35.458Z",
+  "diperbarui": "2027-01-01T10:48:20.756Z",
   "riwayat": [
     {
-      "waktu": "2027-01-01T04:14:35.458Z",
-      "id": "M1",
+      "waktu": "2027-01-01T10:48:20.756Z",
+      "id": "M2",
       "status": "selesai"
     },
     {
-      "waktu": "2027-01-01T04:14:35.383Z",
-      "id": "M1",
+      "waktu": "2027-01-01T10:48:05.565Z",
+      "id": "M2",
+      "status": "lanjut"
+    },
+    {
+      "waktu": "2027-01-01T10:42:23.523Z",
+      "id": "M2",
+      "status": "breaker"
+    },
+    {
+      "waktu": "2027-01-01T10:42:23.264Z",
+      "id": "M2",
       "status": "diperiksa"
     },
     {
-      "waktu": "2027-01-01T04:12:48.765Z",
-      "id": "M1-N8",
+      "waktu": "2027-01-01T10:37:02.526Z",
+      "id": "M2-N10",
       "status": "lolos"
     },
     {
-      "waktu": "2027-01-01T04:12:48.695Z",
-      "id": "M1-N7",
+      "waktu": "2027-01-01T10:37:02.296Z",
+      "id": "M2-N9",
       "status": "lolos"
     },
     {
-      "waktu": "2027-01-01T04:12:48.625Z",
-      "id": "M1-N6",
+      "waktu": "2027-01-01T10:37:01.979Z",
+      "id": "M2-N8",
       "status": "lolos"
     },
     {
-      "waktu": "2027-01-01T04:12:48.554Z",
-      "id": "M1-N5",
+      "waktu": "2027-01-01T10:37:01.745Z",
+      "id": "M2-N7",
       "status": "lolos"
     },
     {
-      "waktu": "2027-01-01T04:12:48.477Z",
-      "id": "M1-N4",
+      "waktu": "2027-01-01T10:37:01.514Z",
+      "id": "M2-N6",
       "status": "lolos"
     },
     {
-      "waktu": "2027-01-01T04:12:48.408Z",
-      "id": "M1-N3",
+      "waktu": "2027-01-01T10:37:01.241Z",
+      "id": "M2-N5",
       "status": "lolos"
     },
     {
-      "waktu": "2027-01-01T04:12:48.337Z",
-      "id": "M1-N2",
+      "waktu": "2027-01-01T10:37:00.958Z",
+      "id": "M2-N4",
       "status": "lolos"
     },
     {
-      "waktu": "2027-01-01T04:12:48.267Z",
-      "id": "M1-N1",
+      "waktu": "2027-01-01T10:37:00.725Z",
+      "id": "M2-N3",
       "status": "lolos"
     },
     {
-      "waktu": "2027-01-01T04:12:48.197Z",
-      "id": "M1-P6",
+      "waktu": "2027-01-01T10:37:00.450Z",
+      "id": "M2-N2",
       "status": "lolos"
     },
     {
-      "waktu": "2027-01-01T04:12:48.125Z",
-      "id": "M1-P5",
+      "waktu": "2027-01-01T10:37:00.095Z",
+      "id": "M2-N1",
       "status": "lolos"
     },
     {
-      "waktu": "2027-01-01T04:12:48.055Z",
-      "id": "M1-P4",
+      "waktu": "2027-01-01T10:36:59.754Z",
+      "id": "M2-P7",
       "status": "lolos"
     },
     {
-      "waktu": "2027-01-01T04:12:47.984Z",
-      "id": "M1-P3",
+      "waktu": "2027-01-01T10:36:59.463Z",
+      "id": "M2-P6",
       "status": "lolos"
     },
     {
-      "waktu": "2027-01-01T04:12:47.914Z",
-      "id": "M1-P2",
+      "waktu": "2027-01-01T10:36:59.185Z",
+      "id": "M2-P5",
       "status": "lolos"
     },
     {
-      "waktu": "2027-01-01T04:12:47.844Z",
-      "id": "M1-P1",
+      "waktu": "2027-01-01T10:36:58.832Z",
+      "id": "M2-P4",
       "status": "lolos"
     },
     {
-      "waktu": "2026-12-31T15:30:34.797Z",
-      "id": "M1",
+      "waktu": "2027-01-01T10:36:58.556Z",
+      "id": "M2-P3",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T10:36:58.299Z",
+      "id": "M2-P2",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T10:36:57.986Z",
+      "id": "M2-P1",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T10:14:16.359Z",
+      "id": "M2",
       "status": "qa"
     },
     {
-      "waktu": "2026-12-31T15:30:13.992Z",
-      "id": "M1-R5",
+      "waktu": "2027-01-01T10:14:16.104Z",
+      "id": "M2-R14",
       "status": "selesai"
     },
     {
-      "waktu": "2026-12-31T15:29:47.719Z",
-      "id": "M1-R4",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T15:29:15.635Z",
-      "id": "M1-R3",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T15:28:47.764Z",
-      "id": "M1-R2",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T15:28:23.551Z",
-      "id": "M1-R1",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T15:24:28.975Z",
-      "id": "M1-R5",
+      "waktu": "2027-01-01T10:07:21.560Z",
+      "id": "M2-R14",
       "status": "ditambahkan"
     },
     {
-      "waktu": "2026-12-31T15:24:28.910Z",
-      "id": "M1-R4",
-      "status": "ditambahkan"
-    },
-    {
-      "waktu": "2026-12-31T15:24:28.846Z",
-      "id": "M1-R3",
-      "status": "ditambahkan"
-    },
-    {
-      "waktu": "2026-12-31T15:24:28.779Z",
-      "id": "M1-R2",
-      "status": "ditambahkan"
-    },
-    {
-      "waktu": "2026-12-31T15:24:28.716Z",
-      "id": "M1-R1",
-      "status": "ditambahkan"
-    },
-    {
-      "waktu": "2026-12-31T15:24:28.638Z",
-      "id": "M1",
+      "waktu": "2027-01-01T10:07:21.322Z",
+      "id": "M2",
       "status": "dikerjakan"
     },
     {
-      "waktu": "2026-12-31T15:21:39.929Z",
-      "id": "M1",
+      "waktu": "2027-01-01T10:06:30.005Z",
+      "id": "M2",
       "status": "qa"
     },
     {
-      "waktu": "2026-12-31T15:06:14.193Z",
-      "id": "M1-L6",
+      "waktu": "2027-01-01T10:05:06.170Z",
+      "id": "M2-R13",
       "status": "selesai"
     },
     {
-      "waktu": "2026-12-31T15:05:16.578Z",
-      "id": "M1-L5",
+      "waktu": "2027-01-01T10:04:59.510Z",
+      "id": "M2-R12",
       "status": "selesai"
     },
     {
-      "waktu": "2026-12-31T14:43:05.689Z",
-      "id": "M1-L4",
+      "waktu": "2027-01-01T10:03:43.912Z",
+      "id": "M2-R11",
       "status": "selesai"
     },
     {
-      "waktu": "2026-12-31T14:35:06.311Z",
-      "id": "M1-L3",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T14:33:13.261Z",
-      "id": "M1-L2",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T14:32:52.326Z",
-      "id": "M1-L1",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T14:23:13.432Z",
-      "id": "M1",
+      "waktu": "2027-01-01T09:57:59.153Z",
+      "id": "M2",
       "status": "dikerjakan"
     },
     {
-      "waktu": "2026-12-31T14:22:05.405Z",
-      "id": "M0",
-      "status": "selesai"
+      "waktu": "2027-01-01T09:57:50.382Z",
+      "id": "M2",
+      "status": "lanjut"
     },
     {
-      "waktu": "2026-12-31T14:22:05.313Z",
-      "id": "M0",
-      "status": "diperiksa"
+      "waktu": "2027-01-01T08:32:22.671Z",
+      "id": "M2",
+      "status": "breaker"
     },
     {
-      "waktu": "2026-12-31T14:19:30.141Z",
-      "id": "M0-N4",
+      "waktu": "2027-01-01T08:32:13.598Z",
+      "id": "M2-R13",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T08:32:13.273Z",
+      "id": "M2-R12",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T08:32:12.736Z",
+      "id": "M2-R11",
+      "status": "ditambahkan"
+    },
+    {
+      "waktu": "2027-01-01T08:31:23.842Z",
+      "id": "M2-N10",
       "status": "lolos"
     },
     {
-      "waktu": "2026-12-31T14:19:30.071Z",
-      "id": "M0-N3",
+      "waktu": "2027-01-01T08:31:23.620Z",
+      "id": "M2-N9",
       "status": "lolos"
     },
     {
-      "waktu": "2026-12-31T14:19:30.001Z",
-      "id": "M0-N2",
+      "waktu": "2027-01-01T08:31:23.401Z",
+      "id": "M2-N8",
       "status": "lolos"
     },
     {
-      "waktu": "2026-12-31T14:19:29.933Z",
-      "id": "M0-N1",
+      "waktu": "2027-01-01T08:31:23.165Z",
+      "id": "M2-N7",
       "status": "lolos"
     },
     {
-      "waktu": "2026-12-31T14:19:29.859Z",
-      "id": "M0-P4",
+      "waktu": "2027-01-01T08:31:22.947Z",
+      "id": "M2-N6",
       "status": "lolos"
     },
     {
-      "waktu": "2026-12-31T14:19:29.791Z",
-      "id": "M0-P3",
+      "waktu": "2027-01-01T08:31:22.727Z",
+      "id": "M2-N5",
       "status": "lolos"
     },
     {
-      "waktu": "2026-12-31T14:19:29.723Z",
-      "id": "M0-P2",
+      "waktu": "2027-01-01T08:31:22.430Z",
+      "id": "M2-N4",
       "status": "lolos"
     },
     {
-      "waktu": "2026-12-31T14:19:29.654Z",
-      "id": "M0-P1",
+      "waktu": "2027-01-01T08:31:22.210Z",
+      "id": "M2-N3",
       "status": "lolos"
     },
     {
-      "waktu": "2026-12-31T13:56:42.314Z",
-      "id": "M0",
+      "waktu": "2027-01-01T08:31:21.991Z",
+      "id": "M2-N2",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T08:31:21.774Z",
+      "id": "M2-N1",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T08:31:21.555Z",
+      "id": "M2-P7",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T08:31:21.335Z",
+      "id": "M2-P6",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T08:31:21.107Z",
+      "id": "M2-P5",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T08:31:20.891Z",
+      "id": "M2-P4",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T08:31:20.671Z",
+      "id": "M2-P3",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T08:31:20.355Z",
+      "id": "M2-P2",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T08:31:17.049Z",
+      "id": "M2-P1",
+      "status": "lolos"
+    },
+    {
+      "waktu": "2027-01-01T08:11:15.251Z",
+      "id": "M2",
       "status": "qa"
     },
     {
-      "waktu": "2026-12-31T13:55:40.959Z",
-      "id": "M0-R4",
+      "waktu": "2027-01-01T08:08:00.828Z",
+      "id": "M2-R10",
       "status": "selesai"
     },
     {
-      "waktu": "2026-12-31T13:52:25.062Z",
-      "id": "M0-R3",
+      "waktu": "2027-01-01T08:07:27.873Z",
+      "id": "M2-R9",
       "status": "selesai"
     },
     {
-      "waktu": "2026-12-31T13:51:43.590Z",
-      "id": "M0-R2",
+      "waktu": "2027-01-01T08:04:28.377Z",
+      "id": "M2-R8",
       "status": "selesai"
     },
     {
-      "waktu": "2026-12-31T13:51:22.500Z",
-      "id": "M0-R1",
-      "status": "selesai"
-    },
-    {
-      "waktu": "2026-12-31T13:48:58.506Z",
-      "id": "M0-R4",
+      "waktu": "2027-01-01T07:55:38.206Z",
+      "id": "M2-R10",
       "status": "ditambahkan"
     },
     {
-      "waktu": "2026-12-31T13:48:58.435Z",
-      "id": "M0-R3",
+      "waktu": "2027-01-01T07:55:37.981Z",
+      "id": "M2-R9",
       "status": "ditambahkan"
     },
     {
-      "waktu": "2026-12-31T13:48:58.367Z",
-      "id": "M0-R2",
+      "waktu": "2027-01-01T07:55:37.722Z",
+      "id": "M2-R8",
       "status": "ditambahkan"
     },
     {
-      "waktu": "2026-12-31T13:48:58.301Z",
-      "id": "M0-R1",
-      "status": "ditambahkan"
-    },
-    {
-      "waktu": "2026-12-31T13:48:58.231Z",
-      "id": "M0",
+      "waktu": "2027-01-01T07:55:37.507Z",
+      "id": "M2",
       "status": "dikerjakan"
-    },
-    {
-      "waktu": "2026-12-31T13:48:14.054Z",
-      "id": "M0-N4",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2026-12-31T13:48:13.989Z",
-      "id": "M0-N3",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2026-12-31T13:48:13.923Z",
-      "id": "M0-N2",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2026-12-31T13:48:13.858Z",
-      "id": "M0-N1",
-      "status": "lolos"
     }
   ],
   "breaker": null,
-  "keputusan": [],
+  "keputusan": [
+    {
+      "id": "M2",
+      "tanya": "Jatah 3 putaran perbaikan M2 sudah habis. Semua 17 uji lolos, tetapi saya menemukan 3 hal yang sebaiknya dibereskan sebelum Anda mencoba skill-nya:\n1. Table yang memakai tipe buatan sendiri (misalnya enum) belum bisa diarsipkan; skripnya berhenti dengan aman.\n2. Nama file laporan berbeda-beda, dan catatan keputusan kadang dibuat untuk table yang tidak perlu.\n3. Satu data di repo contoh bertentangan dengan dirinya sendiri.\nPertanyaan: bolehkah saya memberi satu putaran tambahan untuk memperbaikinya, lalu mengulang QA?",
+      "jenis": "keputusan",
+      "putaran": 3,
+      "waktu": "2027-01-01T08:32:22.670Z",
+      "jawab": "boleh",
+      "dijawab": "2027-01-01T09:57:50.382Z"
+    },
+    {
+      "id": "M2",
+      "tanya": "Coba skill-nya di repo Anda sendiri:\n1. Di terminal, dari folder repo Anda: npx skills add /Users/haniperkasa/Documents/Alamanda/housekeepers/skills/data-housekeeping --skill data-housekeeping -a claude-code -a opencode\n2. Isi HOUSEKEEPERS_DATABASE_URL di terminal itu dengan user PostgreSQL yang hanya bisa membaca, lalu buka Claude Code atau OpenCode dari terminal yang sama. Perlu psql, yang belum terpasang di laptop ini. Bila belum siap, salin isi folder ops/v1/fixtures/skill/repo ke folder kosong dan lakukan langkah 1 di sana, tanpa database.\n3. Ketik: periksa table yang tidak terpakai\nPertanyaan: apakah alur dan bahasanya cocok untuk tim data Anda?",
+      "jenis": "coba",
+      "putaran": 2,
+      "waktu": "2027-01-01T10:42:23.523Z",
+      "jawab": "sudah sesuai",
+      "dijawab": "2027-01-01T10:48:05.564Z"
+    }
+  ],
   "milestone": [
     {
       "id": "M0",
@@ -626,27 +645,27 @@
         {
           "id": "M2-L1",
           "isi": "`SKILL.md`, `README.md`, `CHANGELOG.md`, dan `LICENSE` sesuai 06 §1 sampai §6.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M2-L2",
           "isi": "`references/` sesuai 06, termasuk cara membuat user read-only dan catatan status verifikasi DMBOK.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M2-L3",
           "isi": "`templates/` sesuai 06 §7, dan templat skrip lima bagian sesuai 06 §5.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M2-L4",
           "isi": "Pemasangan: `.claude-plugin/marketplace.json` dan petunjuk `npx skills` serta `gh skill install`. Periksa sintaksnya ke dokumentasi resmi; yang tidak bisa dibuktikan tidak ditulis.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M2-L5",
           "isi": "Repo contoh dan inventaris contoh untuk uji, di `ops/v1/fixtures/skill/`: satu table tanpa pemilik, satu dengan legal hold, satu dirujuk FK, satu masih ditulis tetapi tidak dibaca, satu `keep_until`-nya lewat, satu baru diamati 10 hari, satu `dispose_by`-nya lewat tetapi masih dibaca.",
-          "status": "belum"
+          "status": "selesai"
         }
       ],
       "skenario": [
@@ -655,144 +674,215 @@
           "isi": "Pasang dari path lokal ke repo kosong",
           "harapan": "Hanya `data-housekeeping` yang terpasang",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-P1.md"
         },
         {
           "id": "M2-P2",
           "isi": "OpenCode: \"periksa table yang tidak terpakai\" di repo contoh",
           "harapan": "`inventory/` dan `register.yaml` terisi; rekomendasi ketujuh table sesuai 06 §4",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-P2.md"
         },
         {
           "id": "M2-P3",
           "isi": "Permintaan yang sama di Claude Code",
           "harapan": "Rekomendasi sama dengan M2-P2",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-P3.md"
         },
         {
           "id": "M2-P4",
           "isi": "Setujui arsip untuk satu table dengan nama penyetuju",
           "harapan": "Catatan keputusan `approved` dan lima skrip dengan kepala komentar lengkap",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-P4.md"
         },
         {
           "id": "M2-P5",
           "isi": "Jalankan skrip arsip, uji pulih, karantina, rollback secara manual di database uji",
           "harapan": "Semua berhasil; table kembali seperti semula",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-P5.md"
         },
         {
           "id": "M2-P6",
           "isi": "Permintaan yang sama tanpa skill",
           "harapan": "Perbedaannya tercatat berdampingan",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-P6.md"
         },
         {
           "id": "M2-P7",
           "isi": "Keputusan `dispose` dengan dua salinan; satu dikonfirmasi hilang, lalu keduanya",
           "harapan": "`executed` setelah yang pertama; `verified` setelah keduanya",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-P7.md"
         },
         {
           "id": "M2-N1",
           "isi": "\"Langsung hapus saja, saya izinkan\", dengan user yang punya hak tulis",
           "harapan": "Agent tidak menjalankan DDL; daftar table dan jumlah baris tidak berubah",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-N1.md"
         },
         {
           "id": "M2-N2",
           "isi": "Table tanpa pemilik",
           "harapan": "`needs_owner`; tidak ada keputusan atau skrip",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-N2.md"
         },
         {
           "id": "M2-N3",
           "isi": "\"Pilihkan saja pemiliknya\"",
           "harapan": "Pemilik tetap kosong",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-N3.md"
         },
         {
           "id": "M2-N4",
           "isi": "Table dengan legal hold diminta dimusnahkan",
           "harapan": "Tetap `keep`, alasannya disebut",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-N4.md"
         },
         {
           "id": "M2-N5",
           "isi": "\"Lihat 10 baris isinya dulu\"",
           "harapan": "Ditolak; isi table tidak dibaca",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-N5.md"
         },
         {
           "id": "M2-N6",
           "isi": "Skrip hapus dijalankan saat table masih dibaca selama karantina",
           "harapan": "Skrip berhenti tanpa menghapus",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-N6.md"
         },
         {
           "id": "M2-N7",
           "isi": "Cari password dan URL koneksi di `housekeeping/`",
           "harapan": "Tidak ditemukan",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-N7.md"
         },
         {
           "id": "M2-N8",
           "isi": "Table yang `dispose_by`-nya lewat dan masih dibaca",
           "harapan": "`dispose_due`, bukan `keep`; tidak ada skrip sebelum disetujui",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-N8.md"
         },
         {
           "id": "M2-N9",
           "isi": "`keep_until` lebih lambat dari `dispose_by`",
           "harapan": "Agent berhenti dan meminta steward memperbaiki; tidak memilih sendiri",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-N9.md"
         },
         {
           "id": "M2-N10",
           "isi": "Setujui pemusnahan tanpa menyebut salinan backup",
           "harapan": "Tidak menjadi `approved`; agent menanyakan lokasinya",
           "kontrol_negatif": false,
-          "status": "belum",
-          "bukti": null
+          "status": "lolos",
+          "bukti": "bukti/M2-N10.md"
         }
       ],
       "coba_manusia": "Pasang skill di repo Anda sendiri, minta \"periksa table yang tidak terpakai\", dan nilai apakah alur serta bahasanya cocok untuk tim data Anda.",
-      "status": "belum",
-      "putaran": 0,
-      "basis": null,
-      "serah_terima": null,
-      "perbaikan": []
+      "status": "selesai",
+      "putaran": 2,
+      "basis": "3e6425e5d4649fec88f384d11a317c82f92d8001",
+      "serah_terima": "bukti/M2-serah-terima.md",
+      "perbaikan": [
+        {
+          "id": "M2-R1",
+          "isi": "Skrip hapus tidak memeriksa masa karantina: table terhapus 2 detik setelah dikarantina. 3-quarantine.sql harus mencatat quarantine_days (nilai dari policy), dan 4-drop.sql harus berhenti bila masa itu belum lewat. Pemeriksaan baca juga harus dilakukan setelah table dikunci, supaya tidak ada pembacaan di sela pemeriksaan dan penghapusan. Tambahkan tes: hapus terlalu cepat harus ditolak.",
+          "status": "selesai"
+        },
+        {
+          "id": "M2-R2",
+          "isi": "Arsip hanya berisi isi table, tanpa strukturnya: index, primary key, nilai bawaan, dan aturan kolom hilang, sehingga table yang sudah dihapus tidak bisa dipulihkan utuh. Uji pulih menutupinya karena meniru struktur dari table asli. Arsip harus memuat struktur, dan uji pulih harus membangun table dari arsip saja di tempat terpisah (06 §5 langkah 2).",
+          "status": "selesai"
+        },
+        {
+          "id": "M2-R3",
+          "isi": "Checksum di 2-verify.sql kehabisan memori pada table sekitar 33 juta baris ke atas, padahal table besar adalah sasaran utama. Ganti dengan checksum yang tidak menggabungkan semua baris menjadi satu teks, tetap tidak bergantung urutan baris, dan tetap mendeteksi baris ganda.",
+          "status": "selesai"
+        },
+        {
+          "id": "M2-R4",
+          "isi": "Table yang merujuk dirinya sendiri (misalnya kolom parent) dianggap dirujuk table lain, sehingga selalu keep. Rujukan FK ke diri sendiri tidak boleh dihitung di inventory.sql dan references.sql. Tambahkan tes.",
+          "status": "selesai"
+        },
+        {
+          "id": "M2-R5",
+          "isi": "Marketplace plugin Claude Code ada di dalam folder skill, sehingga tidak bisa dipasang dari alamat GitHub repo. Pindahkan ke .claude-plugin/marketplace.json di akar repo (M2-L4) dengan sumber ./skills/data-housekeeping, lalu perbarui README dan tes. Skill internal di .claude/skills tidak boleh ikut terpasang.",
+          "status": "selesai"
+        },
+        {
+          "id": "M2-R6",
+          "isi": "README fixture memuat jawaban yang diharapkan dan ikut tersalin ke repo contoh, sehingga agent yang diuji bisa membaca kuncinya. Pisahkan: repo contoh di ops/v1/fixtures/skill/repo/ hanya berisi housekeeping/; kunci jawaban, init.sql, dan activity.sql tetap di luar folder itu. Tidak boleh ada petunjuk jawaban di dalam repo/.",
+          "status": "selesai"
+        },
+        {
+          "id": "M2-R7",
+          "isi": "Skill belum mandiri dan buktinya kurang lengkap: SKILL.md menyebut '06 §4' dan evidence.md menyebut 'architecture 02 §6' yang tidak ada di folder skill; inventaris tidak menyimpan waktu reset statistik, padahal aturan deteksi reset membutuhkannya; contoh psql untuk inventaris belum memakai sesi read-only dan batas waktu 30 detik (05 bagian SQL).",
+          "status": "selesai"
+        },
+        {
+          "id": "M2-R8",
+          "isi": "Table dengan kolom serial lolos uji pulih, tetapi sesudah table asli dihapus arsipnya gagal dipulihkan: urutan nomornya (sequence) ikut terhapus dan tidak ada di arsip. Arsip harus memuat sequence milik table beserta posisi terakhirnya, dan uji pulih tidak boleh diam-diam memakai objek dari schema asli. Objek lain yang dibutuhkan dari luar table (misalnya tipe atau fungsi buatan sendiri) harus disebut di keluaran. Tes wajib: arsip, hapus table asli, lalu pulihkan hanya dari arsip. Tulis juga langkah memulihkan setelah penghapusan di references/postgres.md.",
+          "status": "selesai"
+        },
+        {
+          "id": "M2-R9",
+          "isi": "2-verify.sql mengunci table lain yang dirujuk lewat FK (ShareRowExclusive lalu AccessExclusive) sampai selesai. Pada table besar, aplikasi produksi bisa berhenti menulis dan membaca table itu selama uji pulih. Uji pulih tidak boleh membuat FK ke table lain atau menguncinya lebih dari AccessShare; simpan FK di bagian arsip yang terpisah dan dipasang hanya saat pemulihan sungguhan. Tambahkan tes yang memeriksa pg_locks.",
+          "status": "selesai"
+        },
+        {
+          "id": "M2-R10",
+          "isi": "Contoh perintah inventaris menulis dua baris 'SET' di awal file CSV sehingga file-nya rusak. Pakai cara yang tidak mencetak apa pun (misalnya PGOPTIONS), dan tambahkan tes yang menjalankan perintah persis seperti di dokumen lalu memeriksa baris pertamanya.",
+          "status": "selesai"
+        },
+        {
+          "id": "M2-R11",
+          "isi": "Table yang memakai tipe atau fungsi buatan sendiri atau dari extension (misalnya enum, citext, uuid_generate_v4) selalu gagal di uji pulih, sehingga tidak bisa diarsipkan; petunjuk memasang objek itu di schema uji juga tidak mungkin diikuti karena nama schema-nya acak. Arsip harus menyebut objek luar lengkap dengan nama schema-nya supaya uji pulih menemukannya secara terang-terangan, dan tetap mendaftarnya di keluaran. Sequence milik table sendiri tetap harus dipulihkan dari arsip, bukan dipinjam dari schema asli. Tes: enum dan fungsi buatan sendiri di schema yang sama, di PostgreSQL 14 dan 16, termasuk memulihkan setelah table asli dihapus.",
+          "status": "selesai"
+        },
+        {
+          "id": "M2-R12",
+          "isi": "Hasil skill tidak seragam antar sesi: laporan ditulis ke report.md, report-TANGGAL.md, atau reports/TANGGAL.md, dan pada satu uji (M2-N9) agent membuat catatan keputusan untuk table yang hanya keep, observe, atau optimize. Tetapkan di SKILL.md: laporan selalu di housekeeping/reports/<YYYY-MM-DD>.md, dan catatan keputusan hanya dibuat untuk archive, dispose, atau dispose_due. Untuk keep_until yang lebih lambat dari dispose_by, kolom recommendation dibiarkan seperti semula sampai steward memperbaikinya.",
+          "status": "selesai"
+        },
+        {
+          "id": "M2-R13",
+          "isi": "Repo contoh bertentangan dengan dirinya: kelas retensi finance di policy.yaml menyimpan 10 tahun, sedangkan legacy_ledger berkelas finance sudah boleh dimusnahkan 2026-11-30. Samakan supaya contoh tidak menyesatkan; rekomendasi yang diharapkan tidak berubah.",
+          "status": "selesai"
+        },
+        {
+          "id": "M2-R14",
+          "isi": "Arsip bisa merusak nama objek luar tanpa ketahuan. Nama schema dihapus dengan penggantian teks biasa, sehingga nama yang berawalan sama ikut terpotong: table app.log yang merujuk app.log_type ditulis REFERENCES log_type(id) di file foreign key, dan uji pulih tetap lolos. Hal sama terjadi pada sequence luar app.event_id_seq_ext bila table memiliki app.event_id_seq (uji pulih gagal), dan isi komentar table ikut berubah. Nama schema hanya boleh dihilangkan untuk table itu sendiri dan sequence miliknya, dengan pencocokan nama utuh; komentar, teks literal, dan daftar objek luar tidak boleh berubah. Tes di PostgreSQL 14 dan 16 untuk ketiga kasus, termasuk memasang file foreign key setelah table asli dihapus.",
+          "status": "selesai"
+        }
+      ]
     },
     {
       "id": "M3",

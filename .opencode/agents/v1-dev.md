@@ -9,6 +9,7 @@ permissions:
   - { action: read, resource: "referensi/*", effect: deny }
   - { action: edit, resource: "*", effect: allow }
   - { action: edit, resource: "ops/v1/*", effect: deny }
+  - { action: edit, resource: "ops/v1/fixtures/*", effect: allow }
   - { action: edit, resource: "*.env", effect: deny }
   - { action: shell, resource: "*", effect: allow }
   - { action: shell, resource: "*git push*", effect: deny }
