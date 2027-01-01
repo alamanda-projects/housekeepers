@@ -33,20 +33,29 @@ function utcDay(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-/** Nearest daily point to 30 days before now; ties prefer the earlier day. */
+/** A 30-day baseline must be 23 to 37 days old; older or newer days are not comparable. */
+const BASELINE_WINDOW_DAYS = 7;
+
+/** Nearest daily point to 30 days before now within the baseline window; ties prefer the earlier day. */
 export function nearestDayAgo(
   points: Array<{ day: string; value: number }>,
   now: number,
   daysAgo: number,
 ): { day: string; value: number; distanceDays: number } | null {
   if (points.length === 0) return null;
-  const targetDayMs = dayToMs(utcDay(now - daysAgo * DAY_MS));
   const todayMs = dayToMs(utcDay(now));
   let best: { day: string; value: number; distanceDays: number } | null = null;
   for (const point of points) {
     const ms = dayToMs(point.day);
     if (!Number.isFinite(ms) || ms > todayMs) continue;
-    const distanceDays = Math.abs(Math.round((ms - targetDayMs) / DAY_MS));
+    const ageDays = Math.round((todayMs - ms) / DAY_MS);
+    if (
+      ageDays < daysAgo - BASELINE_WINDOW_DAYS ||
+      ageDays > daysAgo + BASELINE_WINDOW_DAYS
+    ) {
+      continue;
+    }
+    const distanceDays = Math.abs(ageDays - daysAgo);
     if (
       best === null ||
       distanceDays < best.distanceDays ||
