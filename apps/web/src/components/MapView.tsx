@@ -18,6 +18,7 @@ import {
   type TextMeasurer,
 } from "@/lib/map/measure";
 import { fill, formatBytesValue } from "@/lib/format";
+import { statusCopy } from "@/lib/display";
 
 const DEFAULT_WIDTH = 1000;
 const DEFAULT_HEIGHT = 600;
@@ -161,8 +162,10 @@ export default function MapView({
     });
   }, [tables, box, zoomSchema, size]);
 
-  const status = copy.status.notEnoughData;
-  const statusText = `${status.symbol} ${status.label}`;
+  const tablesById = useMemo(
+    () => new Map(tables.map((table) => [table.id, table])),
+    [tables],
+  );
 
   const schemaOptions = useMemo(() => {
     const bytesBySchema = new Map<string, number>();
@@ -251,6 +254,9 @@ export default function MapView({
     }
 
     const selected = boxLayout.id === selectedTableId;
+    const tableMeta = tablesById.get(boxLayout.id);
+    const status = statusCopy(copy, tableMeta?.status.kind ?? "notEnoughData");
+    const statusText = `${status.symbol} ${status.label}`;
     const label = `${schemaName}.${boxLayout.name}`;
     const fullLabel = `${label} ${sizeText} ${status.symbol} ${status.label}`;
     const nameFont = pickFont(

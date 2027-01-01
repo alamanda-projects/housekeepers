@@ -5,6 +5,8 @@ import DetailPanel from "./DetailPanel";
 import id from "@/lib/copy/id";
 import type { OverviewTable, SnapshotInfo } from "@/lib/app-data";
 
+const NOW = 1_800_000_000_000;
+
 const table: OverviewTable = {
   id: 7,
   schema: "logs",
@@ -17,10 +19,26 @@ const table: OverviewTable = {
   rowEstimate: 412_000_000,
   readsTotal: null,
   writesTotal: null,
+  readsDelta: null,
+  writesDelta: null,
+  reset: false,
   lastReadAt: null,
+  lastReadSource: null,
   lastWriteAt: null,
   firstSeenAt: 1_800_000_000_000,
   observedSince: 1_800_000_000_000,
+  status: {
+    kind: "notEnoughData",
+    ageDays: 0,
+    reference: "observed",
+    referenceAt: 1_800_000_000_000,
+  },
+  growth: {
+    deltaBytes: null,
+    baselineBytes: null,
+    isNew: false,
+    growingFast: false,
+  },
 };
 
 const snapshot: SnapshotInfo = {
@@ -31,6 +49,24 @@ const snapshot: SnapshotInfo = {
   warnings: ["REPLICA_STATS"],
 };
 
+function renderPanel(
+  props: Partial<React.ComponentProps<typeof DetailPanel>> = {},
+) {
+  return render(
+    <DetailPanel
+      table={table}
+      snapshot={snapshot}
+      series={[]}
+      now={NOW}
+      connectionObservedSince={table.firstSeenAt}
+      onBack={vi.fn()}
+      copy={id}
+      locale="id"
+      {...props}
+    />,
+  );
+}
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -38,39 +74,68 @@ afterEach(() => {
 
 describe("panel detail (M3-L4)", () => {
   it("M3-L4 panel tanpa pilihan hanya berisi petunjuk, bukan klaim aman", () => {
-    render(
-      <DetailPanel table={null} snapshot={null} onBack={vi.fn()} copy={id} locale="id" />,
-    );
+    renderPanel({ table: null, snapshot: null });
     expect(screen.getByText("Klik kotak untuk melihat detail table.")).toBeTruthy();
     expect(screen.queryByText(/Tidak ada yang perlu dibereskan/i)).toBeNull();
     expect(screen.queryByText(/Perlu perhatian/i)).toBeNull();
   });
 
-  it("M3-L4 menampilkan ukuran, data/index, baris, dan status ? belum cukup data", () => {
-    render(
-      <DetailPanel table={table} snapshot={snapshot} onBack={vi.fn()} copy={id} locale="id" />,
-    );
+  it("M4-L4 menampilkan ukuran, data/index, baris, status, pertumbuhan, dibaca, ditulis, dan grafik", () => {
+    renderPanel();
     expect(screen.getByText("logs.<b>audit_2023</b>")).toBeTruthy();
     expect(document.querySelector("b")).toBeNull();
     expect(screen.getByText("? belum cukup data")).toBeTruthy();
     expect(screen.getByText("84 GB")).toBeTruthy();
     expect(screen.getByText("data 71 GB · index 13 GB")).toBeTruthy();
     expect(screen.getByText("± 412 juta")).toBeTruthy();
-    expect(screen.queryByText(/30 hari/i)).toBeNull();
-    expect(screen.queryByText(/Tumbuh/i)).toBeNull();
+    expect(screen.getByText("Tumbuh")).toBeTruthy();
+    expect(screen.getAllByText("tidak tersedia").length).toBeGreaterThan(0);
+    expect(screen.getByText("Dibaca")).toBeTruthy();
+    expect(screen.getByText("Ditulis")).toBeTruthy();
+    expect(screen.getByText("Baca, 30 hari terakhir")).toBeTruthy();
+  });
+
+  it("M4-L4 grafik 30 hari tidak menggambarkan hari tanpa data sebagai 0 pembacaan", () => {
+    renderPanel({
+      series: [{ day: "2027-01-15", lastSizeBytes: 84_000_000_000, readsDelta: 0, writesDelta: 0 }],
+    });
+    const chart = document.querySelector("[data-reads-chart]") as HTMLElement;
+    const cells = [...chart.querySelectorAll<HTMLElement>("[data-chart-day]")];
+    expect(cells).toHaveLength(30);
+    const missing = cells.filter((cell) => cell.dataset.chartMissing === "true");
+    expect(missing).toHaveLength(29);
+    for (const cell of missing) {
+      expect(cell.dataset.reads).toBeUndefined();
+    }
+    const present = cells.find((cell) => cell.dataset.reads !== undefined);
+    expect(present?.dataset.reads).toBe("0");
+  });
+
+  it("M4-L4 paling jauh yang diamati ditulis > N hari lalu dan catatan pengamatan", () => {
+    const observedSince = NOW - 240 * 86_400_000;
+    renderPanel({
+      table: {
+        ...table,
+        observedSince,
+        firstSeenAt: observedSince,
+        lastReadAt: NOW - 210 * 86_400_000,
+        lastReadSource: "source",
+        lastWriteAt: null,
+        status: { kind: "noReads", ageDays: 210, reference: "lastRead", referenceAt: NOW - 210 * 86_400_000 },
+        growth: { deltaBytes: 0, baselineBytes: 84_000_000_000, isNew: false, growingFast: false },
+      },
+      connectionObservedSince: observedSince,
+      snapshot: { ...snapshot, statsResetAt: null },
+    });
+    expect(screen.getByText("210 hari lalu")).toBeTruthy();
+    expect(screen.getByText("> 240 hari lalu")).toBeTruthy();
+    expect(screen.getByText("0 GB / 30 hari")).toBeTruthy();
+    expect(screen.getByText("Diamati 240 hari, tanpa reset statistik.")).toBeTruthy();
   });
 
   it("M3-N5 rowEstimate null tampil tidak tersedia, bukan 0", () => {
-    render(
-      <DetailPanel
-        table={{ ...table, rowEstimate: null }}
-        snapshot={snapshot}
-        onBack={vi.fn()}
-        copy={id}
-        locale="id"
-      />,
-    );
-    expect(screen.getByText("tidak tersedia")).toBeTruthy();
+    renderPanel({ table: { ...table, rowEstimate: null } });
+    expect(screen.getAllByText("tidak tersedia").length).toBeGreaterThan(0);
     expect(screen.queryByText("± 0")).toBeNull();
   });
 
@@ -80,9 +145,7 @@ describe("panel detail (M3-L4)", () => {
       configurable: true,
       value: { writeText },
     });
-    render(
-      <DetailPanel table={table} snapshot={snapshot} onBack={vi.fn()} copy={id} locale="id" />,
-    );
+    renderPanel();
     const button = screen.getByRole("button", { name: "Salin nama" });
     fireEvent.click(button);
     expect(writeText).toHaveBeenCalledWith("logs.<b>audit_2023</b>");
@@ -95,9 +158,7 @@ describe("panel detail (M3-L4)", () => {
       configurable: true,
       value: { writeText },
     });
-    render(
-      <DetailPanel table={table} snapshot={snapshot} onBack={vi.fn()} copy={id} locale="id" />,
-    );
+    renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Salin nama" }));
     expect(await screen.findByText(/Clipboard tidak tersedia/)).toBeTruthy();
     const input = screen.getByRole("textbox", { name: "Salin nama" }) as HTMLInputElement;
@@ -106,9 +167,7 @@ describe("panel detail (M3-L4)", () => {
   });
 
   it("M3-L4 Sumber angka menjelaskan view, kolom, waktu snapshot, reset, dan peringatan REPLICA_STATS", () => {
-    render(
-      <DetailPanel table={table} snapshot={snapshot} onBack={vi.fn()} copy={id} locale="id" />,
-    );
+    renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Sumber angka" }));
     expect(screen.getByText(/pg_stat_user_tables/)).toBeTruthy();
     expect(screen.getByText(/relname/)).toBeTruthy();

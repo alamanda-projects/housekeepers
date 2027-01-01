@@ -29,10 +29,26 @@ const table = {
   rowEstimate: 1000,
   readsTotal: null,
   writesTotal: null,
+  readsDelta: null,
+  writesDelta: null,
+  reset: false,
   lastReadAt: null,
+  lastReadSource: null,
   lastWriteAt: null,
   firstSeenAt: 1000,
   observedSince: 1000,
+  status: {
+    kind: "notEnoughData" as const,
+    ageDays: 0,
+    reference: "observed" as const,
+    referenceAt: 1000,
+  },
+  growth: {
+    deltaBytes: null,
+    baselineBytes: null,
+    isNew: false,
+    growingFast: false,
+  },
 };
 
 function overview(overrides: Partial<OverviewData> = {}): OverviewData {
@@ -54,6 +70,9 @@ function overview(overrides: Partial<OverviewData> = {}): OverviewData {
     snapshotCount: 2,
     box,
     tables: [table],
+    connectionObservedSince: 1000,
+    usedGrowth30Bytes: null,
+    fullEstimate: null,
     ...overrides,
   };
 }
@@ -161,6 +180,42 @@ describe("keadaan lain dan bahasa (M3-L6)", () => {
     expect(html).not.toContain("Tidak ada yang perlu dibereskan");
     expect(html).not.toContain("perkiraan penuh");
     expect(html).not.toContain("Tumbuh cepat");
+  });
+
+  it("M4-L4 ringkasan atas menampilkan pemakaian, pertumbuhan 30 hari, dan perkiraan penuh", () => {
+    const box = computeOuterBox({
+      databaseBytes: 312 * GB,
+      tableBytes: 300 * GB,
+      capacity: { source: "node_exporter", capacityBytes: 500 * GB, availBytes: 160 * GB },
+    });
+    const activeTable = {
+      ...table,
+      status: {
+        kind: "active" as const,
+        ageDays: 0,
+        reference: "lastRead" as const,
+        referenceAt: 1_000,
+      },
+      growth: {
+        deltaBytes: 22 * GB,
+        baselineBytes: 74 * GB,
+        isNew: false,
+        growingFast: true,
+      },
+    };
+    const html = render({
+      initialOverview: overview({
+        box,
+        tables: [activeTable],
+        usedGrowth30Bytes: 38 * GB,
+        fullEstimate: { days: 126, months: 4, rangeDays: 30 },
+      }),
+    });
+    expect(html).toContain("340 GB dari 500 GB terpakai (68%)");
+    expect(html).toContain("+38 GB / 30 hari");
+    expect(html).toContain("perkiraan penuh ± 4 bulan lagi");
+    expect(html).toContain("● aktif");
+    expect(html).not.toContain("Perlu perhatian");
   });
 
   it("M3-L6 bahasa Inggris memakai istilah dari 07 §7", () => {

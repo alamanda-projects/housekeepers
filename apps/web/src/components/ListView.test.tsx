@@ -6,7 +6,15 @@ import ListView from "./ListView";
 import id from "@/lib/copy/id";
 import type { OverviewTable } from "@/lib/app-data";
 
-function makeTable(id: number, schema: string, name: string, bytes: number): OverviewTable {
+const NOW = 1_800_000_000_000;
+
+function makeTable(
+  id: number,
+  schema: string,
+  name: string,
+  bytes: number,
+  overrides: Partial<OverviewTable> = {},
+): OverviewTable {
   return {
     id,
     schema,
@@ -19,10 +27,27 @@ function makeTable(id: number, schema: string, name: string, bytes: number): Ove
     rowEstimate: null,
     readsTotal: null,
     writesTotal: null,
+    readsDelta: null,
+    writesDelta: null,
+    reset: false,
     lastReadAt: null,
+    lastReadSource: null,
     lastWriteAt: null,
     firstSeenAt: 1,
     observedSince: 1,
+    status: {
+      kind: "notEnoughData",
+      ageDays: 0,
+      reference: "observed",
+      referenceAt: 1,
+    },
+    growth: {
+      deltaBytes: null,
+      baselineBytes: null,
+      isNew: false,
+      growingFast: false,
+    },
+    ...overrides,
   };
 }
 
@@ -48,6 +73,8 @@ describe("daftar (M3-L5)", () => {
         query=""
         sort="size-desc"
         schemaFilter={null}
+        now={NOW}
+        connectionObservedSince={1}
         onClearSchemaFilter={vi.fn()}
         onQuery={onQuery}
         onSort={onSort}
@@ -70,7 +97,44 @@ describe("daftar (M3-L5)", () => {
     expect(document.querySelector("b")).toBeNull();
     expect(screen.getByText("0 B")).toBeTruthy();
     expect(screen.getByText(/Menampilkan 5 dari 5/)).toBeTruthy();
-    expect(screen.queryByText(/30 HARI/)).toBeNull();
+    expect(screen.getByText("30 HARI")).toBeTruthy();
+    expect(screen.getByText("DIBACA")).toBeTruthy();
+    expect(screen.getByText("DITULIS")).toBeTruthy();
+  });
+
+  it("M4-L4 kolom 30 hari, dibaca, ditulis, dan status memakai nilai jujur", () => {
+    const observed = NOW - 60 * 86_400_000;
+    const tablesWithHistory: OverviewTable[] = [
+      makeTable(1, "sales", "orders", 96_000_000_000, {
+        firstSeenAt: observed,
+        observedSince: observed,
+        lastReadAt: NOW - 2 * 86_400_000,
+        lastReadSource: "source",
+        lastWriteAt: NOW - 86_400_000,
+        status: { kind: "active", ageDays: 2, reference: "lastRead", referenceAt: NOW - 2 * 86_400_000 },
+        growth: { deltaBytes: 22_000_000_000, baselineBytes: 74_000_000_000, isNew: false, growingFast: true },
+      }),
+      makeTable(2, "logs", "audit_2023", 84_000_000_000, {
+        firstSeenAt: observed,
+        observedSince: observed,
+        status: { kind: "noReads", ageDays: 240, reference: "observed", referenceAt: observed },
+      }),
+      makeTable(3, "crm", "import_baru", 600_000_000, {
+        firstSeenAt: NOW - 2 * 86_400_000,
+        observedSince: NOW - 2 * 86_400_000,
+        growth: { deltaBytes: 600_000_000, baselineBytes: 0, isNew: true, growingFast: false },
+      }),
+    ];
+    renderList({ tables: tablesWithHistory, connectionObservedSince: observed });
+    expect(screen.getByText("+22 GB")).toBeTruthy();
+    expect(screen.getByText("2 hari lalu")).toBeTruthy();
+    expect(screen.getByText("kemarin")).toBeTruthy();
+    expect(screen.getByText("baru")).toBeTruthy();
+    expect(screen.getByText("baru", { selector: "td" })).toBeTruthy();
+    expect(screen.getAllByText("> 60 hari lalu")).toHaveLength(2);
+    expect(screen.getAllByText("tidak tersedia").length).toBeGreaterThan(0);
+    expect(screen.getByText("● aktif")).toBeTruthy();
+    expect(screen.getByText("○ tidak terlihat dipakai")).toBeTruthy();
   });
 
   it("M3-L5 pencarian menyaring daftar dan jumlahnya ikut benar", () => {

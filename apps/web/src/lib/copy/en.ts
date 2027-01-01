@@ -72,6 +72,7 @@ const en: Copy = {
     loading: "Loading…",
     retry: "Try again",
     appErrorFix: "Try again in a moment. If it still fails, check the app logs.",
+    new: "new",
   },
   nav: {
     map: "Map",
@@ -108,6 +109,9 @@ const en: Copy = {
     fillCapacityTitle: "Fill in capacity",
     fillCapacityHelp:
       "Add capacity: 500GB to housekeepers.yaml for this connection, or set node_exporter if disk capacity is read automatically. Save the file and run the next snapshot.",
+    growth30: "{growth} / 30 days",
+    fullEstimateMonths: "full in about {n} months",
+    fullEstimateDays: "full in about {n} days",
   },
   map: {
     allSchemas: "All schemas",
@@ -127,6 +131,13 @@ const en: Copy = {
     size: "Size",
     dataIndex: "data {data} · index {index}",
     rows: "Rows",
+    growth: "Growth",
+    growthWindow: "{growth} / 30 days",
+    reads: "Read",
+    writes: "Written",
+    chartTitle: "Reads, last 30 days",
+    observedDays: "Observed {n} days, no statistics reset.",
+    observedDaysWithReset: "Observed {n} days, statistics reset {when}.",
     rowApprox: "± {n}",
     rowUnits: {
       thousand: "thousand",
@@ -158,6 +169,9 @@ const en: Copy = {
     searchPlaceholder: "Search…",
     tableHeader: "TABLE",
     sizeHeader: "SIZE",
+    growthHeader: "30 DAYS",
+    readsHeader: "READ",
+    writesHeader: "WRITTEN",
     statusHeader: "STATUS",
     showing: "Showing {shown} of {total} · click a row to open the same detail panel",
     noMatches: "No matching tables.",
@@ -172,6 +186,9 @@ const en: Copy = {
     minutesAgo: "{n} minutes ago",
     hoursAgo: "{n} hours ago",
     daysAgo: "{n} days ago",
+    today: "today",
+    yesterday: "yesterday",
+    moreThanDaysAgo: "> {n} days ago",
   },
   help: {
     title: "Number sources",

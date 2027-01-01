@@ -1,6 +1,15 @@
 import type Database from "better-sqlite3";
 import type { AppConfig, ConnectionType } from "./config/config";
 import { computeOuterBox, type CapacityInfo, type OuterBox } from "./capacity/outerBox";
+import {
+  computeGrowth,
+  computeUsedGrowth30,
+  type DailySizePoint,
+  type DailyUsedPoint,
+  type GrowthResult,
+} from "./history/growth";
+import { computeFullEstimate, type FullEstimateResult } from "./history/estimate";
+import { computeStatus, DAY_MS, type StatusResult } from "./history/status";
 
 export interface SnapshotAttempt {
   takenAt: number;
@@ -30,11 +39,19 @@ export interface OverviewTable {
   rowEstimate: number | null;
   readsTotal: number | null;
   writesTotal: number | null;
+  readsDelta: number | null;
+  writesDelta: number | null;
+  reset: boolean;
   lastReadAt: number | null;
+  lastReadSource: "source" | "delta" | null;
   lastWriteAt: number | null;
   firstSeenAt: number;
   observedSince: number;
+  status: StatusResult;
+  growth: GrowthResult;
 }
+
+type BaseTable = Omit<OverviewTable, "status" | "growth">;
 
 export interface SnapshotInfo {
   takenAt: number;
@@ -51,6 +68,9 @@ export interface OverviewData {
   snapshotCount: number;
   box: OuterBox | null;
   tables: OverviewTable[];
+  connectionObservedSince: number | null;
+  usedGrowth30Bytes: number | null;
+  fullEstimate: FullEstimateResult | null;
 }
 
 export interface TableSeriesPoint {
@@ -65,6 +85,7 @@ export interface TableDetailData {
   snapshot: SnapshotInfo | null;
   table: OverviewTable;
   series: TableSeriesPoint[];
+  connectionObservedSince: number | null;
 }
 
 interface SnapshotRow {
@@ -89,6 +110,7 @@ interface TableRow {
   first_seen_at: number;
   observed_since: number;
   last_read_at: number | null;
+  last_read_source: string | null;
   last_write_at: number | null;
   data_bytes: number;
   index_bytes: number;
@@ -96,6 +118,9 @@ interface TableRow {
   row_estimate: number | null;
   reads_total: number | null;
   writes_total: number | null;
+  reads_delta: number | null;
+  writes_delta: number | null;
+  reset: number;
 }
 
 const LATEST_ATTEMPT_SQL = `
@@ -118,9 +143,9 @@ const LATEST_SUCCESS_SQL = `
 
 const OVERVIEW_TABLES_SQL = `
   SELECT t.id, t.schema, t.name, t.kind, t.first_seen_at, t.observed_since,
-         t.last_read_at, t.last_write_at,
+         t.last_read_at, t.last_read_source, t.last_write_at,
          ts.data_bytes, ts.index_bytes, ts.partitions, ts.row_estimate,
-         ts.reads_total, ts.writes_total
+         ts.reads_total, ts.writes_total, ts.reads_delta, ts.writes_delta, ts.reset
   FROM table_snapshots ts
   JOIN tables t ON t.id = ts.table_id
   WHERE ts.snapshot_id = ?
@@ -170,7 +195,7 @@ function capacityInfoOf(row: SnapshotRow): CapacityInfo {
   return { source: "unknown" };
 }
 
-function mapTable(row: TableRow): OverviewTable {
+function mapTable(row: TableRow): BaseTable {
   const dataBytes = row.data_bytes;
   const indexBytes = row.index_bytes;
   return {
@@ -185,11 +210,107 @@ function mapTable(row: TableRow): OverviewTable {
     rowEstimate: row.row_estimate,
     readsTotal: row.reads_total,
     writesTotal: row.writes_total,
+    readsDelta: row.reads_delta,
+    writesDelta: row.writes_delta,
+    reset: row.reset === 1,
     lastReadAt: row.last_read_at,
+    lastReadSource:
+      row.last_read_source === "source" || row.last_read_source === "delta"
+        ? row.last_read_source
+        : null,
     lastWriteAt: row.last_write_at,
     firstSeenAt: row.first_seen_at,
     observedSince: row.observed_since,
   };
+}
+
+function connectionObservedSince(
+  db: Database.Database,
+  connection: string,
+): number | null {
+  const tableRow = db
+    .prepare("SELECT MIN(first_seen_at) AS first FROM tables WHERE connection = ?")
+    .get(connection) as { first: number | null } | undefined;
+  if (tableRow?.first !== null && tableRow?.first !== undefined) {
+    return tableRow.first;
+  }
+  const dailyRow = db
+    .prepare("SELECT MIN(day) AS day FROM connection_daily WHERE connection = ?")
+    .get(connection) as { day: string | null } | undefined;
+  if (dailyRow?.day) {
+    return Date.parse(`${dailyRow.day}T00:00:00.000Z`);
+  }
+  return null;
+}
+
+function loadTableDaily(
+  db: Database.Database,
+  connection: string,
+  now: number,
+): Map<number, DailySizePoint[]> {
+  const cutoff = utcDay(now - 90 * DAY_MS);
+  const rows = db
+    .prepare(
+      `SELECT d.table_id AS tableId, d.day AS day, d.last_size_bytes AS lastSizeBytes
+       FROM table_daily d
+       JOIN tables t ON t.id = d.table_id
+       WHERE t.connection = ? AND d.day >= ?
+       ORDER BY d.day ASC`,
+    )
+    .all(connection, cutoff) as Array<{ tableId: number; day: string; lastSizeBytes: number }>;
+  const map = new Map<number, DailySizePoint[]>();
+  for (const row of rows) {
+    const list = map.get(row.tableId) ?? [];
+    list.push({ day: row.day, lastSizeBytes: row.lastSizeBytes });
+    map.set(row.tableId, list);
+  }
+  return map;
+}
+
+function loadUsedHistory(
+  db: Database.Database,
+  connection: string,
+  now: number,
+): DailyUsedPoint[] {
+  const cutoff = utcDay(now - 45 * DAY_MS);
+  const rows = db
+    .prepare(
+      `SELECT day, used_bytes AS usedBytes
+       FROM connection_daily
+       WHERE connection = ? AND day >= ? AND used_bytes IS NOT NULL
+       ORDER BY day ASC`,
+    )
+    .all(connection, cutoff) as Array<{ day: string; usedBytes: number }>;
+  return rows;
+}
+
+function enrichTable(
+  base: BaseTable,
+  config: AppConfig,
+  connectionObserved: number | null,
+  daily: DailySizePoint[],
+  now: number,
+): OverviewTable {
+  const status = computeStatus(
+    {
+      lastReadAt: base.lastReadAt,
+      lastReadSource: base.lastReadSource,
+      observedSince: base.observedSince,
+    },
+    now,
+    { activeDays: config.rules.activeDays, idleDays: config.rules.idleDays },
+  );
+  const growth = computeGrowth(
+    {
+      currentBytes: base.bytes,
+      firstSeenAt: base.firstSeenAt,
+      connectionObservedSince: connectionObserved ?? base.firstSeenAt,
+      daily,
+    },
+    now,
+    config.rules.minSizeBytes,
+  );
+  return { ...base, status, growth };
 }
 
 function getLatestAttempt(db: Database.Database, connection: string): SnapshotRow | undefined {
@@ -242,6 +363,7 @@ export function getConnectionOverview(
   db: Database.Database,
   config: AppConfig,
   name: string,
+  now: number = Date.now(),
 ): OverviewData | null {
   const type = typeOfConnection(db, config, name);
   if (!type) return null;
@@ -256,12 +378,20 @@ export function getConnectionOverview(
       snapshotCount: 0,
       box: null,
       tables: [],
+      connectionObservedSince: null,
+      usedGrowth30Bytes: null,
+      fullEstimate: null,
     };
   }
 
   const tableRows = db.prepare(OVERVIEW_TABLES_SQL).all(success.id) as TableRow[];
-  const tables = tableRows.map(mapTable);
-  const tableBytes = tables.reduce((sum, table) => sum + table.bytes, 0);
+  const baseTables = tableRows.map(mapTable);
+  const observed = connectionObservedSince(db, name);
+  const tableDaily = loadTableDaily(db, name, now);
+  const tables = baseTables.map((base) =>
+    enrichTable(base, config, observed, tableDaily.get(base.id) ?? [], now),
+  );
+  const tableBytes = baseTables.reduce((sum, table) => sum + table.bytes, 0);
   const box =
     success.database_bytes === null
       ? null
@@ -271,6 +401,22 @@ export function getConnectionOverview(
           capacity: capacityInfoOf(success),
         });
 
+  const usedHistory = loadUsedHistory(db, name, now);
+  const usedGrowth30Bytes =
+    box && observed !== null
+      ? computeUsedGrowth30(usedHistory, box.usedBytes, observed, now)
+      : null;
+  const fullEstimate = box
+    ? computeFullEstimate(
+        {
+          history: usedHistory,
+          currentUsedBytes: box.usedBytes,
+          emptyBytes: box.emptyBytes,
+        },
+        now,
+      )
+    : null;
+
   return {
     connection: { name, type },
     snapshot: snapshotInfo(success),
@@ -278,6 +424,9 @@ export function getConnectionOverview(
     snapshotCount: countSuccessfulSnapshots(db, name),
     box,
     tables,
+    connectionObservedSince: observed,
+    usedGrowth30Bytes,
+    fullEstimate,
   };
 }
 
@@ -291,6 +440,7 @@ export function getTableDetail(
   config: AppConfig,
   connectionName: string,
   tableId: number,
+  now: number = Date.now(),
 ): TableDetailData | null {
   const type = typeOfConnection(db, config, connectionName);
   if (!type) return null;
@@ -300,15 +450,25 @@ export function getTableDetail(
   const row = db
     .prepare(
       `SELECT t.id, t.schema, t.name, t.kind, t.first_seen_at, t.observed_since,
-              t.last_read_at, t.last_write_at,
+              t.last_read_at, t.last_read_source, t.last_write_at,
               ts.data_bytes, ts.index_bytes, ts.partitions, ts.row_estimate,
-              ts.reads_total, ts.writes_total
+              ts.reads_total, ts.writes_total, ts.reads_delta, ts.writes_delta, ts.reset
        FROM table_snapshots ts
        JOIN tables t ON t.id = ts.table_id
        WHERE ts.snapshot_id = ? AND t.id = ? AND t.connection = ?`,
     )
     .get(success.id, tableId, connectionName) as TableRow | undefined;
   if (!row) return null;
+
+  const observed = connectionObservedSince(db, connectionName);
+  const dailyMap = loadTableDaily(db, connectionName, now);
+  const table = enrichTable(
+    mapTable(row),
+    config,
+    observed,
+    dailyMap.get(tableId) ?? [],
+    now,
+  );
 
   const cutoff = utcDay(success.taken_at - 29 * 86_400_000);
   const end = utcDay(success.taken_at);
@@ -329,12 +489,13 @@ export function getTableDetail(
   return {
     connection: { name: connectionName, type },
     snapshot: snapshotInfo(success),
-    table: mapTable(row),
+    table,
     series: seriesRows.map((point) => ({
       day: point.day,
       lastSizeBytes: point.last_size_bytes,
       readsDelta: point.reads_delta,
       writesDelta: point.writes_delta,
     })),
+    connectionObservedSince: observed,
   };
 }

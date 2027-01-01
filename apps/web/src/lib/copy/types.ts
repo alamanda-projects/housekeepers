@@ -15,6 +15,7 @@ export interface Copy {
     loading: string;
     retry: string;
     appErrorFix: string;
+    new: string;
   };
   nav: {
     map: string;
@@ -50,6 +51,9 @@ export interface Copy {
     databaseUnknown: string;
     fillCapacityTitle: string;
     fillCapacityHelp: string;
+    growth30: string;
+    fullEstimateMonths: string;
+    fullEstimateDays: string;
   };
   map: {
     allSchemas: string;
@@ -69,6 +73,13 @@ export interface Copy {
     size: string;
     dataIndex: string;
     rows: string;
+    growth: string;
+    growthWindow: string;
+    reads: string;
+    writes: string;
+    chartTitle: string;
+    observedDays: string;
+    observedDaysWithReset: string;
     rowApprox: string;
     rowUnits: {
       thousand: string;
@@ -96,6 +107,9 @@ export interface Copy {
     searchPlaceholder: string;
     tableHeader: string;
     sizeHeader: string;
+    growthHeader: string;
+    readsHeader: string;
+    writesHeader: string;
     statusHeader: string;
     showing: string;
     noMatches: string;
@@ -110,6 +124,9 @@ export interface Copy {
     minutesAgo: string;
     hoursAgo: string;
     daysAgo: string;
+    today: string;
+    yesterday: string;
+    moreThanDaysAgo: string;
   };
   help: {
     title: string;

@@ -1,11 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { ConnectionSummary, OverviewData, OverviewTable } from "@/lib/app-data";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import type {
+  ConnectionSummary,
+  OverviewData,
+  OverviewTable,
+  TableSeriesPoint,
+} from "@/lib/app-data";
 import type { Locale } from "@/lib/copy";
 import type { Copy } from "@/lib/copy/types";
 import { getCopy } from "@/lib/copy";
 import { fill, formatAge, formatBytesValue } from "@/lib/format";
+import { formatFullEstimate, formatSummaryGrowth } from "@/lib/display";
 import MapView from "./MapView";
 import ListView, { type SortKey } from "./ListView";
 import DetailPanel from "./DetailPanel";
@@ -149,6 +155,7 @@ export default function AppShell({
   const [narrow, setNarrow] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [capacityHelpOpen, setCapacityHelpOpen] = useState(false);
+  const [detailSeries, setDetailSeries] = useState<TableSeriesPoint[]>([]);
   const [now, setNow] = useState(initialNow);
   const overviewRef = useRef<OverviewData | null>(initialOverview);
   const lastTableRef = useRef<number | null>(null);
@@ -498,6 +505,44 @@ export default function AppShell({
       ? overview.tables.find((table) => table.id === state.table) ?? null
       : null;
 
+  const selectedTableId = selectedTable?.id ?? null;
+  const overviewConnectionName = overview?.connection.name ?? null;
+  const snapshotTakenAt = overview?.snapshot?.takenAt ?? null;
+
+  useEffect(() => {
+    if (selectedTableId === null || !overviewConnectionName) {
+      setDetailSeries([]);
+      return;
+    }
+    let cancelled = false;
+    const controller = new AbortController();
+    setDetailSeries([]);
+    void (async () => {
+      try {
+        const res = await fetch(
+          `/api/connections/${encodeURIComponent(overviewConnectionName)}/tables/${selectedTableId}`,
+          { signal: controller.signal },
+        );
+        const body: unknown = await res.json().catch(() => null);
+        if (cancelled) return;
+        if (
+          typeof body === "object" &&
+          body !== null &&
+          (body as { ok?: unknown }).ok === true
+        ) {
+          const data = (body as { data: { series?: TableSeriesPoint[] } }).data;
+          setDetailSeries(Array.isArray(data.series) ? data.series : []);
+        }
+      } catch {
+        // The detail chart is optional; the panel still shows the overview data.
+      }
+    })();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [selectedTableId, overviewConnectionName, snapshotTakenAt]);
+
   const hrefForTable = (id: number) => {
     const next = { ...state, table: id };
     const search = toSearch(next, defaultLang);
@@ -518,6 +563,33 @@ export default function AppShell({
   const snapshot = overview?.snapshot ?? null;
   const warnings = snapshot?.warnings ?? [];
 
+  const summaryExtra: React.ReactNode[] = [];
+  if (overview?.usedGrowth30Bytes !== null && overview?.usedGrowth30Bytes !== undefined) {
+    summaryExtra.push(
+      <span key="growth">
+        {fill(copy.summary.growth30, {
+          growth: formatSummaryGrowth(overview.usedGrowth30Bytes, state.lang),
+        })}
+      </span>,
+    );
+  }
+  if (overview?.fullEstimate) {
+    summaryExtra.push(
+      <span key="estimate">{formatFullEstimate(overview.fullEstimate, copy)}</span>,
+    );
+  }
+  const summaryExtraNodes =
+    summaryExtra.length > 0 ? (
+      <>
+        {summaryExtra.map((node, index) => (
+          <Fragment key={index}>
+            <span>·</span>
+            {node}
+          </Fragment>
+        ))}
+      </>
+    ) : null;
+
   let summaryContent: React.ReactNode = null;
   if (snapshot) {
     if (!box) {
@@ -534,6 +606,7 @@ export default function AppShell({
                 excess: formatBytesValue(box.excessBytes, state.lang),
               })}
             </span>
+            {summaryExtraNodes}
           </span>
         );
       } else if (box.source === "unknown" || box.usedPercent === null) {
@@ -550,6 +623,7 @@ export default function AppShell({
             >
               {copy.summary.fillCapacity}
             </button>
+            {summaryExtraNodes}
           </span>
         );
       } else {
@@ -558,12 +632,15 @@ export default function AppShell({
             ? "<1"
             : String(box.usedPercent);
         summaryContent = (
-          <span>
-            {fill(copy.summary.usedOfCapacity, {
-              used,
-              capacity: formatBytesValue(box.outerBytes, state.lang),
-              percent: percentText,
-            })}
+          <span className="flex flex-wrap items-center gap-1">
+            <span>
+              {fill(copy.summary.usedOfCapacity, {
+                used,
+                capacity: formatBytesValue(box.outerBytes, state.lang),
+                percent: percentText,
+              })}
+            </span>
+            {summaryExtraNodes}
           </span>
         );
       }
@@ -668,6 +745,8 @@ export default function AppShell({
               query={state.q}
               sort={state.sort}
               schemaFilter={state.schema}
+              now={now}
+              connectionObservedSince={overview.connectionObservedSince}
               onClearSchemaFilter={() =>
                 applyState({ ...state, schema: null }, "replace")
               }
@@ -787,6 +866,9 @@ export default function AppShell({
             key={selectedTable?.id ?? "none"}
             table={selectedTable}
             snapshot={snapshot}
+            series={detailSeries}
+            now={now}
+            connectionObservedSince={overview?.connectionObservedSince ?? null}
             onBack={closeTable}
             copy={copy}
             locale={state.lang}

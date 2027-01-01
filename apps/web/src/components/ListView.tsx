@@ -5,6 +5,11 @@ import type { Copy } from "@/lib/copy/types";
 import type { Locale } from "@/lib/copy";
 import type { OverviewTable } from "@/lib/app-data";
 import { fill, formatBytesValue } from "@/lib/format";
+import {
+  formatLastSeen,
+  formatListGrowth,
+  statusCopy,
+} from "@/lib/display";
 
 export type SortKey = "size-desc" | "size-asc" | "name-asc" | "name-desc";
 
@@ -14,6 +19,8 @@ interface ListViewProps {
   query: string;
   sort: SortKey;
   schemaFilter: string | null;
+  now: number;
+  connectionObservedSince: number | null;
   onClearSchemaFilter: () => void;
   onQuery: (value: string) => void;
   onSort: (sort: SortKey) => void;
@@ -68,6 +75,8 @@ export default function ListView({
   query,
   sort,
   schemaFilter,
+  now,
+  connectionObservedSince,
   onClearSchemaFilter,
   onQuery,
   onSort,
@@ -80,7 +89,6 @@ export default function ListView({
   const totalInScope = schemaFilter
     ? tables.filter((table) => table.schema === schemaFilter).length
     : tables.length;
-  const status = copy.status.notEnoughData;
 
   const activate = (event: MouseEvent<HTMLAnchorElement>, id: number) => {
     if (
@@ -177,6 +185,15 @@ export default function ListView({
                   <span aria-hidden="true">{indicator("size")}</span>
                 </button>
               </th>
+              <th scope="col" className="px-2 py-2 text-right font-semibold">
+                {copy.list.growthHeader}
+              </th>
+              <th scope="col" className="px-2 py-2 font-semibold">
+                {copy.list.readsHeader}
+              </th>
+              <th scope="col" className="px-2 py-2 font-semibold">
+                {copy.list.writesHeader}
+              </th>
               <th scope="col" className="px-2 py-2 font-semibold">
                 {copy.list.statusHeader}
               </th>
@@ -185,6 +202,29 @@ export default function ListView({
           <tbody>
             {rows.map((table) => {
               const selected = table.id === selectedTableId;
+              const status = statusCopy(copy, table.status.kind);
+              const lastRead = formatLastSeen(
+                {
+                  at: table.lastReadAt,
+                  observedSince: table.observedSince,
+                  firstSeenAt: table.firstSeenAt,
+                  connectionObservedSince,
+                  now,
+                },
+                copy,
+                true,
+              );
+              const lastWrite = formatLastSeen(
+                {
+                  at: table.lastWriteAt,
+                  observedSince: table.observedSince,
+                  firstSeenAt: table.firstSeenAt,
+                  connectionObservedSince,
+                  now,
+                },
+                copy,
+                true,
+              );
               return (
                 <tr
                   key={table.id}
@@ -206,6 +246,11 @@ export default function ListView({
                   <td className="px-2 py-1 text-right tabular-nums">
                     {formatBytesValue(table.bytes, locale)}
                   </td>
+                  <td className="px-2 py-1 text-right tabular-nums whitespace-nowrap">
+                    {formatListGrowth(table.growth, locale, copy)}
+                  </td>
+                  <td className="px-2 py-1 whitespace-nowrap">{lastRead}</td>
+                  <td className="px-2 py-1 whitespace-nowrap">{lastWrite}</td>
                   <td className="px-2 py-1 whitespace-nowrap">
                     {status.symbol} {status.label}
                   </td>

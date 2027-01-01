@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type Database from "better-sqlite3";
 import { afterEach, describe, expect, it } from "vitest";
 import type { SourceReading, TableReading } from "../connectors/types";
+import { computeStatus } from "../history/status";
 import { openDatabase } from "./db";
 import { saveSnapshot, type SnapshotInput } from "./snapshots";
 
@@ -190,9 +191,26 @@ describe("riwayat penghitung (M4-L1)", () => {
     );
 
     const observed = db
-      .prepare("SELECT observed_since FROM tables WHERE name = 'orders'")
-      .get() as { observed_since: number };
+      .prepare("SELECT observed_since, last_read_at, last_read_source FROM tables WHERE name = 'orders'")
+      .get() as {
+      observed_since: number;
+      last_read_at: number | null;
+      last_read_source: string | null;
+    };
     expect(observed.observed_since).toBe(t0 + 3 * DAY);
+    const status = computeStatus(
+      {
+        lastReadAt: observed.last_read_at,
+        lastReadSource:
+          observed.last_read_source === "source" || observed.last_read_source === "delta"
+            ? observed.last_read_source
+            : null,
+        observedSince: observed.observed_since,
+      },
+      t0 + 3 * DAY + 60_000,
+      { activeDays: 7, idleDays: 90 },
+    );
+    expect(status.kind).not.toBe("noReads");
     db.close();
 
     const db2 = tempDb();
@@ -232,6 +250,41 @@ describe("riwayat penghitung (M4-L1)", () => {
     expect(deltas(pg)[1]).toEqual({ readsDelta: 10, writesDelta: 0, reset: 0 });
     db.close();
     pg.close();
+  });
+
+  it("M4-N5 snapshot gagal di tengah tidak membuat table dianggap hilang", () => {
+    const db = tempDb();
+    const t0 = 1_800_000_000_000;
+    saveSnapshot(db, makeInput(t0, [table({ name: "orders" }), table({ name: "items" })]));
+    saveSnapshot(db, {
+      connection: { name: "toko", type: "postgres" },
+      takenAt: t0 + 3_600_000,
+      reading: null,
+      errorCode: "UNREACHABLE",
+      capacity: {
+        source: "unknown",
+        capacityBytes: null,
+        availBytes: null,
+        status: null,
+        mounts: null,
+      },
+    });
+
+    const latestSuccess = db
+      .prepare(
+        `SELECT id FROM snapshots WHERE connection = 'toko' AND ok = 1
+         ORDER BY taken_at DESC, id DESC LIMIT 1`,
+      )
+      .get() as { id: number };
+    const liveTables = db
+      .prepare(
+        `SELECT t.name FROM table_snapshots ts JOIN tables t ON t.id = ts.table_id
+         WHERE ts.snapshot_id = ? ORDER BY t.name`,
+      )
+      .all(latestSuccess.id) as Array<{ name: string }>;
+    expect(liveTables.map((row) => row.name)).toEqual(["items", "orders"]);
+    expect(db.prepare("SELECT count(*) AS n FROM tables").get()).toEqual({ n: 2 });
+    db.close();
   });
 
   it("M4-L1 nilai sebelumnya null menghasilkan selisih null, bukan 0", () => {
