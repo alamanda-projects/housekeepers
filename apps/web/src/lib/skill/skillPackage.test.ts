@@ -261,10 +261,12 @@ describe("paket skill data-housekeeping", () => {
     expect(verify).toContain("bit(64)");
   });
 
-  it("M2-L4 marketplace memasang hanya data-housekeeping dan petunjuk pemasangan resmi", () => {
-    const marketplace = JSON.parse(
-      readSkill(".claude-plugin/marketplace.json"),
-    ) as {
+  it("M2-L4 marketplace di akar repo memasang hanya data-housekeeping dan petunjuk pemasangan resmi", () => {
+    const marketplacePath = join(repoRoot, ".claude-plugin/marketplace.json");
+    expect(existsSync(marketplacePath)).toBe(true);
+    expect(existsSync(join(skillRoot, ".claude-plugin/marketplace.json"))).toBe(false);
+    const rawMarketplace = readFileSync(marketplacePath, "utf8");
+    const marketplace = JSON.parse(rawMarketplace) as {
       name: string;
       owner: { name?: string };
       plugins: Array<{ name: string; source: string; version?: string }>;
@@ -274,9 +276,11 @@ describe("paket skill data-housekeeping", () => {
     expect(marketplace.plugins).toHaveLength(1);
     expect(marketplace.plugins[0]).toMatchObject({
       name: "data-housekeeping",
-      source: "./",
+      source: "./skills/data-housekeeping",
       version: "0.1.0",
     });
+    expect(rawMarketplace).not.toContain(".claude/skills");
+    expect(marketplace.plugins.some((plugin) => plugin.name !== "data-housekeeping")).toBe(false);
 
     const readme = readSkill("README.md");
     expect(readme).toContain(
@@ -288,9 +292,11 @@ describe("paket skill data-housekeeping", () => {
     expect(readme).toContain(
       "gh skill install . data-housekeeping --from-local --agent opencode",
     );
-    expect(readme).toContain("claude plugin marketplace add ./skills/data-housekeeping");
+    expect(readme).toContain("claude plugin marketplace add .");
     expect(readme).toContain("claude plugin install data-housekeeping@housekeepers");
-    expect(readme).toContain("claude plugin validate --strict ./skills/data-housekeeping");
+    expect(readme).toContain("claude plugin validate --strict .");
+    expect(readme).not.toContain("claude plugin marketplace add ./skills/data-housekeeping");
+    expect(readme).not.toContain("claude plugin validate --strict ./skills/data-housekeeping");
   });
 });
 

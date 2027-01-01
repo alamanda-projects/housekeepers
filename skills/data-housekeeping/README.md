@@ -53,17 +53,24 @@ gh skill install alamanda-projects/housekeepers data-housekeeping --agent openco
 
 ### Claude Code plugin marketplace
 
-The skill folder is also a single-plugin marketplace:
+From the cloned repository root, the repository is a single-plugin marketplace whose `.claude-plugin/marketplace.json` points at `./skills/data-housekeeping`; internal skills under `.claude/skills/` are not part of the marketplace:
 
 ```sh
-claude plugin marketplace add ./skills/data-housekeeping
+claude plugin marketplace add .
 claude plugin install data-housekeeping@housekeepers
 ```
 
-Validate the marketplace locally with:
+From GitHub:
 
 ```sh
-claude plugin validate --strict ./skills/data-housekeeping
+claude plugin marketplace add alamanda-projects/housekeepers
+claude plugin install data-housekeeping@housekeepers
+```
+
+Validate the marketplace locally from the repository root with:
+
+```sh
+claude plugin validate --strict .
 ```
 
 ## Use

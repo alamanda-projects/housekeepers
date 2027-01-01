@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "data-housekeeping",
-      "source": "./",
+      "source": "./skills/data-housekeeping",
       "description": "Evidence-based data housekeeping for PostgreSQL: metadata inventory, owners and retention, recommendations, decisions, and human-run scripts.",
       "version": "0.1.0",
       "author": {
