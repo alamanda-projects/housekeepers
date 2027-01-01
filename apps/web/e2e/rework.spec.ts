@@ -645,6 +645,89 @@ test.describe("M3 rework layar", () => {
     expect(seenKinds.has("category")).toBe(true);
   });
 
+  test("M3-R12 tulisan kotak sempit hanya tampil bila muat utuh tanpa elipsis", async ({ page }) => {
+    for (const width of [1280, 800]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/?connection=toko-produksi&view=map");
+      await expect(page.locator("[data-map-region]")).toBeVisible();
+      await expect
+        .poll(async () =>
+          page.evaluate(() => {
+            const el = document.querySelector("[data-map-region]") as HTMLElement | null;
+            return Math.abs(Number(el?.dataset.mapWidth ?? 0) - (el?.clientWidth ?? -1)) < 2;
+          }),
+        )
+        .toBe(true);
+
+      const clipped = await page.evaluate(() => {
+        const map = document.querySelector("[data-map-region]") as HTMLElement;
+        const issues: string[] = [];
+        for (const box of [...map.querySelectorAll<HTMLElement>("[data-map-box]")]) {
+          const boxRect = box.getBoundingClientRect();
+          for (const span of [...box.querySelectorAll<HTMLElement>("[data-box-line]")]) {
+            const text = span.textContent?.trim() ?? "";
+            if (!text) continue;
+            const style = getComputedStyle(span);
+            if (style.textOverflow === "ellipsis") issues.push(`ellipsis:${text}`);
+            if (span.scrollWidth > span.clientWidth + 1) issues.push(`overflow:${text}`);
+            const rect = span.getBoundingClientRect();
+            if (rect.left < boxRect.left - 1 || rect.right > boxRect.right + 1) {
+              issues.push(`outside:${text}`);
+            }
+          }
+        }
+        return issues;
+      });
+      expect(clipped, `lebar ${width}`).toEqual([]);
+
+      const crm = await page.evaluate(() => {
+        const box = document.querySelector<HTMLElement>(
+          '[data-map-box="other"][data-schema="crm"]',
+        );
+        if (!box) return null;
+        const count = Number(box.dataset.otherCount);
+        const rect = box.getBoundingClientRect();
+        const content = box.querySelector<HTMLElement>("[data-box-content]");
+        const contentRect = content?.getBoundingClientRect() ?? rect;
+        const visible = [...box.querySelectorAll<HTMLElement>("[data-box-line]")]
+          .map((span) => ({
+            text: span.textContent?.trim() ?? "",
+            rect: span.getBoundingClientRect().toJSON() as DOMRect,
+          }))
+          .filter((item) => item.text.length > 0);
+        return {
+          count,
+          expected: `+${count} lain`,
+          visible,
+          ariaLabel: box.getAttribute("aria-label") ?? "",
+          title: box.getAttribute("title") ?? "",
+          contentWidth: contentRect.width,
+        };
+      });
+      expect(crm, `lebar ${width} crm +N lain`).not.toBeNull();
+      expect(crm!.ariaLabel).toContain(crm!.expected);
+      expect(crm!.title).toContain(crm!.expected);
+      if (crm!.visible.length > 0) {
+        expect(crm!.visible[0].text, `lebar ${width}`).toBe(crm!.expected);
+        const measured = await page.evaluate(
+          ({ text, fontSize, fontWeight }) => {
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d")!;
+            const family = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
+            ctx.font = `${fontWeight} ${fontSize}px ${family}`;
+            return ctx.measureText(text).width;
+          },
+          { text: crm!.expected, fontSize: 12, fontWeight: 500 },
+        );
+        const span = crm!.visible[0].rect;
+        expect(span.width).toBeGreaterThan(0);
+        expect(measured).toBeLessThanOrEqual(crm!.contentWidth + 0.5);
+      } else {
+        expect(crm!.visible).toEqual([]);
+      }
+    }
+  });
+
   test("M3-R9 bahasa mengganti atribut lang, kepala kolom TABLE, dan halaman config error", async ({ page }) => {
     await page.goto("/?connection=toko-produksi&view=list");
     await expect(page.locator("thead th").first()).toHaveText(/TABLE/);

@@ -6,13 +6,17 @@ import type { Locale } from "@/lib/copy";
 import type { OuterBox } from "@/lib/capacity/outerBox";
 import type { OverviewTable } from "@/lib/app-data";
 import {
-  approxTextWidth,
   buildMapLayout,
   MAP_MIN_FONT_PX,
   mapLineHeight,
   type BoxRect,
   type TableOrOtherBox,
 } from "@/lib/map/layout";
+import {
+  approxTextMeasurer,
+  createCanvasTextMeasurer,
+  type TextMeasurer,
+} from "@/lib/map/measure";
 import { fill, formatBytesValue } from "@/lib/format";
 
 const DEFAULT_WIDTH = 1000;
@@ -21,6 +25,8 @@ const DEFAULT_HEIGHT = 600;
 const BOX_PADDING_X = 8;
 const BOX_PADDING_Y = 8;
 const BOX_PADDING_TOP = 4;
+const NAME_WEIGHT = 500;
+const TEXT_WEIGHT = 400;
 
 interface MapViewProps {
   tables: OverviewTable[];
@@ -59,22 +65,20 @@ function fontSizesFor(box: BoxRect): { name: number; size: number; status: numbe
   return { name: MAP_MIN_FONT_PX, size: MAP_MIN_FONT_PX, status: MAP_MIN_FONT_PX };
 }
 
-function pickNameFont(text: string, wanted: number, contentWidth: number): number {
-  for (const candidate of [wanted, 14, MAP_MIN_FONT_PX]) {
-    if (candidate <= wanted && approxTextWidth(text, candidate) <= contentWidth) {
-      return candidate;
-    }
+function pickFont(
+  measure: TextMeasurer,
+  text: string,
+  wanted: number,
+  contentWidth: number,
+  weight: number,
+): number | null {
+  const candidates = [...new Set([wanted, 14, MAP_MIN_FONT_PX])]
+    .filter((value) => value <= wanted && value >= MAP_MIN_FONT_PX)
+    .sort((a, b) => b - a);
+  for (const candidate of candidates) {
+    if (measure(text, candidate, weight) <= contentWidth - 0.5) return candidate;
   }
-  return MAP_MIN_FONT_PX;
-}
-
-function pickMetaFont(text: string, wanted: number, contentWidth: number): number {
-  for (const candidate of [wanted, MAP_MIN_FONT_PX]) {
-    if (candidate <= wanted && approxTextWidth(text, candidate) <= contentWidth) {
-      return candidate;
-    }
-  }
-  return MAP_MIN_FONT_PX;
+  return null;
 }
 
 export default function MapView({
@@ -93,6 +97,17 @@ export default function MapView({
   const resetRef = useRef<HTMLButtonElement>(null);
   const previousZoomRef = useRef<string | null>(zoomSchema);
   const [size, setSize] = useState({ width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT });
+  const [measurement, setMeasurement] = useState<{ measure: TextMeasurer; ready: boolean }>({
+    measure: approxTextMeasurer,
+    ready: false,
+  });
+
+  useEffect(() => {
+    const measure = createCanvasTextMeasurer() ?? approxTextMeasurer;
+    setMeasurement({ measure, ready: true });
+  }, []);
+
+  const measure = measurement.measure;
 
   useEffect(() => {
     const element = containerRef.current;
@@ -178,12 +193,16 @@ export default function MapView({
     if (boxLayout.kind === "other") {
       const label = fill(copy.map.other, { n: boxLayout.count });
       const fullLabel = `${label} · ${schemaName} · ${sizeText}`;
-      const nameFont = pickNameFont(label, wanted.name, content.width);
-      const nameLine = mapLineHeight(nameFont);
-      const sizeFont = pickMetaFont(sizeText, wanted.size, content.width);
+      const nameFont = pickFont(measure, label, wanted.name, content.width, NAME_WEIGHT);
+      const showLabel = nameFont !== null;
+      const nameLine = nameFont === null ? 0 : mapLineHeight(nameFont);
+      const sizeFont = showLabel
+        ? pickFont(measure, sizeText, wanted.size, content.width, TEXT_WEIGHT)
+        : null;
       const showSize =
-        content.height >= nameLine + mapLineHeight(sizeFont) + 2 &&
-        approxTextWidth(sizeText, sizeFont) <= content.width;
+        showLabel &&
+        sizeFont !== null &&
+        content.height >= nameLine + mapLineHeight(sizeFont) + 2;
       return (
         <button
           key={`other:${schemaName}`}
@@ -193,6 +212,7 @@ export default function MapView({
             else onZoomSchema(schemaName);
           }}
           aria-label={fullLabel}
+          title={fullLabel}
           data-map-box="other"
           data-schema={schemaName}
           data-other-count={boxLayout.count}
@@ -207,14 +227,16 @@ export default function MapView({
             className="pointer-events-none absolute inset-0 flex flex-col overflow-hidden px-1 pb-1"
             style={{ paddingTop: `${BOX_PADDING_TOP + boxLayout.insetTop}px` }}
           >
-            <span
-              data-box-line="name"
-              className="block whitespace-nowrap font-medium"
-              style={{ fontSize: nameFont, lineHeight: 1.25 }}
-            >
-              {label}
-            </span>
-            {showSize && (
+            {nameFont !== null && (
+              <span
+                data-box-line="name"
+                className="block whitespace-nowrap font-medium"
+                style={{ fontSize: nameFont, lineHeight: 1.25 }}
+              >
+                {label}
+              </span>
+            )}
+            {showSize && sizeFont !== null && (
               <span
                 data-box-line="size"
                 className="block whitespace-nowrap"
@@ -231,18 +253,28 @@ export default function MapView({
     const selected = boxLayout.id === selectedTableId;
     const label = `${schemaName}.${boxLayout.name}`;
     const fullLabel = `${label} ${sizeText} ${status.symbol} ${status.label}`;
-    const nameFont = pickNameFont(boxLayout.name, wanted.name, content.width);
-    const nameLine = mapLineHeight(nameFont);
-    const sizeFont = pickMetaFont(sizeText, wanted.size, content.width);
-    const sizeLine = mapLineHeight(sizeFont);
+    const nameFont = pickFont(
+      measure,
+      boxLayout.name,
+      wanted.name,
+      content.width,
+      NAME_WEIGHT,
+    );
+    const showName = nameFont !== null;
+    const nameLine = nameFont === null ? 0 : mapLineHeight(nameFont);
+    const sizeFont = showName
+      ? pickFont(measure, sizeText, wanted.size, content.width, TEXT_WEIGHT)
+      : null;
+    const sizeLine = sizeFont === null ? 0 : mapLineHeight(sizeFont);
     const showSize =
-      content.height >= nameLine + sizeLine + 2 &&
-      approxTextWidth(sizeText, sizeFont) <= content.width;
+      showName &&
+      sizeFont !== null &&
+      content.height >= nameLine + sizeLine + 2;
     const statusLine = mapLineHeight(MAP_MIN_FONT_PX);
     const showStatus =
       showSize &&
       content.height >= nameLine + sizeLine + statusLine + 4 &&
-      approxTextWidth(statusText, MAP_MIN_FONT_PX) <= content.width;
+      measure(statusText, MAP_MIN_FONT_PX, TEXT_WEIGHT) <= content.width - 0.5;
 
     return (
       <button
@@ -251,6 +283,7 @@ export default function MapView({
         onClick={() => onSelectTable(boxLayout.id)}
         aria-pressed={selected}
         aria-label={fullLabel}
+        title={fullLabel}
         data-map-box="table"
         data-table-id={boxLayout.id}
         data-schema={schemaName}
@@ -269,14 +302,16 @@ export default function MapView({
           className="pointer-events-none absolute inset-0 flex flex-col overflow-hidden px-1 pb-1"
           style={{ paddingTop: `${BOX_PADDING_TOP + boxLayout.insetTop}px` }}
         >
-          <span
-            data-box-line="name"
-            className="block whitespace-nowrap font-medium"
-            style={{ fontSize: nameFont, lineHeight: 1.25 }}
-          >
-            {boxLayout.name}
-          </span>
-          {showSize && (
+          {nameFont !== null && (
+            <span
+              data-box-line="name"
+              className="block whitespace-nowrap font-medium"
+              style={{ fontSize: nameFont, lineHeight: 1.25 }}
+            >
+              {boxLayout.name}
+            </span>
+          )}
+          {showSize && sizeFont !== null && (
             <span
               data-box-line="size"
               className="block whitespace-nowrap"
@@ -348,6 +383,7 @@ export default function MapView({
           data-map-region
           data-map-width={Math.round(layout.width)}
           data-map-height={Math.round(layout.height)}
+          data-text-ready={measurement.ready ? "true" : "false"}
           className="map-region relative w-full overflow-hidden bg-[var(--muted)]"
           style={{ aspectRatio: "5 / 3" }}
           role="group"
@@ -372,17 +408,22 @@ export default function MapView({
                   ? copy.map.outside
                   : copy.map.free;
             const sizeText = formatBytesValue(category.bytes, locale);
+            const fullLabel = `${label} · ${sizeText}`;
             const contentWidth = Math.max(0, category.width - BOX_PADDING_X);
             const contentHeight = Math.max(0, category.height - BOX_PADDING_Y);
             const showLabel =
-              contentHeight >= 16 && approxTextWidth(label, MAP_MIN_FONT_PX) <= contentWidth;
+              contentHeight >= 16 &&
+              measure(label, MAP_MIN_FONT_PX, TEXT_WEIGHT) <= contentWidth - 0.5;
             const showSize =
               showLabel &&
               contentHeight >= 34 &&
-              approxTextWidth(sizeText, MAP_MIN_FONT_PX) <= contentWidth;
+              measure(sizeText, MAP_MIN_FONT_PX, TEXT_WEIGHT) <= contentWidth - 0.5;
             return (
               <div
                 key={category.key}
+                role="img"
+                aria-label={fullLabel}
+                title={fullLabel}
                 data-map-box="category"
                 data-category={category.key}
                 data-bytes={category.bytes}
@@ -420,8 +461,12 @@ export default function MapView({
           {layout.schemas.flatMap((schema) =>
             schema.tables.map((boxLayout) => renderTableBox(boxLayout, schema.schema)),
           )}
-          {layout.schemas.map((schema) =>
-            schema.titleVisible && schema.titleRect ? (
+          {layout.schemas.map((schema) => {
+            if (!schema.titleVisible || !schema.titleRect) return null;
+            const titleText = `${schema.schema} ${formatBytesValue(schema.bytes, locale)}`;
+            const titleFits =
+              measure(titleText, MAP_MIN_FONT_PX, 600) <= schema.titleRect.width - 8 - 0.5;
+            return (
               <div
                 key={`title:${schema.schema}`}
                 data-schema-title={schema.schema}
@@ -432,14 +477,15 @@ export default function MapView({
                   lineHeight: 1.25,
                 }}
               >
-                <span data-box-content className="flex h-full items-center overflow-hidden px-1">
-                  <span className="whitespace-nowrap">
-                    {schema.schema} {formatBytesValue(schema.bytes, locale)}
-                  </span>
+                <span
+                  data-box-content
+                  className="flex h-full items-center overflow-hidden px-1"
+                >
+                  {titleFits && <span className="whitespace-nowrap">{titleText}</span>}
                 </span>
               </div>
-            ) : null,
-          )}
+            );
+          })}
         </div>
       </div>
       {layout.categories.length > 0 && (
