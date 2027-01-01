@@ -39,10 +39,37 @@ export interface AppConfig {
   connections: ConnectionConfig[];
 }
 
+export type ConfigErrorCode =
+  | "yamlInvalid"
+  | "rootObject"
+  | "unknownKey"
+  | "invalidLanguage"
+  | "intervalRange"
+  | "intervalDuration"
+  | "allowedHostsList"
+  | "rulesObject"
+  | "positiveInteger"
+  | "idleGreaterThanActive"
+  | "invalidSize"
+  | "connectionsRequired"
+  | "connectionsList"
+  | "connectionObject"
+  | "nameFormat"
+  | "nameUnique"
+  | "typePostgresMysql"
+  | "urlShape"
+  | "envMissing"
+  | "textRequired"
+  | "urlHttp"
+  | "stringList"
+  | "readConfigFailed";
+
 export interface ConfigIssue {
   key: string;
   line: number;
   message: string;
+  code?: ConfigErrorCode;
+  params?: Record<string, string | number>;
 }
 
 export class ConfigError extends Error {
@@ -155,19 +182,19 @@ export function parseConfigText(
       prettyErrors: false,
     });
   } catch {
-    throw new ConfigError([{ key: "yaml", line: 1, message: "YAML tidak valid" }]);
+    throw new ConfigError([{ key: "yaml", line: 1, message: "YAML tidak valid", code: "yamlInvalid" }]);
   }
   if (doc.errors.length > 0) {
     const first = doc.errors[0];
     const line = yamlErrorLine(text, lineCounter, first);
-    throw new ConfigError([{ key: "yaml", line, message: "YAML tidak valid" }]);
+    throw new ConfigError([{ key: "yaml", line, message: "YAML tidak valid", code: "yamlInvalid" }]);
   }
 
   const data = doc.toJS();
   const issues: ConfigIssue[] = [];
 
   if (!isRecord(data)) {
-    throw new ConfigError([{ key: "root", line: 1, message: "harus berupa objek" }]);
+    throw new ConfigError([{ key: "root", line: 1, message: "harus berupa objek", code: "rootObject" }]);
   }
 
   const allowedKeys = (keyPath: string, value: unknown): Set<string> | null => {
@@ -194,6 +221,7 @@ export function parseConfigText(
           key: next,
           line: keyLine(doc, lineCounter, next),
           message: "kunci tidak dikenal",
+          code: "unknownKey",
         });
         continue;
       }
@@ -202,15 +230,26 @@ export function parseConfigText(
   };
   checkUnknown(data, "");
 
-  const add = (key: string, message: string) => {
-    issues.push({ key, line: keyLine(doc, lineCounter, key), message });
+  const add = (
+    key: string,
+    message: string,
+    code: ConfigErrorCode,
+    params?: Record<string, string | number>,
+  ) => {
+    issues.push({
+      key,
+      line: keyLine(doc, lineCounter, key),
+      message,
+      code,
+      ...(params ? { params } : {}),
+    });
   };
 
   // language
   let language: Language = "en";
   if (data.language !== undefined) {
     if (data.language === "id" || data.language === "en") language = data.language;
-    else add("language", "harus id atau en");
+    else add("language", "harus id atau en", "invalidLanguage");
   }
 
   // snapshot_interval
@@ -219,10 +258,10 @@ export function parseConfigText(
     try {
       snapshotIntervalMs = parseDuration(data.snapshot_interval);
       if (snapshotIntervalMs < MIN_INTERVAL_MS || snapshotIntervalMs > MAX_INTERVAL_MS) {
-        add("snapshot_interval", "harus antara 5m dan 24h");
+        add("snapshot_interval", "harus antara 5m dan 24h", "intervalRange");
       }
     } catch {
-      add("snapshot_interval", "harus berupa durasi antara 5m dan 24h");
+      add("snapshot_interval", "harus berupa durasi antara 5m dan 24h", "intervalDuration");
     }
   }
 
@@ -233,7 +272,7 @@ export function parseConfigText(
       !Array.isArray(data.allowed_hosts) ||
       data.allowed_hosts.some((h) => typeof h !== "string" || !h.trim())
     ) {
-      add("allowed_hosts", "harus berupa daftar teks");
+      add("allowed_hosts", "harus berupa daftar teks", "allowedHostsList");
     } else {
       allowedHosts = data.allowed_hosts.map((h) => h.trim());
     }
@@ -244,7 +283,7 @@ export function parseConfigText(
   const rulesRaw = data.rules;
   if (rulesRaw !== undefined) {
     if (!isRecord(rulesRaw)) {
-      add("rules", "harus berupa objek");
+      add("rules", "harus berupa objek", "rulesObject");
     } else {
       if (rulesRaw.active_days !== undefined) {
         if (
@@ -252,7 +291,7 @@ export function parseConfigText(
           !Number.isInteger(rulesRaw.active_days) ||
           rulesRaw.active_days < 1
         ) {
-          add("rules.active_days", "harus bilangan bulat positif");
+          add("rules.active_days", "harus bilangan bulat positif", "positiveInteger");
         } else {
           rules.activeDays = rulesRaw.active_days;
         }
@@ -263,21 +302,21 @@ export function parseConfigText(
           !Number.isInteger(rulesRaw.idle_days) ||
           rulesRaw.idle_days < 1
         ) {
-          add("rules.idle_days", "harus bilangan bulat positif");
+          add("rules.idle_days", "harus bilangan bulat positif", "positiveInteger");
         } else {
           rules.idleDays = rulesRaw.idle_days;
           if (rulesRaw.idle_days <= rules.activeDays) {
-            add("rules.idle_days", "harus lebih besar dari active_days");
+            add("rules.idle_days", "harus lebih besar dari active_days", "idleGreaterThanActive");
           }
         }
       } else if (rules.idleDays <= rules.activeDays) {
-        add("rules.idle_days", "harus lebih besar dari active_days");
+        add("rules.idle_days", "harus lebih besar dari active_days", "idleGreaterThanActive");
       }
       if (rulesRaw.min_size !== undefined) {
         try {
           rules.minSizeBytes = parseSize(rulesRaw.min_size);
         } catch {
-          add("rules.min_size", "harus berupa ukuran yang valid");
+          add("rules.min_size", "harus berupa ukuran yang valid", "invalidSize");
         }
       }
     }
@@ -286,25 +325,25 @@ export function parseConfigText(
   // connections
   const connections: ConnectionConfig[] = [];
   if (data.connections === undefined) {
-    add("connections", "wajib diisi dan berisi setidaknya satu koneksi");
+    add("connections", "wajib diisi dan berisi setidaknya satu koneksi", "connectionsRequired");
   } else if (!Array.isArray(data.connections)) {
-    add("connections", "harus berupa daftar");
+    add("connections", "harus berupa daftar", "connectionsList");
   } else if (data.connections.length === 0) {
-    add("connections", "harus berisi setidaknya satu koneksi");
+    add("connections", "harus berisi setidaknya satu koneksi", "connectionsRequired");
   } else {
     const names = new Set<string>();
       data.connections.forEach((raw, index) => {
         const base = `connections[${index}]`;
         if (!isRecord(raw)) {
-          add(base, "harus berupa objek");
+          add(base, "harus berupa objek", "connectionObject");
           return;
         }
 
         let name = "";
         if (typeof raw.name !== "string" || !CONNECTION_NAME.test(raw.name)) {
-          add(`${base}.name`, "harus berisi huruf kecil, angka, atau -");
+          add(`${base}.name`, "harus berisi huruf kecil, angka, atau -", "nameFormat");
         } else if (names.has(raw.name)) {
-          add(`${base}.name`, "harus unik");
+          add(`${base}.name`, "harus unik", "nameUnique");
         } else {
           name = raw.name;
           names.add(name);
@@ -312,23 +351,23 @@ export function parseConfigText(
 
         let type: ConnectionType = "postgres";
         if (raw.type !== "postgres" && raw.type !== "mysql") {
-          add(`${base}.type`, "harus postgres atau mysql");
+          add(`${base}.type`, "harus postgres atau mysql", "typePostgresMysql");
         } else {
           type = raw.type;
         }
 
         let url = "";
         if (typeof raw.url !== "string") {
-          add(`${base}.url`, "harus berbentuk ${NAMA}");
+          add(`${base}.url`, "harus berbentuk ${NAMA}", "urlShape");
         } else {
           const match = ENV_PLACEHOLDER.exec(raw.url);
           if (!match) {
-            add(`${base}.url`, "harus berbentuk ${NAMA}");
+            add(`${base}.url`, "harus berbentuk ${NAMA}", "urlShape");
           } else {
             const envName = match[1];
             const value = env[envName];
             if (typeof value !== "string" || !value.trim()) {
-              add(`${base}.url`, `env ${envName} kosong atau tidak ada`);
+              add(`${base}.url`, `env ${envName} kosong atau tidak ada`, "envMissing", { env: envName });
             } else {
               url = value;
             }
@@ -340,7 +379,7 @@ export function parseConfigText(
           try {
             capacityBytes = parseSize(raw.capacity);
           } catch {
-            add(`${base}.capacity`, "harus berupa ukuran yang valid");
+            add(`${base}.capacity`, "harus berupa ukuran yang valid", "invalidSize");
           }
         }
 
@@ -349,7 +388,7 @@ export function parseConfigText(
           try {
             thresholdBytes = parseSize(raw.threshold);
           } catch {
-            add(`${base}.threshold`, "harus berupa ukuran yang valid");
+            add(`${base}.threshold`, "harus berupa ukuran yang valid", "invalidSize");
           }
         }
 
@@ -357,24 +396,24 @@ export function parseConfigText(
         let mount: string | null = null;
         if (raw.mount !== undefined) {
           if (typeof raw.mount !== "string" || !raw.mount.trim()) {
-            add(`${base}.mount`, "harus berupa teks");
+            add(`${base}.mount`, "harus berupa teks", "textRequired");
           } else {
             mount = raw.mount;
           }
         }
         if (raw.node_exporter !== undefined && capacityBytes === null && raw.capacity === undefined) {
           if (typeof raw.node_exporter !== "string") {
-            add(`${base}.node_exporter`, "harus berupa URL http atau https");
+            add(`${base}.node_exporter`, "harus berupa URL http atau https", "urlHttp");
           } else {
             try {
               const parsed = new URL(raw.node_exporter);
               if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-                add(`${base}.node_exporter`, "harus berupa URL http atau https");
+                add(`${base}.node_exporter`, "harus berupa URL http atau https", "urlHttp");
               } else {
                 nodeExporter = raw.node_exporter;
               }
             } catch {
-              add(`${base}.node_exporter`, "harus berupa URL http atau https");
+              add(`${base}.node_exporter`, "harus berupa URL http atau https", "urlHttp");
             }
           }
         }
@@ -385,7 +424,7 @@ export function parseConfigText(
             !Array.isArray(raw.exclude_schemas) ||
             raw.exclude_schemas.some((s) => typeof s !== "string")
           ) {
-            add(`${base}.exclude_schemas`, "harus berupa daftar teks");
+            add(`${base}.exclude_schemas`, "harus berupa daftar teks", "stringList");
           } else {
             excludeSchemas = raw.exclude_schemas as string[];
           }
@@ -425,8 +464,35 @@ export function loadConfig(
     text = read(file);
   } catch {
     throw new ConfigError([
-      { key: "HOUSEKEEPERS_CONFIG", line: 1, message: `tidak dapat membaca ${file}` },
+      {
+        key: "HOUSEKEEPERS_CONFIG",
+        line: 1,
+        message: `tidak dapat membaca ${file}`,
+        code: "readConfigFailed",
+        params: { file },
+      },
     ]);
   }
   return parseConfigText(text, env);
+}
+
+/** Loads config without throwing; returns null when missing or invalid. */
+export function tryLoadConfig(
+  env: Record<string, string | undefined> = process.env,
+): AppConfig | null {
+  try {
+    return loadConfig(env);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Extra allowed Host names from housekeepers.yaml. Missing or invalid config
+ * falls back to the built-in localhost defaults (never opens the app up).
+ */
+export function allowedHostsFromConfig(
+  env: Record<string, string | undefined> = process.env,
+): string[] {
+  return tryLoadConfig(env)?.allowedHosts ?? [];
 }

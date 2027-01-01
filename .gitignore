@@ -16,3 +16,7 @@ coverage/
 /referensi/
 *.pdf
 *.epub
+
+# Playwright results
+apps/web/playwright-report/
+apps/web/test-results/

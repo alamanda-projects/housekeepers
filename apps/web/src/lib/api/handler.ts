@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError, toFailure, type ApiEnvelope } from "./errors";
 import { isHostAllowed } from "./host";
+import { allowedHostsFromConfig } from "@/lib/config/config";
 
 export interface HandlerContext {
   req: NextRequest;
@@ -26,7 +27,8 @@ export interface ApiHandlerOptions<TData> {
 export function apiHandler<TData>(opts: ApiHandlerOptions<TData>): NextRouteHandler {
   return async function route(req, ctx): Promise<NextResponse> {
     try {
-      if (!isHostAllowed(req.headers.get("host"), opts.allowedHosts)) {
+      const allowedHosts = opts.allowedHosts ?? allowedHostsFromConfig();
+      if (!isHostAllowed(req.headers.get("host"), allowedHosts)) {
         throw new ApiError("HOST_NOT_ALLOWED");
       }
 
