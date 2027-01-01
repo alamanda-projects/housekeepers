@@ -80,6 +80,22 @@ describe("panel detail (M3-L4)", () => {
     expect(screen.queryByText(/Perlu perhatian/i)).toBeNull();
   });
 
+  it("M4-R13 lama pengamatan pecahan di panel detail tetap bilangan bulat ke bawah", () => {
+    const observed = NOW - ((12 * 24 + 13) * 3_600 + 36 * 60 + 40) * 1000;
+    renderPanel({
+      table: {
+        ...table,
+        firstSeenAt: observed,
+        observedSince: observed,
+      },
+      connectionObservedSince: observed,
+      snapshot: { ...snapshot, takenAt: NOW, statsResetAt: null },
+    });
+    expect(screen.getAllByText("> 12 hari lalu")).toHaveLength(2);
+    expect(screen.getByText("Diamati 12 hari, tanpa reset statistik.")).toBeTruthy();
+    expect(screen.queryByText(/> 12\./)).toBeNull();
+  });
+
   it("M4-L4 menampilkan ukuran, data/index, baris, status, pertumbuhan, dibaca, ditulis, dan grafik", () => {
     renderPanel();
     expect(screen.getByText("logs.<b>audit_2023</b>")).toBeTruthy();

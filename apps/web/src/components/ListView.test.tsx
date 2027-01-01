@@ -103,6 +103,21 @@ describe("daftar (M3-L5)", () => {
     expect(screen.getByText("DITULIS")).toBeTruthy();
   });
 
+  it("M4-R13 lama pengamatan pecahan di daftar tetap bilangan bulat ke bawah", () => {
+    const observed = NOW - ((12 * 24 + 13) * 3_600 + 36 * 60 + 40) * 1000;
+    renderList({
+      tables: [
+        makeTable(1, "logs", "audit_2023", 84_000_000_000, {
+          firstSeenAt: observed,
+          observedSince: observed,
+        }),
+      ],
+      connectionObservedSince: observed,
+    });
+    expect(screen.getAllByText("> 12 hari lalu")).toHaveLength(2);
+    expect(screen.queryByText(/> 12\./)).toBeNull();
+  });
+
   it("M4-L4 kolom 30 hari, dibaca, ditulis, dan status memakai nilai jujur", () => {
     const observed = NOW - 60 * 86_400_000;
     const tablesWithHistory: OverviewTable[] = [

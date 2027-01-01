@@ -76,7 +76,7 @@ export function formatLastSeen(
 
   const observedDays = Math.max(
     0,
-    Math.floor((input.observedUntil ?? input.now) - input.observedSince) / DAY_MS,
+    Math.floor(((input.observedUntil ?? input.now) - input.observedSince) / DAY_MS),
   );
   const sinceStart =
     input.connectionObservedSince !== null &&
