@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2027-01-01T10:42:23.264Z",
+  "diperbarui": "2027-01-01T10:42:23.523Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T10:42:23.523Z",
+      "id": "M2",
+      "status": "breaker"
+    },
     {
       "waktu": "2027-01-01T10:42:23.264Z",
       "id": "M2",
@@ -295,14 +300,15 @@
       "waktu": "2027-01-01T07:53:48.704Z",
       "id": "M2-R7",
       "status": "selesai"
-    },
-    {
-      "waktu": "2027-01-01T07:52:46.209Z",
-      "id": "M2-R6",
-      "status": "selesai"
     }
   ],
-  "breaker": null,
+  "breaker": {
+    "id": "M2",
+    "tanya": "Coba skill-nya di repo Anda sendiri:\n1. Di terminal, dari folder repo Anda: npx skills add /Users/haniperkasa/Documents/Alamanda/housekeepers/skills/data-housekeeping --skill data-housekeeping -a claude-code -a opencode\n2. Isi HOUSEKEEPERS_DATABASE_URL di terminal itu dengan user PostgreSQL yang hanya bisa membaca, lalu buka Claude Code atau OpenCode dari terminal yang sama. Perlu psql, yang belum terpasang di laptop ini. Bila belum siap, salin isi folder ops/v1/fixtures/skill/repo ke folder kosong dan lakukan langkah 1 di sana, tanpa database.\n3. Ketik: periksa table yang tidak terpakai\nPertanyaan: apakah alur dan bahasanya cocok untuk tim data Anda?",
+    "jenis": "coba",
+    "putaran": 2,
+    "waktu": "2027-01-01T10:42:23.523Z"
+  },
   "keputusan": [
     {
       "id": "M2",
