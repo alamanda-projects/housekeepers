@@ -31,6 +31,7 @@ describe("query metadata skill", () => {
       "pg_rewrite",
       "referenced_by_fk",
       "referenced_by_view",
+      "stats_reset",
     ]) {
       expect(inventory).toContain(token);
     }

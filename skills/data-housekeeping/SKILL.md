@@ -41,7 +41,7 @@ Ensure `housekeeping/policy.yaml` and `housekeeping/register.yaml` exist, starti
 
 ### 3. Assess
 
-Apply the rules in 06 §4 **in order; the first match wins**:
+Apply the rules below **in order; the first match wins**:
 
 | # | Condition | Recommendation |
 | --- | --- | --- |

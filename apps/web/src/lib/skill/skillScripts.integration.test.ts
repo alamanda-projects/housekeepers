@@ -105,7 +105,7 @@ describe("query metadata di PostgreSQL sungguhan", () => {
       );
       expect(inventory.status, inventory.stderr).toBe(0);
       expect(inventory.stdout.split("\n")[0]).toBe(
-        "schema,table,kind,source_id,partitions,data_bytes,index_bytes,row_estimate,reads_total,writes_total,last_read_at,referenced_by_fk,referenced_by_view",
+        "schema,table,kind,source_id,partitions,data_bytes,index_bytes,row_estimate,reads_total,writes_total,last_read_at,referenced_by_fk,referenced_by_view,stats_reset",
       );
       expect(inventory.stdout).toContain("sales,orders");
 

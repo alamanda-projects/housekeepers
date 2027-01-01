@@ -23,8 +23,12 @@ Read the connection URL from the environment; never write it into `housekeeping/
 
 ```sh
 psql "$HOUSEKEEPERS_DATABASE_URL" -v ON_ERROR_STOP=1 --csv \
+  -c "SET default_transaction_read_only = on" \
+  -c "SET statement_timeout = 30000" \
   -f queries/postgres/inventory.sql > housekeeping/inventory/2027-01-05.csv
 ```
+
+The session is read-only (`default_transaction_read_only = on`) and each statement is capped at 30 seconds (`statement_timeout = 30000`), matching the SQL conventions. Use the same options when running `queries/postgres/privileges.sql`.
 
 Queries available:
 

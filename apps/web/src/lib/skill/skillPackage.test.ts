@@ -95,9 +95,10 @@ describe("paket skill data-housekeeping", () => {
 
     const evidence = readSkill("references/evidence.md");
     for (const column of [
-      "schema,table,kind,source_id,partitions,data_bytes,index_bytes,row_estimate,reads_total,writes_total,last_read_at,referenced_by_fk,referenced_by_view",
+      "schema,table,kind,source_id,partitions,data_bytes,index_bytes,row_estimate,reads_total,writes_total,last_read_at,referenced_by_fk,referenced_by_view,stats_reset",
       "1 GB = 1,000,000,000 bytes",
       "not \"safe to delete\"",
+      "stats_reset",
     ]) {
       expect(evidence).toContain(column);
     }
@@ -251,6 +252,28 @@ describe("paket skill data-housekeeping", () => {
     const rollback = readSkill("templates/scripts/rollback.sql");
     expect(rollback).toContain("RENAME TO");
     expect(rollback).toContain("original_comment");
+  });
+
+  it("M2-R7 skill mandiri dan contoh psql inventaris read-only dengan batas waktu", () => {
+    const files: string[] = [];
+    const walk = (dir: string, prefix = ""): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const rel = `${prefix}${entry.name}`;
+        if (entry.isDirectory()) walk(join(dir, entry.name), `${rel}/`);
+        else files.push(rel);
+      }
+    };
+    walk(skillRoot);
+    for (const file of files) {
+      if (file === "CHANGELOG.md") continue;
+      const text = readFileSync(join(skillRoot, file), "utf8");
+      expect(text, file).not.toMatch(/docs\/v1|ops\/v1|architecture 02|\b0[0-9] §\d|§/);
+    }
+    const postgres = readSkill("references/postgres.md");
+    expect(postgres).toMatch(/SET default_transaction_read_only\s*=\s*on/i);
+    expect(postgres).toMatch(/SET statement_timeout\s*=\s*30000/i);
+    const evidence = readSkill("references/evidence.md");
+    expect(evidence).toContain("stats_reset");
   });
 
   it("M2-R3 checksum uji pulih tidak menggabungkan semua baris menjadi satu teks", () => {

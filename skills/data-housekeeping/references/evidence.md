@@ -7,7 +7,7 @@ Each check writes one CSV to `housekeeping/inventory/<YYYY-MM-DD>.csv`. File nam
 Header and columns:
 
 ```text
-schema,table,kind,source_id,partitions,data_bytes,index_bytes,row_estimate,reads_total,writes_total,last_read_at,referenced_by_fk,referenced_by_view
+schema,table,kind,source_id,partitions,data_bytes,index_bytes,row_estimate,reads_total,writes_total,last_read_at,referenced_by_fk,referenced_by_view,stats_reset
 ```
 
 | Column | Meaning |
@@ -22,12 +22,13 @@ schema,table,kind,source_id,partitions,data_bytes,index_bytes,row_estimate,reads
 | `last_read_at` | Timestamp from the source when available (PostgreSQL 16+), else empty; derive from inventory deltas when possible. |
 | `referenced_by_fk` | Semicolon-separated incoming FK references (`schema.table.constraint`), empty if none. |
 | `referenced_by_view` | Semicolon-separated views/materialized views depending on the table, empty if none. |
+| `stats_reset` | Database statistics reset time from `pg_stat_database`; empty if never reset or unknown. A change between inventory files means counters reset and deltas start again from the current value. |
 
 Use `queries/postgres/inventory.sql` for a fresh snapshot. Keep missing values empty/`null`; never turn unknown into 0. Never write passwords, connection URLs, or table row data into an inventory file.
 
 ## Activity and status rules
 
-Use the same rules as the application (architecture 02 §6):
+Use these rules (they match the application's snapshot status rules):
 
 - Compare a table (keyed by connection, schema, name) with the previous successful snapshot.
 - No earlier snapshot: read/write delta is `null`.

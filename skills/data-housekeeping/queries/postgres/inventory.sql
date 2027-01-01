@@ -12,11 +12,13 @@ SELECT n.nspname AS "schema",
   sum(coalesce(s.n_tup_ins,0) + coalesce(s.n_tup_upd,0) + coalesce(s.n_tup_del,0))::bigint AS writes_total,
   max(greatest((to_jsonb(s)->>'last_seq_scan')::timestamptz, (to_jsonb(s)->>'last_idx_scan')::timestamptz)) AS last_read_at,
   fk.referenced_by_fk,
-  vw.referenced_by_view
+  vw.referenced_by_view,
+  db.stats_reset
 FROM pg_class c
 JOIN pg_class r ON r.oid = CASE WHEN c.relispartition THEN pg_partition_root(c.oid) ELSE c.oid END
 JOIN pg_namespace n ON n.oid = r.relnamespace
 LEFT JOIN pg_stat_user_tables s ON s.relid = c.oid
+LEFT JOIN pg_stat_database db ON db.datname = current_database()
 LEFT JOIN LATERAL (
   SELECT coalesce(string_agg(x.ref, ';'), '') AS referenced_by_fk
   FROM (
@@ -41,5 +43,5 @@ LEFT JOIN LATERAL (
 ) vw ON true
 WHERE c.relkind IN ('r','m','p') AND n.nspname NOT IN ('pg_catalog','information_schema')
   AND n.nspname !~ '^pg_(toast|temp)'
-GROUP BY n.nspname, r.relname, r.oid, r.relkind, fk.referenced_by_fk, vw.referenced_by_view
+GROUP BY n.nspname, r.relname, r.oid, r.relkind, fk.referenced_by_fk, vw.referenced_by_view, db.stats_reset
 ORDER BY 1,2;
