@@ -152,4 +152,36 @@ describe("tata letak peta (M3-L2)", () => {
       expect(box.height).toBeGreaterThanOrEqual(0);
     }
   });
+
+  it("M3-N3 dan M3-N2 kapasitas terlampaui dan tidak diketahui tidak membuat luas negatif", () => {
+    const exceeded = buildMapLayout({
+      width: 1000,
+      height: 600,
+      outerBytes: 312 * GB,
+      systemBytes: 12 * GB,
+      outsideBytes: null,
+      emptyBytes: 0,
+      tables: [table(1, "sales", "orders", 300 * GB)],
+    });
+    expect(exceeded.categories.map((c) => c.key)).toEqual(["system"]);
+    for (const box of [...exceeded.schemas.flatMap((s) => s.tables), ...exceeded.categories]) {
+      expect(box.width).toBeGreaterThanOrEqual(0);
+      expect(box.height).toBeGreaterThanOrEqual(0);
+    }
+    const unknown = buildMapLayout({
+      width: 1000,
+      height: 600,
+      outerBytes: 312 * GB,
+      systemBytes: 12 * GB,
+      outsideBytes: null,
+      emptyBytes: null,
+      tables: [table(1, "sales", "orders", 300 * GB)],
+    });
+    expect(unknown.categories.map((c) => c.key)).toEqual(["system"]);
+    const total = [...unknown.schemas.flatMap((s) => s.tables), ...unknown.categories].reduce(
+      (sum, box) => sum + box.width * box.height,
+      0,
+    );
+    expect(total).toBeCloseTo(600_000, 1);
+  });
 });
