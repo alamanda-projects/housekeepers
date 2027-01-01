@@ -60,6 +60,9 @@ export interface Copy {
   detail: {
     back: string;
     hint: string;
+    copyName: string;
+    copied: string;
+    copyFailed: string;
     size: string;
     dataIndex: string;
     rows: string;

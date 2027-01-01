@@ -95,6 +95,9 @@ const id: Copy = {
   detail: {
     back: "< Kembali",
     hint: "Klik kotak untuk melihat detail table.",
+    copyName: "Salin nama",
+    copied: "Nama disalin",
+    copyFailed: "Clipboard tidak tersedia. Salin nama dari kotak ini:",
     size: "Ukuran",
     dataIndex: "data {data} · index {index}",
     rows: "Baris",

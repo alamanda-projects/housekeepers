@@ -499,4 +499,31 @@ test.describe("M3 rework layar", () => {
     expect(after).toEqual({ ...before, focused: true });
   });
 
+  test("M3-R8 Salin nama menyalin dan memberi umpan balik; tetap berguna bila clipboard ditolak", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/?connection=toko-produksi&view=map");
+    await page.getByRole("button", { name: /^logs\.audit_2023 / }).click();
+    const copyButton = page.getByRole("button", { name: "Salin nama" });
+    await expect(copyButton).toBeVisible();
+    await copyButton.click();
+    await expect(page.getByText("Nama disalin")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("logs.audit_2023");
+
+    const page2 = await context.newPage();
+    await page2.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: () => Promise.reject(new Error("denied")) },
+      });
+    });
+    await page2.goto("/?connection=toko-produksi&view=map");
+    await page2.getByRole("button", { name: /^logs\.audit_2023 / }).click();
+    await page2.getByRole("button", { name: "Salin nama" }).click();
+    await expect(page2.getByText(/Clipboard tidak tersedia/)).toBeVisible();
+    const manual = page2.getByRole("textbox", { name: "Salin nama" });
+    await expect(manual).toHaveValue("logs.audit_2023");
+    expect(await manual.getAttribute("readonly")).not.toBeNull();
+    await page2.close();
+  });
+
 });

@@ -95,6 +95,9 @@ const en: Copy = {
   detail: {
     back: "< Back",
     hint: "Click a box to see table details.",
+    copyName: "Copy name",
+    copied: "Name copied",
+    copyFailed: "Clipboard is not available. Copy the name from this box:",
     size: "Size",
     dataIndex: "data {data} · index {index}",
     rows: "Rows",

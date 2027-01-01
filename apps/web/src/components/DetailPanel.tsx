@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Copy } from "@/lib/copy/types";
 import type { Locale } from "@/lib/copy";
 import type { OverviewTable, SnapshotInfo } from "@/lib/app-data";
@@ -22,6 +22,11 @@ export default function DetailPanel({
   locale,
 }: DetailPanelProps) {
   const [showSources, setShowSources] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+
+  useEffect(() => {
+    setCopyState("idle");
+  }, [table?.id]);
 
   if (!table) {
     return <p className="text-sm text-[var(--muted-foreground)]">{copy.detail.hint}</p>;
@@ -29,6 +34,23 @@ export default function DetailPanel({
 
   const status = copy.status.notEnoughData;
   const warnings = snapshot?.warnings ?? [];
+  const fullName = `${table.schema}.${table.name}`;
+
+  const handleCopyName = async () => {
+    try {
+      if (
+        typeof navigator === "undefined" ||
+        !navigator.clipboard ||
+        typeof navigator.clipboard.writeText !== "function"
+      ) {
+        throw new Error("clipboard unavailable");
+      }
+      await navigator.clipboard.writeText(fullName);
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    }
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -71,15 +93,41 @@ export default function DetailPanel({
         </dd>
       </dl>
 
-      <div>
-        <button
-          type="button"
-          aria-expanded={showSources}
-          onClick={() => setShowSources((value) => !value)}
-          className="border border-current px-2 py-1 text-sm"
-        >
-          {copy.detail.sourcesButton}
-        </button>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => void handleCopyName()}
+            className="border border-current px-2 py-1 text-sm"
+          >
+            {copy.detail.copyName}
+          </button>
+          <button
+            type="button"
+            aria-expanded={showSources}
+            onClick={() => setShowSources((value) => !value)}
+            className="border border-current px-2 py-1 text-sm"
+          >
+            {copy.detail.sourcesButton}
+          </button>
+        </div>
+        {copyState === "copied" && (
+          <p role="status" className="text-sm">
+            {copy.detail.copied}
+          </p>
+        )}
+        {copyState === "failed" && (
+          <div role="status" className="space-y-1 text-sm">
+            <p>{copy.detail.copyFailed}</p>
+            <input
+              readOnly
+              value={fullName}
+              aria-label={copy.detail.copyName}
+              onFocus={(event) => event.currentTarget.select()}
+              className="w-full border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs"
+            />
+          </div>
+        )}
         {showSources && (
           <section className="mt-2 space-y-2 border border-[var(--border)] p-2 text-xs">
             <h3 className="font-semibold">{copy.detail.sourcesTitle}</h3>

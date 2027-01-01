@@ -31,7 +31,10 @@ const snapshot: SnapshotInfo = {
   warnings: ["REPLICA_STATS"],
 };
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("panel detail (M3-L4)", () => {
   it("M3-L4 panel tanpa pilihan hanya berisi petunjuk, bukan klaim aman", () => {
@@ -69,6 +72,37 @@ describe("panel detail (M3-L4)", () => {
     );
     expect(screen.getByText("tidak tersedia")).toBeTruthy();
     expect(screen.queryByText("± 0")).toBeNull();
+  });
+
+  it("M3-R8 Salin nama menyalin nama lengkap dan memberi umpan balik", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    render(
+      <DetailPanel table={table} snapshot={snapshot} onBack={vi.fn()} copy={id} locale="id" />,
+    );
+    const button = screen.getByRole("button", { name: "Salin nama" });
+    fireEvent.click(button);
+    expect(writeText).toHaveBeenCalledWith("logs.<b>audit_2023</b>");
+    expect(await screen.findByText("Nama disalin")).toBeTruthy();
+  });
+
+  it("M3-R8 Salin nama tetap berguna saat clipboard ditolak", async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error("denied"));
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    render(
+      <DetailPanel table={table} snapshot={snapshot} onBack={vi.fn()} copy={id} locale="id" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Salin nama" }));
+    expect(await screen.findByText(/Clipboard tidak tersedia/)).toBeTruthy();
+    const input = screen.getByRole("textbox", { name: "Salin nama" }) as HTMLInputElement;
+    expect(input.value).toBe("logs.<b>audit_2023</b>");
+    expect(input.readOnly).toBe(true);
   });
 
   it("M3-L4 Sumber angka menjelaskan view, kolom, waktu snapshot, reset, dan peringatan REPLICA_STATS", () => {
