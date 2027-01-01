@@ -321,4 +321,45 @@ describe("tata letak peta (M3-L2)", () => {
     );
     expect(total).toBeCloseTo(600_000, 1);
   });
+  it("M3-R10 5.000 table banyak schema beragam ukuran: jumlah kotak dan +N lain tepat 5.000", () => {
+    const tables: MapTableInput[] = [];
+    let id = 1;
+    for (let s = 0; s < 20; s++) {
+      for (let j = 0; j < 250; j++) {
+        const gb = 1000 / ((j + 1) * (j + 1));
+        tables.push(
+          table(id++, `schema_${String(s).padStart(2, "0")}`, `table_${String(j).padStart(3, "0")}`, Math.round(gb * GB)),
+        );
+      }
+    }
+    const tableBytes = tables.reduce((sum, item) => sum + (item.bytes ?? 0), 0);
+    const layout = buildMapLayout({
+      width: 900,
+      height: 540,
+      outerBytes: Math.round(tableBytes * 1.3),
+      systemBytes: Math.round(tableBytes * 0.04),
+      outsideBytes: null,
+      emptyBytes: Math.round(tableBytes * 0.26),
+      tables,
+    });
+    expect(layout.schemas).toHaveLength(20);
+    let total = 0;
+    let tableBoxes = 0;
+    let otherBoxes = 0;
+    for (const schema of layout.schemas) {
+      for (const box of schema.tables) {
+        if (box.kind === "table") {
+          tableBoxes += 1;
+          total += 1;
+        } else {
+          otherBoxes += 1;
+          total += box.count;
+        }
+      }
+    }
+    expect(total).toBe(5000);
+    expect(tableBoxes).toBeGreaterThan(0);
+    expect(otherBoxes).toBeGreaterThan(0);
+  });
+
 });
