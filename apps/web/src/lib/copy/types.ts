@@ -11,6 +11,7 @@ export interface Copy {
   common: {
     unavailable: string;
     loading: string;
+    retry: string;
   };
   nav: {
     map: string;

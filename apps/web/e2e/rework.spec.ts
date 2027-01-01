@@ -305,4 +305,43 @@ test.describe("M3 rework layar", () => {
     await expect(helpButton).toBeFocused();
   });
 
+  test("M3-R6 gagal memuat koneksi menampilkan penyebab dan tombol coba lagi", async ({ page }) => {
+    let fail = true;
+    await page.route("**/api/connections/kecil/overview", async (route) => {
+      if (fail) {
+        await route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({ ok: false, error: { code: "UNKNOWN", message: "x" } }),
+        });
+      } else {
+        await route.continue();
+      }
+    });
+    await page.goto("/?connection=toko-produksi&view=map");
+    await page.getByLabel("Koneksi").selectOption("kecil");
+    await expect(page.getByText("Koneksi gagal karena sebab yang tidak dikenal.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Coba lagi" })).toBeVisible();
+    await expect(page.getByText("Memuat…")).toHaveCount(0);
+    fail = false;
+    await page.getByRole("button", { name: "Coba lagi" }).click();
+    await expect(page.getByText(/terpakai \(<1%\)/)).toBeVisible();
+    await expect(page.getByLabel("Koneksi")).toHaveValue("kecil");
+  });
+
+  test("M3-R6 jawaban koneksi sebelumnya yang terlambat tidak menimpa koneksi sekarang", async ({ page }) => {
+    await page.goto("/?connection=toko-produksi&view=map");
+    await page.route("**/api/connections/kecil/overview", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await route.continue();
+    });
+    await page.getByLabel("Koneksi").selectOption("kecil");
+    await page.getByLabel("Koneksi").selectOption("toko-produksi");
+    await expect(page.getByText("332 GB dari 500 GB terpakai (66%)")).toBeVisible();
+    await page.waitForTimeout(900);
+    await expect(page.getByText("332 GB dari 500 GB terpakai (66%)")).toBeVisible();
+    await expect(page.getByText(/terpakai \(<1%\)/)).toHaveCount(0);
+    await expect(page.getByLabel("Koneksi")).toHaveValue("toko-produksi");
+  });
+
 });

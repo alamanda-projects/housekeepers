@@ -45,6 +45,7 @@ const id: Copy = {
   common: {
     unavailable: "tidak tersedia",
     loading: "Memuat…",
+    retry: "Coba lagi",
   },
   nav: {
     map: "Peta",

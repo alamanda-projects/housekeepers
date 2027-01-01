@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ConnectionSummary, OverviewData, OverviewTable } from "@/lib/app-data";
 import type { Locale } from "@/lib/copy";
+import type { Copy } from "@/lib/copy/types";
 import { getCopy } from "@/lib/copy";
 import { fill, formatAge, formatBytesValue } from "@/lib/format";
 import MapView from "./MapView";
@@ -20,6 +21,27 @@ interface UrlState {
 }
 
 const SORTS: SortKey[] = ["size-desc", "size-asc", "name-asc", "name-desc"];
+
+type ConnectionErrorKey = keyof Copy["connectionErrors"];
+const CONNECTION_ERROR_KEYS: ConnectionErrorKey[] = [
+  "AUTH_FAILED",
+  "UNREACHABLE",
+  "DATABASE_NOT_FOUND",
+  "PERMISSION_DENIED",
+  "TIMEOUT",
+  "UNSUPPORTED_VERSION",
+  "UNKNOWN",
+];
+
+function connectionErrorKey(body: unknown): ConnectionErrorKey {
+  if (typeof body !== "object" || body === null) return "UNKNOWN";
+  const record = body as { error?: { code?: unknown } };
+  const code = record.error?.code;
+  if (typeof code === "string" && (CONNECTION_ERROR_KEYS as string[]).includes(code)) {
+    return code as ConnectionErrorKey;
+  }
+  return "UNKNOWN";
+}
 
 function parseState(
   query: Record<string, string | undefined>,
@@ -92,13 +114,15 @@ export default function AppShell({
   const [state, setState] = useState<UrlState>(initialState);
   const [overview, setOverview] = useState<OverviewData | null>(initialOverview);
   const [loading, setLoading] = useState(false);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadError, setLoadError] = useState<ConnectionErrorKey | null>(null);
   const [narrow, setNarrow] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [capacityHelpOpen, setCapacityHelpOpen] = useState(false);
   const [now, setNow] = useState(initialNow);
   const overviewRef = useRef<OverviewData | null>(initialOverview);
   const lastTableRef = useRef<number | null>(null);
+  const requestIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
   const panelRef = useRef<HTMLElement>(null);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
   const helpDialogRef = useRef<HTMLDivElement>(null);
@@ -203,22 +227,36 @@ export default function AppShell({
   };
 
   const loadConnection = useCallback(async (name: string) => {
+    const requestId = ++requestIdRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setLoading(true);
-    setLoadFailed(false);
+    setLoadError(null);
     try {
-      const res = await fetch(`/api/connections/${encodeURIComponent(name)}/overview`);
-      const body = await res.json();
-      if (body.ok) {
-        setOverview(body.data as OverviewData);
+      const res = await fetch(`/api/connections/${encodeURIComponent(name)}/overview`, {
+        signal: controller.signal,
+      });
+      const body: unknown = await res.json().catch(() => null);
+      if (requestId !== requestIdRef.current) return;
+      if (
+        typeof body === "object" &&
+        body !== null &&
+        (body as { ok?: unknown }).ok === true
+      ) {
+        setOverview((body as { data: OverviewData }).data);
+        setLoadError(null);
       } else {
         setOverview(null);
-        setLoadFailed(true);
+        setLoadError(connectionErrorKey(body));
       }
-    } catch {
+    } catch (err) {
+      if (requestId !== requestIdRef.current) return;
+      if ((err as { name?: string } | null)?.name === "AbortError") return;
       setOverview(null);
-      setLoadFailed(true);
+      setLoadError("UNKNOWN");
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   }, []);
 
@@ -386,18 +424,33 @@ export default function AppShell({
     connections.find((item) => item.name === state.connection) ?? connections[0];
 
   let mainState: React.ReactNode = null;
-  if (!overview || loading) {
+  if (loading) {
     mainState = <p className="p-4 text-sm">{copy.common.loading}</p>;
-  } else if (loadFailed) {
+  } else if (loadError) {
+    const info = copy.connectionErrors[loadError] ?? copy.connectionErrors.UNKNOWN;
     mainState = (
-      <p className="p-4 text-sm">{copy.connectionErrors.UNKNOWN.cause}</p>
+      <div className="space-y-2 p-4 text-sm">
+        <p>{info.cause}</p>
+        <p>{info.fix}</p>
+        <button
+          type="button"
+          onClick={() => void loadConnection(state.connection)}
+          className="border border-current px-2 py-1 text-sm"
+        >
+          {copy.common.retry}
+        </button>
+      </div>
     );
+  } else if (!overview) {
+    mainState = <p className="p-4 text-sm">{copy.common.loading}</p>;
   } else if (!overview.snapshot) {
     if (overview.latestAttempt && !overview.latestAttempt.ok) {
-      const code = overview.latestAttempt.errorCode as
-        | keyof typeof copy.connectionErrors
-        | null;
-      const info = copy.connectionErrors[code ?? "UNKNOWN"] ?? copy.connectionErrors.UNKNOWN;
+      const rawCode = overview.latestAttempt.errorCode;
+      const code: ConnectionErrorKey =
+        typeof rawCode === "string" && (CONNECTION_ERROR_KEYS as string[]).includes(rawCode)
+          ? (rawCode as ConnectionErrorKey)
+          : "UNKNOWN";
+      const info = copy.connectionErrors[code] ?? copy.connectionErrors.UNKNOWN;
       mainState = (
         <div className="space-y-2 p-4 text-sm">
           <p>{info.cause}</p>

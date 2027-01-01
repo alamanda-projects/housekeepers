@@ -45,6 +45,7 @@ const en: Copy = {
   common: {
     unavailable: "not available",
     loading: "Loading…",
+    retry: "Try again",
   },
   nav: {
     map: "Map",
