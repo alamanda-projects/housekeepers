@@ -1,0 +1,91 @@
+# data-housekeeping
+
+Evidence-based data housekeeping for PostgreSQL, for Claude Code and OpenCode. The skill inventories table metadata, checks owners and retention, proposes `keep`, `needs_owner`, `dispose_due`, `observe`, `optimize`, `archive`, or `dispose`, records human decisions, and prepares archive, verify, quarantine, drop, and rollback scripts for a human to run.
+
+It reads metadata only. It never reads table contents and never changes the source database. A read-only database user is the real safety layer.
+
+## What you get
+
+Results live in the user's repository under `housekeeping/`:
+
+```text
+housekeeping/
+  policy.yaml
+  register.yaml
+  inventory/2027-01-05.csv
+  decisions/2027-01-05-logs.audit_2023.md
+  scripts/2027-01-05-logs.audit_2023/{1-archive,2-verify,3-quarantine,4-drop,rollback}.sql
+```
+
+## Install
+
+Node.js 22 or newer is recommended for the skill installers.
+
+### npx skills
+
+From the cloned repository, install the skill from its local path into the current project:
+
+```sh
+npx skills add ./skills/data-housekeeping --skill data-housekeeping -a claude-code -a opencode
+```
+
+From GitHub (when the repository is reachable as `alamanda-projects/housekeepers`):
+
+```sh
+npx skills add alamanda-projects/housekeepers --skill data-housekeeping -a claude-code -a opencode
+```
+
+### GitHub CLI (`gh skill`, public preview; requires GitHub CLI 2.90.0 or newer)
+
+From the cloned repository root, the local path discovers `skills/data-housekeeping/SKILL.md`; hidden directories such as `.claude/skills/` are ignored unless `--allow-hidden-dirs` is passed, so only `data-housekeeping` is installed:
+
+```sh
+gh skill install . data-housekeeping --from-local --agent claude-code
+gh skill install . data-housekeeping --from-local --agent opencode
+```
+
+From GitHub:
+
+```sh
+gh skill install alamanda-projects/housekeepers data-housekeeping --agent claude-code
+gh skill install alamanda-projects/housekeepers data-housekeeping --agent opencode
+```
+
+### Claude Code plugin marketplace
+
+The skill folder is also a single-plugin marketplace:
+
+```sh
+claude plugin marketplace add ./skills/data-housekeeping
+claude plugin install data-housekeeping@housekeepers
+```
+
+Validate the marketplace locally with:
+
+```sh
+claude plugin validate --strict ./skills/data-housekeeping
+```
+
+## Use
+
+Ask your agent to inspect unused tables, review retention, or prepare a housekeeping decision. Provide a read-only PostgreSQL connection through the environment (for example `HOUSEKEEPERS_DATABASE_URL` or `DATABASE_URL`); never put a URL or password in files under `housekeeping/`.
+
+Example prompts:
+
+- "Periksa table yang tidak terpakai."
+- "Tinjau retensi table ini dan siapkan keputusan arsip."
+- "Buat skrip arsip untuk table ini setelah saya setujui."
+
+Before the first run, create a read-only PostgreSQL user. See [references/postgres.md](references/postgres.md).
+
+## Contents
+
+- `SKILL.md` — concise workflow, gates, and hard rules.
+- `references/` — roles, retention, evidence, PostgreSQL guide, and DAMA-DMBOK mapping.
+- `queries/postgres/` — metadata-only SQL queries.
+- `templates/` — policy, register, decision, report, and five script templates.
+- `CHANGELOG.md`, `LICENSE` — version history and MIT license.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
