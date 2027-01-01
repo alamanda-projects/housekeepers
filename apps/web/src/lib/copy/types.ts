@@ -70,6 +70,7 @@ export interface Copy {
     title: string;
     empty: string;
     notAssessed: string;
+    notAssessedOne: string;
     growthNotAssessed: string;
     showAll: string;
     backToAll: string;
@@ -79,11 +80,14 @@ export interface Copy {
     filterGrowingFast: string;
     growthInvolved: string;
     noReadsReason: string;
+    noReadsReasonOne: string;
     noReadsObserved: string;
+    noReadsObservedOne: string;
     growingFastest: string;
     stillWritten: string;
     evidenceRead: string;
     evidenceObserved: string;
+    evidenceObservedOne: string;
     evidenceGrowthBaseline: string;
     evidenceGrowthNew: string;
   };
@@ -154,6 +158,7 @@ export interface Copy {
     today: string;
     yesterday: string;
     moreThanDaysAgo: string;
+    moreThanDaysAgoOne: string;
   };
   help: {
     title: string;

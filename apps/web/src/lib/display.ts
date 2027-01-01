@@ -83,7 +83,11 @@ export function formatLastSeen(
     input.connectionObservedSince !== null &&
     input.firstSeenAt <= input.connectionObservedSince;
   if (sinceStart && observedDays >= 1) {
-    return fill(copy.time.moreThanDaysAgo, { n: observedDays });
+    const template =
+      observedDays === 1
+        ? copy.time.moreThanDaysAgoOne
+        : copy.time.moreThanDaysAgo;
+    return fill(template, { n: observedDays });
   }
   return short ? "-" : copy.common.unavailable;
 }
@@ -113,6 +117,10 @@ export function topGrowingFastBytes(items: AttentionItem[]): number | null {
   return top;
 }
 
+export function formatAttentionNotAssessed(n: number, copy: Copy): string {
+  return fill(n === 1 ? copy.attention.notAssessedOne : copy.attention.notAssessed, { n });
+}
+
 export function attentionReasonLines(
   item: AttentionItem,
   topGrowthBytes: number | null,
@@ -121,9 +129,17 @@ export function attentionReasonLines(
   const lines: string[] = [];
   if (item.reasons.includes("noReads")) {
     if (item.status.reference === "lastRead") {
-      lines.push(fill(copy.attention.noReadsReason, { days: item.status.ageDays }));
+      const template =
+        item.status.ageDays === 1
+          ? copy.attention.noReadsReasonOne
+          : copy.attention.noReadsReason;
+      lines.push(fill(template, { days: item.status.ageDays }));
     } else {
-      lines.push(fill(copy.attention.noReadsObserved, { days: item.status.ageDays }));
+      const template =
+        item.status.ageDays === 1
+          ? copy.attention.noReadsObservedOne
+          : copy.attention.noReadsObserved;
+      lines.push(fill(template, { days: item.status.ageDays }));
     }
   }
   if (item.reasons.includes("growingFast")) {
@@ -150,7 +166,12 @@ export function attentionEvidenceLines(
   const lines: string[] = [];
   const readWhen =
     item.status.reference === "observed"
-      ? fill(copy.time.moreThanDaysAgo, { n: item.status.ageDays })
+      ? fill(
+          item.status.ageDays === 1
+            ? copy.time.moreThanDaysAgoOne
+            : copy.time.moreThanDaysAgo,
+          { n: item.status.ageDays },
+        )
       : formatLastSeen(
           {
             at: item.lastReadAt,
@@ -164,7 +185,14 @@ export function attentionEvidenceLines(
           false,
         );
   lines.push(fill(copy.attention.evidenceRead, { when: readWhen }));
-  lines.push(fill(copy.attention.evidenceObserved, { n: item.observedDays }));
+  lines.push(
+    fill(
+      item.observedDays === 1
+        ? copy.attention.evidenceObservedOne
+        : copy.attention.evidenceObserved,
+      { n: item.observedDays },
+    ),
+  );
   if (item.reasons.includes("growingFast")) {
     const current = formatBytesValue(item.bytes, locale);
     if (item.growth.isNew) {

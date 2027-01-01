@@ -250,6 +250,24 @@ describe("panel perlu perhatian (M5-L2)", () => {
     expect(screen.getByText(/3 table belum bisa dinilai/)).toBeTruthy();
   });
 
+  it("M5-R5 bahasa Inggris memakai bentuk tunggal untuk jumlah satu", () => {
+    renderPanel({ items: [], unassessedCount: 1, copy: en, locale: "en" });
+    expect(
+      screen.getByText(
+        "1 table cannot be assessed yet because there has not been enough observation.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/1 tables/)).toBeNull();
+    cleanup();
+
+    renderPanel({ items: [], unassessedCount: 2, copy: en, locale: "en" });
+    expect(
+      screen.getByText(
+        "2 tables cannot be assessed yet because there has not been enough observation.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("M5-R3 pertumbuhan belum bisa dinilai saat koneksi diamati kurang dari 30 hari, juga saat daftar berisi", () => {
     const observed = NOW - 10 * 86_400_000;
     renderPanel({ items: [], snapshotTakenAt: NOW, connectionObservedSince: observed });

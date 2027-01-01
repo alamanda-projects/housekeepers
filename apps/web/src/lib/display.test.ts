@@ -114,4 +114,64 @@ describe("display", () => {
     expect(evidenceEn).toContain("Read > 200 days ago");
     expect(evidenceEn).not.toContain("Read 212 days ago");
   });
+
+  it("M5-R5 kalimat berjumlah satu di bahasa Inggris memakai bentuk tunggal", () => {
+    const oneDay: AttentionItem = {
+      id: 1,
+      schema: "logs",
+      name: "satu",
+      bytes: 2_000_000_000,
+      reasons: ["noReads"],
+      involvedBytes: 2_000_000_000,
+      involvedBasis: "size",
+      status: {
+        kind: "noReads",
+        ageDays: 1,
+        reference: "lastRead",
+        referenceAt: NOW - 86_400_000,
+      },
+      growth: {
+        deltaBytes: 0,
+        baselineBytes: 2_000_000_000,
+        isNew: false,
+        growingFast: false,
+      },
+      lastReadAt: NOW - 86_400_000,
+      lastReadSource: "source",
+      lastWriteAt: null,
+      observedSince: NOW - 86_400_000,
+      firstSeenAt: NOW - 86_400_000,
+      observedDays: 1,
+      stillWritten: null,
+    };
+    expect(attentionReasonLines(oneDay, null, en).join(" | ")).toContain(
+      "not read for 1 day",
+    );
+    expect(attentionReasonLines(oneDay, null, en).join(" | ")).not.toContain(
+      "1 days",
+    );
+    const observedItem: AttentionItem = {
+      ...oneDay,
+      lastReadAt: null,
+      lastReadSource: null,
+      status: {
+        kind: "noReads",
+        ageDays: 1,
+        reference: "observed",
+        referenceAt: NOW - 86_400_000,
+      },
+    };
+    expect(attentionReasonLines(observedItem, null, en).join(" | ")).toContain(
+      "not read for > 1 day",
+    );
+    expect(
+      attentionEvidenceLines(observedItem, NOW, NOW - 86_400_000, en, "en").join(" | "),
+    ).toContain("Observed 1 day");
+    expect(
+      attentionEvidenceLines(observedItem, NOW, NOW - 86_400_000, en, "en").join(" | "),
+    ).not.toContain("1 days");
+    expect(
+      attentionEvidenceLines(observedItem, NOW, NOW - 86_400_000, id, "id").join(" | "),
+    ).toContain("Diamati 1 hari");
+  });
 });

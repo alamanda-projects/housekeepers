@@ -3,12 +3,12 @@
 import type { Copy } from "@/lib/copy/types";
 import type { Locale } from "@/lib/copy";
 import type { AttentionItem } from "@/lib/history/attention";
-import { fill } from "@/lib/format";
 import { canAssessGrowth } from "@/lib/history/growth";
 import {
   attentionEvidenceLines,
   attentionReasonLines,
   formatAttentionInvolved,
+  formatAttentionNotAssessed,
   topGrowingFastBytes,
 } from "@/lib/display";
 
@@ -91,7 +91,7 @@ export default function NeedsAttentionPanel({
       )}
       {unassessedCount > 0 && (
         <p className="mt-2 text-xs text-[var(--muted-foreground)]">
-          {fill(copy.attention.notAssessed, { n: unassessedCount })}
+          {formatAttentionNotAssessed(unassessedCount, copy)}
         </p>
       )}
       {!growthAssessable && (

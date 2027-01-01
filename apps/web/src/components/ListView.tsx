@@ -12,6 +12,7 @@ import {
   attentionEvidenceLines,
   attentionReasonLines,
   formatAttentionInvolved,
+  formatAttentionNotAssessed,
   formatLastSeen,
   formatListGrowth,
   statusCopy,
@@ -244,7 +245,7 @@ export default function ListView({
         )}
         {unassessedCount > 0 && (
           <p className="mt-2 text-xs text-[var(--muted-foreground)]">
-            {fill(copy.attention.notAssessed, { n: unassessedCount })}
+            {formatAttentionNotAssessed(unassessedCount, copy)}
           </p>
         )}
         {!growthAssessable && (
