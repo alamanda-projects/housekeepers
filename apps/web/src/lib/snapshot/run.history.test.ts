@@ -117,7 +117,7 @@ describe("riwayat dengan PostgreSQL sungguhan (M4-P4, M4-P5)", () => {
       expect(row.lastReadSource).toBe("delta");
       expect(row.lastReadAt).toBe(clock);
 
-      const overview = getConnectionOverview(db, config, "toko", clock + 60_000);
+      const overview = getConnectionOverview(db, config, "toko");
       const table = overview?.tables.find(
         (item) => item.schema === "public" && item.name === "buku",
       );

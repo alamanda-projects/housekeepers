@@ -20,6 +20,7 @@ interface ListViewProps {
   sort: SortKey;
   schemaFilter: string | null;
   now: number;
+  snapshotAt: number;
   connectionObservedSince: number | null;
   onClearSchemaFilter: () => void;
   onQuery: (value: string) => void;
@@ -76,6 +77,7 @@ export default function ListView({
   sort,
   schemaFilter,
   now,
+  snapshotAt,
   connectionObservedSince,
   onClearSchemaFilter,
   onQuery,
@@ -215,6 +217,7 @@ export default function ListView({
                   firstSeenAt: table.firstSeenAt,
                   connectionObservedSince,
                   now,
+                  observedUntil: snapshotAt,
                 },
                 copy,
                 true,
@@ -226,6 +229,7 @@ export default function ListView({
                   firstSeenAt: table.firstSeenAt,
                   connectionObservedSince,
                   now,
+                  observedUntil: snapshotAt,
                 },
                 copy,
                 true,

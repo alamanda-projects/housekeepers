@@ -745,7 +745,8 @@ export default function AppShell({
               query={state.q}
               sort={state.sort}
               schemaFilter={state.schema}
-              now={snapshot?.takenAt ?? now}
+              now={now}
+              snapshotAt={snapshot?.takenAt ?? now}
               connectionObservedSince={overview.connectionObservedSince}
               onClearSchemaFilter={() =>
                 applyState({ ...state, schema: null }, "replace")
@@ -867,7 +868,7 @@ export default function AppShell({
             table={selectedTable}
             snapshot={snapshot}
             series={detailSeries}
-            now={snapshot?.takenAt ?? now}
+            now={now}
             connectionObservedSince={overview?.connectionObservedSince ?? null}
             onBack={closeTable}
             copy={copy}

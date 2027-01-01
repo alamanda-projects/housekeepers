@@ -400,10 +400,8 @@ export function getConnectionOverview(
   db: Database.Database,
   config: AppConfig,
   name: string,
-  now: number = Date.now(),
 ): OverviewData | null {
   // Calculations follow the last successful snapshot, not the wall clock (M4-R3).
-  void now;
   const type = typeOfConnection(db, config, name);
   if (!type) return null;
 
@@ -506,10 +504,8 @@ export function getTableDetail(
   config: AppConfig,
   connectionName: string,
   tableId: number,
-  now: number = Date.now(),
 ): TableDetailData | null {
   // Calculations follow the last successful snapshot, not the wall clock (M4-R3).
-  void now;
   const type = typeOfConnection(db, config, connectionName);
   if (!type) return null;
   const success = getLatestSuccess(db, connectionName);

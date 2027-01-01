@@ -145,7 +145,7 @@ describe("perbaikan app-data M4-R3, R6, R8", () => {
     );
     saveSnapshot(db, failedInput(now));
 
-    const overview = getConnectionOverview(db, config, "toko", now);
+    const overview = getConnectionOverview(db, config, "toko");
     expect(overview).not.toBeNull();
     const row = overview!.tables[0];
     expect(row.status.kind).toBe("active");
@@ -158,7 +158,7 @@ describe("perbaikan app-data M4-R3, R6, R8", () => {
     expect(overview!.usedGrowth30Bytes).toBe(38 * GB);
     expect(overview!.fullEstimate).toEqual({ days: 126, months: 4, rangeDays: 30 });
 
-    const detail = getTableDetail(db, config, "toko", row.id, now);
+    const detail = getTableDetail(db, config, "toko", row.id);
     expect(detail?.table.status.kind).toBe("active");
     expect(detail?.table.status.ageDays).toBe(1);
     db.close();
@@ -193,7 +193,7 @@ describe("perbaikan app-data M4-R3, R6, R8", () => {
       }),
     );
 
-    const overview = getConnectionOverview(db, config, "toko", now);
+    const overview = getConnectionOverview(db, config, "toko");
     expect(overview?.box?.source).toBe("node_exporter");
     expect(overview?.box?.usedBytes).toBe(currentUsed);
     expect(overview?.usedGrowth30Bytes).toBeNull();
@@ -205,13 +205,13 @@ describe("perbaikan app-data M4-R3, R6, R8", () => {
     const db = tempDb();
     const t0 = Date.UTC(2027, 5, 30);
     saveSnapshot(db, input(t0));
-    const overviewOne = getConnectionOverview(db, config, "toko", t0);
+    const overviewOne = getConnectionOverview(db, config, "toko");
     expect(overviewOne?.snapshotCount).toBe(1);
     expect(overviewOne?.hasHistory).toBe(false);
 
     const later = t0 + 10 * DAY;
     saveSnapshot(db, input(later, { readsTotal: 20 }));
-    const overviewLater = getConnectionOverview(db, config, "toko", later);
+    const overviewLater = getConnectionOverview(db, config, "toko");
     expect(overviewLater?.snapshotCount).toBe(1);
     expect(overviewLater?.hasHistory).toBe(true);
     db.close();

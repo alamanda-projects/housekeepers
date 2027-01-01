@@ -88,7 +88,7 @@ describe("app-data riwayat (M4-L4)", () => {
     saveSnapshot(db, input(monthAgo, 74 * GB, 86 * GB, 198 * GB, now - 2 * DAY));
     saveSnapshot(db, input(now, 96 * GB, 108 * GB, 160 * GB, now - 2 * DAY));
 
-    const overview = getConnectionOverview(db, config, "toko", now);
+    const overview = getConnectionOverview(db, config, "toko");
     expect(overview).not.toBeNull();
     expect(overview?.connectionObservedSince).toBe(old);
     expect(overview?.usedGrowth30Bytes).toBe(38 * GB);
@@ -104,7 +104,7 @@ describe("app-data riwayat (M4-L4)", () => {
     expect(table?.lastReadAt).toBe(now - 2 * DAY);
     expect(table?.lastReadSource).toBe("source");
 
-    const detail = getTableDetail(db, config, "toko", table!.id, now);
+    const detail = getTableDetail(db, config, "toko", table!.id);
     expect(detail?.table.status.kind).toBe("active");
     expect(detail?.table.growth.deltaBytes).toBe(22 * GB);
     expect(detail?.connectionObservedSince).toBe(old);
@@ -153,7 +153,7 @@ describe("app-data riwayat (M4-L4)", () => {
       },
     });
 
-    const overview = getConnectionOverview(db, config, "toko", now);
+    const overview = getConnectionOverview(db, config, "toko");
     expect(overview?.tables[0].readsDelta).toBeNull();
     expect(overview?.tables[0].writesDelta).toBeNull();
     expect(overview?.tables[0].growth.deltaBytes).toBeNull();

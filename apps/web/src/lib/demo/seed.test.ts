@@ -35,7 +35,7 @@ describe("data contoh demo (M4-L5, M4-P6)", () => {
     });
     const db = openDatabase(result.dbFile);
     try {
-      const overview = getConnectionOverview(db, config, "toko-produksi", NOW);
+      const overview = getConnectionOverview(db, config, "toko-produksi");
       expect(overview).not.toBeNull();
       expect(overview?.tables).toHaveLength(26);
       expect(overview?.connectionObservedSince).toBe(NOW - 240 * DAY);
@@ -115,7 +115,7 @@ describe("data contoh demo (M4-L5, M4-P6)", () => {
       expect(imported.lastReadAt).toBeNull();
       expect(imported.lastWriteAt).toBe(NOW - DAY);
 
-      const auditDetail = getTableDetail(db, config, "toko-produksi", audit.id, NOW);
+      const auditDetail = getTableDetail(db, config, "toko-produksi", audit.id);
       expect(auditDetail?.series).toHaveLength(30);
       expect(auditDetail?.series.every((point) => point.readsDelta === 0)).toBe(true);
     } finally {

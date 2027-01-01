@@ -133,6 +133,34 @@ describe("panel detail (M3-L4)", () => {
     expect(screen.getByText("Diamati 240 hari, tanpa reset statistik.")).toBeTruthy();
   });
 
+  it("M4-R10 panel detail menghitung umur kejadian dari jam sekarang dan pengamatan sampai snapshot", () => {
+    const snapshotAt = NOW;
+    const wallNow = snapshotAt + 96 * 86_400_000;
+    const observedSince = snapshotAt - 240 * 86_400_000;
+    renderPanel({
+      now: wallNow,
+      table: {
+        ...table,
+        firstSeenAt: observedSince,
+        observedSince,
+        lastReadAt: snapshotAt - 2 * 3_600_000,
+        lastReadSource: "source",
+        lastWriteAt: null,
+        status: {
+          kind: "noReads",
+          ageDays: 210,
+          reference: "lastRead",
+          referenceAt: snapshotAt - 210 * 86_400_000,
+        },
+      },
+      connectionObservedSince: observedSince,
+      snapshot: { ...snapshot, takenAt: snapshotAt, statsResetAt: null },
+    });
+    expect(screen.getByText("96 hari lalu")).toBeTruthy();
+    expect(screen.getByText("> 240 hari lalu")).toBeTruthy();
+    expect(screen.getByText("Diamati 240 hari, tanpa reset statistik.")).toBeTruthy();
+  });
+
   it("M3-N5 rowEstimate null tampil tidak tersedia, bukan 0", () => {
     renderPanel({ table: { ...table, rowEstimate: null } });
     expect(screen.getAllByText("tidak tersedia").length).toBeGreaterThan(0);

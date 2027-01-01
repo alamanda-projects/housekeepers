@@ -68,6 +68,7 @@ export default function DetailPanel({
   };
   const warnings = snapshot?.warnings ?? [];
   const fullName = `${table.schema}.${table.name}`;
+  const snapshotAt = snapshot?.takenAt ?? now;
   const lastRead = formatLastSeen(
     {
       at: table.lastReadAt,
@@ -75,6 +76,7 @@ export default function DetailPanel({
       firstSeenAt: table.firstSeenAt,
       connectionObservedSince,
       now,
+      observedUntil: snapshotAt,
     },
     copy,
     false,
@@ -86,6 +88,7 @@ export default function DetailPanel({
       firstSeenAt: table.firstSeenAt,
       connectionObservedSince,
       now,
+      observedUntil: snapshotAt,
     },
     copy,
     false,
@@ -97,7 +100,7 @@ export default function DetailPanel({
       : fill(copy.detail.growthWindow, { growth: growthValue });
   const observedDays = Math.max(
     0,
-    Math.floor((now - table.observedSince) / DAY_MS),
+    Math.floor((snapshotAt - table.observedSince) / DAY_MS),
   );
   const statsResetAt = snapshot?.statsResetAt ?? null;
   const resetAfterStart =

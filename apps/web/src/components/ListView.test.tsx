@@ -74,6 +74,7 @@ describe("daftar (M3-L5)", () => {
         sort="size-desc"
         schemaFilter={null}
         now={NOW}
+        snapshotAt={NOW}
         connectionObservedSince={1}
         onClearSchemaFilter={vi.fn()}
         onQuery={onQuery}
@@ -135,6 +136,46 @@ describe("daftar (M3-L5)", () => {
     expect(screen.getAllByText("tidak tersedia").length).toBeGreaterThan(0);
     expect(screen.getByText("● aktif")).toBeTruthy();
     expect(screen.getByText("○ tidak terlihat dipakai")).toBeTruthy();
+  });
+
+  it("M4-R10 umur dibaca dan ditulis yang diketahui memakai jam sekarang, pengamatan sampai snapshot", () => {
+    const snapshotAt = NOW;
+    const wallNow = snapshotAt + 96 * 86_400_000;
+    const observed = snapshotAt - 60 * 86_400_000;
+    const rows: OverviewTable[] = [
+      makeTable(1, "sales", "orders", 96_000_000_000, {
+        firstSeenAt: observed,
+        observedSince: observed,
+        lastReadAt: snapshotAt - 2 * 3_600_000,
+        lastReadSource: "source",
+        lastWriteAt: snapshotAt,
+        status: {
+          kind: "active",
+          ageDays: 0,
+          reference: "lastRead",
+          referenceAt: snapshotAt,
+        },
+      }),
+      makeTable(2, "logs", "audit_2023", 84_000_000_000, {
+        firstSeenAt: observed,
+        observedSince: observed,
+        status: {
+          kind: "noReads",
+          ageDays: 60,
+          reference: "observed",
+          referenceAt: observed,
+        },
+      }),
+    ];
+    renderList({
+      tables: rows,
+      now: wallNow,
+      snapshotAt,
+      connectionObservedSince: observed,
+    });
+    expect(screen.getAllByText("96 hari lalu")).toHaveLength(2);
+    expect(screen.queryByText("hari ini")).toBeNull();
+    expect(screen.getAllByText("> 60 hari lalu")).toHaveLength(2);
   });
 
   it("M3-L5 pencarian menyaring daftar dan jumlahnya ikut benar", () => {

@@ -218,6 +218,38 @@ describe("keadaan lain dan bahasa (M3-L6)", () => {
     expect(html).not.toContain("Perlu perhatian");
   });
 
+  it("M4-R10 daftar menghitung umur kejadian dari jam sekarang walau snapshot lama", () => {
+    const snapshotAt = 1_000_000_000;
+    const wallNow = snapshotAt + 96 * 86_400_000;
+    const observed = snapshotAt - 60 * 86_400_000;
+    const html = render({
+      initialNow: wallNow,
+      initialQuery: { connection: "toko-produksi", view: "list" },
+      initialOverview: overview({
+        snapshot: {
+          takenAt: snapshotAt,
+          databaseBytes: 312 * GB,
+          statsResetAt: null,
+          startedAt: null,
+          warnings: [],
+        },
+        connectionObservedSince: observed,
+        tables: [
+          {
+            ...table,
+            firstSeenAt: observed,
+            observedSince: observed,
+            lastReadAt: snapshotAt - 2 * 3_600_000,
+            lastReadSource: "source",
+            lastWriteAt: snapshotAt,
+          },
+        ],
+      }),
+    });
+    expect(html).toContain("96 hari lalu");
+    expect(html).not.toContain("hari ini");
+  });
+
   it("M3-L6 bahasa Inggris memakai istilah dari 07 §7", () => {
     const html = render({ defaultLang: "en", initialQuery: { connection: "toko-produksi", lang: "en" } });
     const en = getCopy("en");
