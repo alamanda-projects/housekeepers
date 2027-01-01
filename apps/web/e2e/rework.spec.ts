@@ -241,4 +241,68 @@ test.describe("M3 rework layar", () => {
     expect(before).not.toContain("schema=sales");
   });
 
+  test("M3-R5 fokus pindah ke panel dan kembali ke kotak atau baris asal saat ditutup", async ({ page }) => {
+    await page.goto("/?connection=toko-produksi&view=map");
+    const orders = page.getByRole("button", { name: /^sales\.orders / });
+    await orders.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "sales.orders" })).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          Boolean(document.activeElement?.closest("[data-detail-panel]")),
+        ),
+      )
+      .toBe(true);
+
+    const back = page.getByRole("button", { name: "< Kembali" });
+    await back.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).not.toHaveURL(/table=\d+/);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const el = document.activeElement as HTMLElement | null;
+          return el?.dataset.tableId ?? "";
+        }),
+      )
+      .toBe("1");
+    await expect(orders).toBeFocused();
+
+    await page.getByRole("button", { name: "Daftar" }).click();
+    const link = page.getByRole("link", { name: "sales.items" });
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "sales.items" })).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          Boolean(document.activeElement?.closest("[data-detail-panel]")),
+        ),
+      )
+      .toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/table=\d+/);
+    await expect(link).toBeFocused();
+  });
+
+  test("M3-R5 dialog bantuan menerima fokus, menahan fokus di dalam, dan mengembalikannya", async ({ page }) => {
+    await page.goto("/?connection=toko-produksi&view=map");
+    const helpButton = page.getByRole("button", { name: "Bantuan" });
+    await helpButton.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))))
+      .toBe(true);
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')))).toBe(true);
+    await page.keyboard.press("Shift+Tab");
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')))).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(helpButton).toBeFocused();
+  });
+
 });

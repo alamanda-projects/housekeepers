@@ -99,6 +99,10 @@ export default function AppShell({
   const [now, setNow] = useState(initialNow);
   const overviewRef = useRef<OverviewData | null>(initialOverview);
   const lastTableRef = useRef<number | null>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
+  const helpDialogRef = useRef<HTMLDivElement>(null);
+  const helpWasOpenRef = useRef(false);
 
   useEffect(() => {
     overviewRef.current = overview;
@@ -121,16 +125,67 @@ export default function AppShell({
   useEffect(() => {
     if (state.table !== null) {
       lastTableRef.current = state.table;
+      panelRef.current?.focus({ preventScroll: true });
       return;
     }
     const last = lastTableRef.current;
     if (last === null) return;
     lastTableRef.current = null;
-    const element = document.querySelector<HTMLElement>(
-      `[data-table-id="${last}"]`,
-    );
-    element?.focus();
+    const element =
+      document.querySelector<HTMLElement>(`[data-table-id="${last}"]`) ??
+      document.querySelector<HTMLElement>("[data-map-region]");
+    element?.focus({ preventScroll: true });
   }, [state.table]);
+
+  useEffect(() => {
+    if (helpOpen) {
+      helpWasOpenRef.current = true;
+      const dialog = helpDialogRef.current;
+      if (!dialog) return;
+      const focusable = dialog.querySelector<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      );
+      (focusable ?? dialog).focus();
+      return;
+    }
+    if (helpWasOpenRef.current) {
+      helpWasOpenRef.current = false;
+      helpButtonRef.current?.focus();
+    }
+  }, [helpOpen]);
+
+  useEffect(() => {
+    if (!helpOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const dialog = helpDialogRef.current;
+      if (!dialog) return;
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => !element.hasAttribute("disabled") && element.offsetParent !== null);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey) {
+        if (active === first || !dialog.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !dialog.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [helpOpen]);
 
   const writeUrl = (next: UrlState, mode: "push" | "replace") => {
     const search = toSearch(next, defaultLang);
@@ -496,6 +551,7 @@ export default function AppShell({
             </button>
           </div>
           <button
+            ref={helpButtonRef}
             type="button"
             aria-label={copy.nav.help}
             onClick={() => setHelpOpen((value) => !value)}
@@ -525,7 +581,7 @@ export default function AppShell({
 
       <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section className="min-w-0">{mainState}</section>
-        <aside className={asideClass}>
+        <aside ref={panelRef} tabIndex={-1} data-detail-panel className={asideClass}>
           <DetailPanel
             key={selectedTable?.id ?? "none"}
             table={selectedTable}
@@ -539,6 +595,8 @@ export default function AppShell({
 
       {helpOpen && (
         <div
+          ref={helpDialogRef}
+          tabIndex={-1}
           className="fixed inset-0 z-40 flex items-start justify-center bg-black/30 p-4"
           role="dialog"
           aria-modal="true"
