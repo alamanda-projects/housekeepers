@@ -1,6 +1,11 @@
 {
-  "diperbarui": "2027-01-01T09:57:59.153Z",
+  "diperbarui": "2027-01-01T10:03:43.912Z",
   "riwayat": [
+    {
+      "waktu": "2027-01-01T10:03:43.912Z",
+      "id": "M2-R11",
+      "status": "selesai"
+    },
     {
       "waktu": "2027-01-01T09:57:59.153Z",
       "id": "M2",
@@ -294,11 +299,6 @@
     {
       "waktu": "2027-01-01T04:12:48.625Z",
       "id": "M1-N6",
-      "status": "lolos"
-    },
-    {
-      "waktu": "2027-01-01T04:12:48.554Z",
-      "id": "M1-N5",
       "status": "lolos"
     }
   ],
@@ -856,7 +856,7 @@
         {
           "id": "M2-R11",
           "isi": "Table yang memakai tipe atau fungsi buatan sendiri atau dari extension (misalnya enum, citext, uuid_generate_v4) selalu gagal di uji pulih, sehingga tidak bisa diarsipkan; petunjuk memasang objek itu di schema uji juga tidak mungkin diikuti karena nama schema-nya acak. Arsip harus menyebut objek luar lengkap dengan nama schema-nya supaya uji pulih menemukannya secara terang-terangan, dan tetap mendaftarnya di keluaran. Sequence milik table sendiri tetap harus dipulihkan dari arsip, bukan dipinjam dari schema asli. Tes: enum dan fungsi buatan sendiri di schema yang sama, di PostgreSQL 14 dan 16, termasuk memulihkan setelah table asli dihapus.",
-          "status": "belum"
+          "status": "selesai"
         },
         {
           "id": "M2-R12",
