@@ -728,6 +728,51 @@ test.describe("M3 rework layar", () => {
     }
   });
 
+  test("M3-R13 Semua schema dan Esc tidak meninggalkan riwayat ganda", async ({ page }) => {
+    await page.goto("/?connection=toko-produksi&view=list");
+    await expect(page.getByRole("link", { name: "sales.orders" })).toBeVisible();
+
+    for (const close of ["Semua schema", "Escape"] as const) {
+      if (close === "Escape") {
+        await page.goto("/?connection=toko-produksi&view=list");
+        await expect(page.getByRole("link", { name: "sales.orders" })).toBeVisible();
+      }
+      await page.getByRole("button", { name: "Peta" }).click();
+      await expect(page).toHaveURL(/view=map/);
+      await page.getByRole("button", { name: /^\+14 lain/ }).click();
+      await expect(page).toHaveURL(/schema=sales/);
+      if (close === "Semua schema") {
+        await page.getByRole("button", { name: "Semua schema" }).click();
+      } else {
+        await page.keyboard.press("Escape");
+      }
+      await expect(page).not.toHaveURL(/schema=/);
+      await page.goBack();
+      await expect(page).toHaveURL(/view=list/);
+      await expect(page.getByRole("link", { name: "sales.orders" })).toBeVisible();
+    }
+  });
+
+  test("M3-R13 INTERNAL dibedakan dari kegagalan database", async ({ page }) => {
+    await page.route("**/api/connections/kecil/overview", async (route) => {
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: false,
+          error: { code: "INTERNAL", message: "Terjadi kesalahan di aplikasi." },
+        }),
+      });
+    });
+    await page.goto("/?connection=toko-produksi&view=map");
+    await page.getByLabel("Koneksi").selectOption("kecil");
+    await expect(page.getByText("Terjadi kesalahan di aplikasi.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Coba lagi" })).toBeVisible();
+    const main = await page.locator("main").innerText();
+    expect(main).not.toMatch(/Koneksi gagal/);
+    expect(main).not.toMatch(/Periksa konfigurasi koneksi/);
+  });
+
   test("M3-R9 bahasa mengganti atribut lang, kepala kolom TABLE, dan halaman config error", async ({ page }) => {
     await page.goto("/?connection=toko-produksi&view=list");
     await expect(page.locator("thead th").first()).toHaveText(/TABLE/);

@@ -71,6 +71,7 @@ const en: Copy = {
     unavailable: "not available",
     loading: "Loading…",
     retry: "Try again",
+    appErrorFix: "Try again in a moment. If it still fails, check the app logs.",
   },
   nav: {
     map: "Map",

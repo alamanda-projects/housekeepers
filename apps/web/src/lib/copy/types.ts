@@ -14,6 +14,7 @@ export interface Copy {
     unavailable: string;
     loading: string;
     retry: string;
+    appErrorFix: string;
   };
   nav: {
     map: string;

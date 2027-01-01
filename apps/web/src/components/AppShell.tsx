@@ -25,6 +25,11 @@ const FIRST_DATA_POLL_MS = 1000;
 const NORMAL_POLL_MS = 10000;
 
 type ConnectionErrorKey = keyof Copy["connectionErrors"];
+type AppErrorKey = keyof Copy["errors"];
+type LoadError =
+  | { kind: "connection"; key: ConnectionErrorKey }
+  | { kind: "app"; key: AppErrorKey };
+
 const CONNECTION_ERROR_KEYS: ConnectionErrorKey[] = [
   "AUTH_FAILED",
   "UNREACHABLE",
@@ -34,15 +39,39 @@ const CONNECTION_ERROR_KEYS: ConnectionErrorKey[] = [
   "UNSUPPORTED_VERSION",
   "UNKNOWN",
 ];
+const APP_ERROR_KEYS: AppErrorKey[] = [
+  "VALIDATION_FAILED",
+  "HOST_NOT_ALLOWED",
+  "NOT_FOUND",
+  "METHOD_NOT_ALLOWED",
+  "INTERNAL",
+];
 
-function connectionErrorKey(body: unknown): ConnectionErrorKey {
-  if (typeof body !== "object" || body === null) return "UNKNOWN";
-  const record = body as { error?: { code?: unknown } };
-  const code = record.error?.code;
-  if (typeof code === "string" && (CONNECTION_ERROR_KEYS as string[]).includes(code)) {
-    return code as ConnectionErrorKey;
+function loadErrorFromCode(raw: unknown): LoadError {
+  if (typeof raw === "string") {
+    if ((CONNECTION_ERROR_KEYS as string[]).includes(raw)) {
+      return { kind: "connection", key: raw as ConnectionErrorKey };
+    }
+    if ((APP_ERROR_KEYS as string[]).includes(raw)) {
+      return { kind: "app", key: raw as AppErrorKey };
+    }
   }
-  return "UNKNOWN";
+  return { kind: "connection", key: "UNKNOWN" };
+}
+
+function loadErrorFromBody(body: unknown): LoadError {
+  if (typeof body !== "object" || body === null) {
+    return { kind: "connection", key: "UNKNOWN" };
+  }
+  const record = body as { error?: { code?: unknown } };
+  return loadErrorFromCode(record.error?.code);
+}
+
+function loadErrorMessages(copy: Copy, error: LoadError): { cause: string; fix: string } {
+  if (error.kind === "app") {
+    return { cause: copy.errors[error.key], fix: copy.common.appErrorFix };
+  }
+  return copy.connectionErrors[error.key] ?? copy.connectionErrors.UNKNOWN;
 }
 
 function parseState(
@@ -116,7 +145,7 @@ export default function AppShell({
   const [state, setState] = useState<UrlState>(initialState);
   const [overview, setOverview] = useState<OverviewData | null>(initialOverview);
   const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState<ConnectionErrorKey | null>(null);
+  const [loadError, setLoadError] = useState<LoadError | null>(null);
   const [narrow, setNarrow] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [capacityHelpOpen, setCapacityHelpOpen] = useState(false);
@@ -130,6 +159,8 @@ export default function AppShell({
   const helpButtonRef = useRef<HTMLButtonElement>(null);
   const helpDialogRef = useRef<HTMLDivElement>(null);
   const helpWasOpenRef = useRef(false);
+  const historyIndexRef = useRef(0);
+  const historyUrlsRef = useRef<string[]>([]);
 
   useEffect(() => {
     overviewRef.current = overview;
@@ -221,11 +252,34 @@ export default function AppShell({
   const writeUrl = (next: UrlState, mode: "push" | "replace") => {
     const search = toSearch(next, defaultLang);
     const url = `${window.location.pathname}${search ? `?${search}` : ""}`;
-    if (mode === "push") {
-      window.history.pushState({ housekeepers: true }, "", url);
-    } else {
-      window.history.replaceState(window.history.state, "", url);
+    if (historyUrlsRef.current.length === 0) {
+      historyUrlsRef.current = [`${window.location.pathname}${window.location.search}`];
+      historyIndexRef.current = 0;
     }
+    if (mode === "push") {
+      const index = historyIndexRef.current + 1;
+      historyUrlsRef.current = [
+        ...historyUrlsRef.current.slice(0, index),
+        url,
+      ];
+      historyIndexRef.current = index;
+      window.history.pushState({ housekeepers: true, hkIndex: index }, "", url);
+      return;
+    }
+    const previousUrl =
+      historyIndexRef.current > 0 ? historyUrlsRef.current[historyIndexRef.current - 1] : null;
+    if (previousUrl === url) {
+      // Replacing here would leave the same address twice in history and make the
+      // browser Back button appear to do nothing. Step back to the matching entry.
+      window.history.back();
+      return;
+    }
+    historyUrlsRef.current[historyIndexRef.current] = url;
+    window.history.replaceState(
+      { ...(window.history.state ?? {}), housekeepers: true, hkIndex: historyIndexRef.current },
+      "",
+      url,
+    );
   };
 
   const apply = (next: UrlState, mode: "push" | "replace") => {
@@ -257,13 +311,13 @@ export default function AppShell({
         setLoadError(null);
       } else {
         setOverview(null);
-        setLoadError(connectionErrorKey(body));
+        setLoadError(loadErrorFromBody(body));
       }
     } catch (err) {
       if (requestId !== requestIdRef.current) return;
       if ((err as { name?: string } | null)?.name === "AbortError") return;
       setOverview(null);
-      setLoadError("UNKNOWN");
+      setLoadError({ kind: "connection", key: "UNKNOWN" });
     } finally {
       if (requestId === requestIdRef.current) setLoading(false);
     }
@@ -351,6 +405,13 @@ export default function AppShell({
 
   useEffect(() => {
     const onPop = () => {
+      const stateIndex =
+        typeof (window.history.state as { hkIndex?: unknown } | null)?.hkIndex === "number"
+          ? (window.history.state as { hkIndex: number }).hkIndex
+          : 0;
+      historyIndexRef.current = Math.max(0, stateIndex);
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      historyUrlsRef.current[historyIndexRef.current] = currentUrl;
       const query: Record<string, string> = {};
       const search = new URLSearchParams(window.location.search);
       search.forEach((value, key) => {
@@ -516,7 +577,7 @@ export default function AppShell({
   if (loading) {
     mainState = <p className="p-4 text-sm">{copy.common.loading}</p>;
   } else if (loadError) {
-    const info = copy.connectionErrors[loadError] ?? copy.connectionErrors.UNKNOWN;
+    const info = loadErrorMessages(copy, loadError);
     mainState = (
       <div className="space-y-2 p-4 text-sm">
         <p>{info.cause}</p>
@@ -534,12 +595,10 @@ export default function AppShell({
     mainState = <p className="p-4 text-sm">{copy.common.loading}</p>;
   } else if (!overview.snapshot) {
     if (overview.latestAttempt && !overview.latestAttempt.ok) {
-      const rawCode = overview.latestAttempt.errorCode;
-      const code: ConnectionErrorKey =
-        typeof rawCode === "string" && (CONNECTION_ERROR_KEYS as string[]).includes(rawCode)
-          ? (rawCode as ConnectionErrorKey)
-          : "UNKNOWN";
-      const info = copy.connectionErrors[code] ?? copy.connectionErrors.UNKNOWN;
+      const info = loadErrorMessages(
+        copy,
+        loadErrorFromCode(overview.latestAttempt.errorCode),
+      );
       mainState = (
         <div className="space-y-2 p-4 text-sm">
           <p>{info.cause}</p>

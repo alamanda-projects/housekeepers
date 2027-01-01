@@ -71,6 +71,7 @@ const id: Copy = {
     unavailable: "tidak tersedia",
     loading: "Memuat…",
     retry: "Coba lagi",
+    appErrorFix: "Coba lagi beberapa saat lagi. Bila tetap gagal, periksa log aplikasi.",
   },
   nav: {
     map: "Peta",
