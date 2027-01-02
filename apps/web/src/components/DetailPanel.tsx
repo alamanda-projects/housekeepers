@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Copy } from "@/lib/copy/types";
 import type { Locale } from "@/lib/copy";
+import type { ConnectionType } from "@/lib/config/config";
 import type { OverviewTable, SnapshotInfo, TableSeriesPoint } from "@/lib/app-data";
 import { fill, formatBytesValue, formatRowEstimate, formatTimestamp } from "@/lib/format";
 import {
@@ -18,6 +19,7 @@ interface DetailPanelProps {
   series: TableSeriesPoint[];
   now: number;
   connectionObservedSince: number | null;
+  connectionType?: ConnectionType;
   onBack: () => void;
   copy: Copy;
   locale: Locale;
@@ -45,10 +47,12 @@ export default function DetailPanel({
   series,
   now,
   connectionObservedSince,
+  connectionType = "postgres",
   onBack,
   copy,
   locale,
 }: DetailPanelProps) {
+  const isMysql = connectionType === "mysql";
   const [showSources, setShowSources] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
 
@@ -69,6 +73,7 @@ export default function DetailPanel({
   const warnings = snapshot?.warnings ?? [];
   const fullName = `${table.schema}.${table.name}`;
   const snapshotAt = snapshot?.takenAt ?? now;
+  const activityAvailable = table.activityAvailable !== false;
   const lastRead = formatLastSeen(
     {
       at: table.lastReadAt,
@@ -77,18 +82,20 @@ export default function DetailPanel({
       connectionObservedSince,
       now,
       observedUntil: snapshotAt,
+      activityAvailable,
     },
     copy,
     false,
   );
   const lastWrite = formatLastSeen(
     {
-      at: table.lastWriteAt,
+      at: activityAvailable ? table.lastWriteAt : null,
       observedSince: table.observedSince,
       firstSeenAt: table.firstSeenAt,
       connectionObservedSince,
       now,
       observedUntil: snapshotAt,
+      activityAvailable,
     },
     copy,
     false,
@@ -110,14 +117,17 @@ export default function DetailPanel({
     (table.resetSeenAt !== null &&
       table.resetSeenAt !== undefined &&
       table.resetSeenAt > table.observedSince);
-  const observedNote = resetAfterStart
-    ? fill(copy.detail.observedDaysWithReset, {
-        n: observedDays,
-        when: formatTimestamp(statsResetAt as number),
-      })
-    : resetDetected
-      ? fill(copy.detail.observedDaysResetUnknown, { n: observedDays })
-      : fill(copy.detail.observedDays, { n: observedDays });
+  const observedNote =
+    table.activityAvailable === false
+      ? copy.detail.observedUnavailable
+      : resetAfterStart
+        ? fill(copy.detail.observedDaysWithReset, {
+            n: observedDays,
+            when: formatTimestamp(statsResetAt as number),
+          })
+        : resetDetected
+          ? fill(copy.detail.observedDaysResetUnknown, { n: observedDays })
+          : fill(copy.detail.observedDays, { n: observedDays });
   const days = chartDays(snapshot?.takenAt ?? now, series);
   const maxReads = days.reduce(
     (max, point) => (point.reads !== null && point.reads > max ? point.reads : max),
@@ -280,25 +290,31 @@ export default function DetailPanel({
                 <p className="font-medium">{copy.detail.warnings}</p>
                 {warnings.includes("REPLICA_STATS") && (
                   <p>
-                    REPLICA_STATS: {copy.detail.replicaWarning}
+                    REPLICA_STATS:{" "}
+                    {isMysql ? copy.detail.replicaWarningMysql : copy.detail.replicaWarning}
                   </p>
                 )}
               </div>
             )}
             <p>
+              <span className="font-medium">{copy.detail.units}: </span>
+              {isMysql ? copy.detail.unitsMysql : copy.detail.unitsPostgres}
+            </p>
+            <p>
               <span className="font-medium">{copy.detail.views}: </span>
-              {copy.detail.viewsList}
+              {isMysql ? copy.detail.viewsListMysql : copy.detail.viewsList}
             </p>
             <p>
               <span className="font-medium">{copy.detail.columns}: </span>
-              {copy.detail.columnsList}
+              {isMysql ? copy.detail.columnsListMysql : copy.detail.columnsList}
             </p>
             <div>
               <p className="font-medium">{copy.detail.caveats}</p>
               <ul className="list-disc pl-4">
-                <li>{copy.detail.caveatSize}</li>
-                <li>{copy.detail.caveatRows}</li>
-                <li>{copy.detail.caveatReads}</li>
+                <li>{isMysql ? copy.detail.caveatSizeMysql : copy.detail.caveatSize}</li>
+                <li>{isMysql ? copy.detail.caveatRowsMysql : copy.detail.caveatRows}</li>
+                <li>{isMysql ? copy.detail.caveatReadsMysql : copy.detail.caveatReads}</li>
+                {isMysql && <li>{copy.detail.caveatSystemMysql}</li>}
               </ul>
             </div>
           </section>

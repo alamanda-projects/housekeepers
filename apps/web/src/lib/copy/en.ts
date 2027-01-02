@@ -67,6 +67,12 @@ const en: Copy = {
       fix: "Check the connection configuration, then run the snapshot again.",
     },
   },
+  connectionErrorsMysql: {
+    UNSUPPORTED_VERSION: {
+      cause: "This MySQL version is not supported yet.",
+      fix: "Use MySQL 8.0 or newer; MariaDB is not supported yet.",
+    },
+  },
   common: {
     unavailable: "not available",
     loading: "Loading…",
@@ -147,6 +153,7 @@ const en: Copy = {
     evidenceRead: "Read {when}",
     evidenceObserved: "Observed {n} days",
     evidenceObservedOne: "Observed {n} day",
+    evidenceObservedUnavailable: "Observation not available",
     evidenceGrowthBaseline: "30 days ago {baseline}, now {current}",
     evidenceGrowthNew: "new, not there 30 days ago, now {current}",
   },
@@ -168,6 +175,7 @@ const en: Copy = {
     observedDaysWithReset: "Observed {n} days, statistics reset {when}.",
     observedDaysResetUnknown:
       "Observed {n} days, a statistics reset was detected but its time is unknown.",
+    observedUnavailable: "Activity observation is not available.",
     rowApprox: "± {n}",
     rowUnits: {
       thousand: "thousand",
@@ -183,10 +191,19 @@ const en: Copy = {
     warnings: "Source warnings",
     replicaWarning:
       "This database is a replica. Read counters only record reads on this replica, so reads on the primary are not visible.",
+    replicaWarningMysql:
+      "This database is a replica or innodb_read_only. Read counters only record reads on this server, so reads on the primary are not visible.",
+    units: "Unit",
+    unitsPostgres: "scans read · rows written",
+    unitsMysql: "rows read and written",
     views: "Views",
     viewsList: "pg_class, pg_namespace, pg_table_size, pg_indexes_size, pg_stat_user_tables, pg_database_size, pg_stat_database",
+    viewsListMysql:
+      "information_schema.TABLES, information_schema.PARTITIONS, performance_schema.table_io_waits_summary_by_table, performance_schema.setup_instruments, performance_schema.setup_consumers, performance_schema.setup_objects, performance_schema.replication_connection_configuration, performance_schema.global_status",
     columns: "Columns",
     columnsList: "relname, relkind, reltuples, seq_scan, idx_scan, n_tup_ins, n_tup_upd, n_tup_del",
+    columnsListMysql:
+      "TABLE_SCHEMA, TABLE_NAME, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH, COUNT_READ, COUNT_WRITE, Uptime, Performance_schema_table_instances_lost",
     caveats: "What can make the numbers off",
     caveatReads:
       "Read counters include every scan: applications, pg_dump, foreign-key checks, and UPDATEs looking up rows.",
@@ -194,6 +211,14 @@ const en: Copy = {
       "The row estimate comes from database statistics and can be off; tables that have not been analyzed have no estimate.",
     caveatSize:
       "Sizes come from table and index sizes in the database catalog, never from reading table contents.",
+    caveatReadsMysql:
+      "Read and write counters are in rows, not scans: reading 1,000 rows adds 1,000. Reading an empty table and foreign-key checks on the parent table are not recorded; mysqldump, CHECKSUM TABLE, UPDATE, and DELETE looking up rows are recorded.",
+    caveatRowsMysql:
+      "The row estimate comes from TABLE_ROWS and can be off.",
+    caveatSizeMysql:
+      "Size is an estimate from DATA_LENGTH + INDEX_LENGTH; space reserved but not filled (DATA_FREE) is excluded, so files on disk can be larger.",
+    caveatSystemMysql:
+      "Binary logs, undo, redo, and system schemas (mysql, sys, information_schema, performance_schema) are not counted; measuring them needs the PROCESS privilege, which is not granted.",
   },
   list: {
     involvedHeader: "INVOLVED BYTES",
@@ -223,6 +248,7 @@ const en: Copy = {
     yesterday: "yesterday",
     moreThanDaysAgo: "> {n} days ago",
     moreThanDaysAgoOne: "> {n} day ago",
+    oldRecord: "{when} (old record)",
   },
   help: {
     title: "Number sources",

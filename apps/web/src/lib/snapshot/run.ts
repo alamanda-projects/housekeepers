@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
 import type { AppConfig, ConnectionConfig } from "../config/config";
 import { createPostgresConnector } from "../connectors/postgres";
+import { createMysqlConnector } from "../connectors/mysql";
 import { ConnectorError } from "../connectors/errors";
 import type { Connector, ConnectorErrorCode, SourceReading } from "../connectors/types";
 import { saveSnapshot, type SnapshotCapacity } from "../storage/snapshots";
@@ -55,6 +56,9 @@ function raceWithAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> 
 function defaultConnector(connection: ConnectionConfig): Connector | null {
   if (connection.type === "postgres") {
     return createPostgresConnector(connection.url);
+  }
+  if (connection.type === "mysql") {
+    return createMysqlConnector(connection.url);
   }
   return null;
 }

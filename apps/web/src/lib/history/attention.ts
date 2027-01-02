@@ -22,6 +22,7 @@ export interface AttentionTableInput {
   lastWriteAt: number | null;
   observedSince: number;
   firstSeenAt: number;
+  activityAvailable?: boolean;
 }
 
 export interface AttentionItem {
@@ -43,6 +44,7 @@ export interface AttentionItem {
   observedDays: number;
   /** true when the last write was seen less than idle_days before the snapshot; null when unknown. */
   stillWritten: boolean | null;
+  activityAvailable?: boolean;
 }
 
 export interface AttentionResult {
@@ -101,8 +103,9 @@ export function computeNeedsAttention(
       involvedBasis = "growth";
     }
 
+    const activityAvailable = table.activityAvailable !== false;
     const stillWritten =
-      table.lastWriteAt === null
+      !activityAvailable || table.lastWriteAt === null
         ? null
         : now - table.lastWriteAt < rules.idleDays * DAY_MS;
     const observedDays = Math.max(
@@ -127,6 +130,7 @@ export function computeNeedsAttention(
       firstSeenAt: table.firstSeenAt,
       observedDays,
       stillWritten,
+      activityAvailable,
     });
   }
 

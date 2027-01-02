@@ -93,7 +93,8 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
   const findTable = db.prepare(
     `SELECT id, source_id, observed_since, last_seen_at, last_read_at, last_read_source,
             last_write_at, last_reads_total, last_writes_total,
-            last_stats_reset_at, last_started_at, reset_seen_at
+            last_stats_reset_at, last_started_at, reset_seen_at,
+            activity_available, unavailable_since
      FROM tables
      WHERE connection = ? AND schema = ? AND name = ?`,
   );
@@ -101,15 +102,17 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
     `INSERT INTO tables
       (connection, schema, name, kind, source_id, first_seen_at, observed_since,
        last_seen_at, last_read_at, last_read_source, last_write_at,
-       last_reads_total, last_writes_total, last_stats_reset_at, last_started_at, reset_seen_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, NULL)`,
+       last_reads_total, last_writes_total, last_stats_reset_at, last_started_at,
+       reset_seen_at, activity_available, unavailable_since)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, NULL, ?, ?)`,
   );
   const updateTable = db.prepare(
     `UPDATE tables
      SET kind = ?, source_id = ?, observed_since = ?, last_seen_at = ?,
          last_read_at = ?, last_read_source = ?, last_write_at = ?,
          last_reads_total = ?, last_writes_total = ?, last_stats_reset_at = ?,
-         last_started_at = ?, reset_seen_at = ?
+         last_started_at = ?, reset_seen_at = ?, activity_available = ?,
+         unavailable_since = ?
      WHERE id = ?`,
   );
   const insertTableSnapshot = db.prepare(
@@ -153,12 +156,18 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
           last_stats_reset_at: number | null;
           last_started_at: number | null;
           reset_seen_at: number | null;
+          activity_available: number;
+          unavailable_since: number | null;
         }
       | undefined;
 
     let readsDelta: number | null = null;
     let writesDelta: number | null = null;
     let reset = false;
+    const activityAvailable =
+      connection.type === "mysql"
+        ? table.readsTotal !== null || table.writesTotal !== null
+        : true;
 
     if (existing) {
       const sourceChanged = table.sourceId !== existing.source_id;
@@ -217,6 +226,23 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
       const readsComparable =
         table.readsTotal !== null && existing.last_reads_total !== null;
       let observedSince = existing.observed_since;
+      let unavailableSince = existing.unavailable_since;
+      if (!activityAvailable) {
+        if (existing.activity_available === 1) {
+          // The gap is measured from the last snapshot that still had
+          // counters, not from the first snapshot without them (M6-R11).
+          unavailableSince = existing.last_seen_at;
+        }
+      } else if (existing.activity_available === 0) {
+        // Counters came back. A long period without counters is not
+        // observation time; a short gap (up to 24h) keeps the earlier
+        // observation period.
+        const unavailableStarted = existing.unavailable_since ?? existing.last_seen_at;
+        if (takenAt - unavailableStarted > 86_400_000) {
+          observedSince = takenAt;
+        }
+        unavailableSince = null;
+      }
       if (
         (reset || !readsComparable) &&
         takenAt - existing.last_seen_at > 86_400_000
@@ -240,6 +266,8 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
         reading.statsResetAt,
         reading.startedAt,
         resetSeenAt,
+        activityAvailable ? 1 : 0,
+        unavailableSince,
         tableId,
       );
     } else {
@@ -258,6 +286,8 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
         table.writesTotal,
         reading.statsResetAt,
         reading.startedAt,
+        activityAvailable ? 1 : 0,
+        activityAvailable ? null : takenAt,
       );
       tableId = Number(inserted.lastInsertRowid);
     }

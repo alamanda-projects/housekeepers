@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import DetailPanel from "./DetailPanel";
 import id from "@/lib/copy/id";
+import en from "@/lib/copy/en";
 import type { OverviewTable, SnapshotInfo } from "@/lib/app-data";
 
 const NOW = 1_800_000_000_000;
@@ -267,6 +268,103 @@ describe("panel detail (M3-L4)", () => {
       snapshot: { ...snapshot, statsResetAt: NOW - 100 * 86_400_000 },
     });
     expect(screen.getByText(/Diamati 240 hari, statistik direset/)).toBeTruthy();
+  });
+
+  it("M6-L2 Sumber angka MySQL memakai view, kolom, satuan, dan caveat MySQL tanpa nama katalog PostgreSQL", () => {
+    renderPanel({ connectionType: "mysql" });
+    fireEvent.click(screen.getByRole("button", { name: "Sumber angka" }));
+    const text = document.querySelector("[data-detail-panel]")?.parentElement?.textContent ?? document.body.textContent ?? "";
+    expect(text).toContain("information_schema.TABLES");
+    expect(text).toContain("table_io_waits_summary_by_table");
+    expect(text).toContain("replication_connection_configuration");
+    expect(text).toContain("COUNT_READ");
+    expect(text).toContain("baris untuk baca dan tulis");
+    expect(text).toContain("Membaca table kosong dan pemeriksaan FK");
+    expect(text).toContain("Ukuran adalah perkiraan");
+    expect(text).toContain("Log biner, undo, redo, dan schema sistem");
+    expect(text).toContain("replica atau innodb_read_only");
+    expect(document.body.textContent).not.toContain("pg_class");
+    expect(document.body.textContent).not.toContain("pg_stat_user_tables");
+    expect(document.body.textContent).not.toContain("reltuples");
+    expect(document.body.textContent).not.toContain("seq_scan");
+  });
+
+  it("M6-L2 caveat MySQL tersedia dalam bahasa Inggris", () => {
+    renderPanel({ connectionType: "mysql", copy: en, locale: "en" });
+    fireEvent.click(screen.getByRole("button", { name: "Number sources" }));
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("information_schema.TABLES");
+    expect(text).toContain("rows read and written");
+    expect(text).toContain("Reading an empty table and foreign-key checks");
+    expect(text).toContain("Size is an estimate");
+    expect(text).toContain("system schemas");
+    expect(text).not.toContain("pg_class");
+  });
+
+  it("M6-R9 caveat perkiraan baris MySQL tidak menyebut tidak tersedia saat aktivitas tidak bisa dibaca", () => {
+    renderPanel({ connectionType: "mysql" });
+    fireEvent.click(screen.getByRole("button", { name: "Sumber angka" }));
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("Perkiraan baris berasal dari TABLE_ROWS");
+    expect(text).not.toContain("tidak tersedia bila aktivitas");
+    cleanup();
+    renderPanel({ connectionType: "mysql", copy: en, locale: "en" });
+    fireEvent.click(screen.getByRole("button", { name: "Number sources" }));
+    const textEn = document.body.textContent ?? "";
+    expect(textEn).toContain("The row estimate comes from TABLE_ROWS");
+    expect(textEn).not.toContain("not available when activity");
+  });
+
+  it("M6-R8 panel detail menulis keterangan pengamatan tidak tersedia dan Dibaca/Ditulis tidak tersedia", () => {
+    const observed = NOW - 240 * 86_400_000;
+    renderPanel({
+      table: {
+        ...table,
+        firstSeenAt: observed,
+        observedSince: observed,
+        activityAvailable: false,
+        readsTotal: null,
+        writesTotal: null,
+        status: { kind: "notEnoughData", ageDays: 240, reference: "observed", referenceAt: observed },
+      },
+      connectionObservedSince: observed,
+      snapshot: { ...snapshot, takenAt: NOW, statsResetAt: null },
+    });
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("Pengamatan aktivitas tidak tersedia.");
+    expect(text).not.toContain("tanpa reset statistik");
+    expect(text).not.toContain("> 240 hari lalu");
+    expect(screen.getAllByText("tidak tersedia").length).toBeGreaterThanOrEqual(2);
+    cleanup();
+    renderPanel({
+      table: {
+        ...table,
+        firstSeenAt: observed,
+        observedSince: observed,
+        activityAvailable: false,
+        lastReadAt: NOW - 12 * 86_400_000,
+        lastReadSource: "delta",
+        status: { kind: "notEnoughData", ageDays: 12, reference: "lastRead", referenceAt: NOW - 12 * 86_400_000 },
+      },
+      connectionObservedSince: observed,
+      snapshot: { ...snapshot, takenAt: NOW, statsResetAt: null },
+    });
+    expect(screen.getByText(/12 hari lalu.*catatan lama/)).toBeTruthy();
+    cleanup();
+    renderPanel({
+      table: {
+        ...table,
+        firstSeenAt: observed,
+        observedSince: observed,
+        activityAvailable: false,
+        status: { kind: "notEnoughData", ageDays: 240, reference: "observed", referenceAt: observed },
+      },
+      connectionObservedSince: observed,
+      snapshot: { ...snapshot, takenAt: NOW, statsResetAt: null },
+      copy: en,
+      locale: "en",
+    });
+    expect(document.body.textContent ?? "").toContain("Activity observation is not available.");
   });
 
   it("M4-R7 waktu reset tidak diketahui tidak ditulis sebagai tanpa reset bila reset terdeteksi", () => {

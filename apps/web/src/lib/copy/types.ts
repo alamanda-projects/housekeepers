@@ -10,6 +10,7 @@ export interface Copy {
   errors: Record<ErrorCode, string>;
   configErrors: Record<ConfigErrorCode, string>;
   connectionErrors: Record<ConnectorErrorCode, { cause: string; fix: string }>;
+  connectionErrorsMysql: Partial<Record<ConnectorErrorCode, { cause: string; fix: string }>>;
   common: {
     unavailable: string;
     loading: string;
@@ -88,6 +89,7 @@ export interface Copy {
     evidenceRead: string;
     evidenceObserved: string;
     evidenceObservedOne: string;
+    evidenceObservedUnavailable: string;
     evidenceGrowthBaseline: string;
     evidenceGrowthNew: string;
   };
@@ -108,6 +110,7 @@ export interface Copy {
     observedDays: string;
     observedDaysWithReset: string;
     observedDaysResetUnknown: string;
+    observedUnavailable: string;
     rowApprox: string;
     rowUnits: {
       thousand: string;
@@ -122,14 +125,24 @@ export interface Copy {
     neverReset: string;
     warnings: string;
     replicaWarning: string;
+    replicaWarningMysql: string;
+    units: string;
+    unitsPostgres: string;
+    unitsMysql: string;
     views: string;
     viewsList: string;
+    viewsListMysql: string;
     columns: string;
     columnsList: string;
+    columnsListMysql: string;
     caveats: string;
     caveatReads: string;
     caveatRows: string;
     caveatSize: string;
+    caveatReadsMysql: string;
+    caveatRowsMysql: string;
+    caveatSizeMysql: string;
+    caveatSystemMysql: string;
   };
   list: {
     involvedHeader: string;
@@ -159,6 +172,7 @@ export interface Copy {
     yesterday: string;
     moreThanDaysAgo: string;
     moreThanDaysAgoOne: string;
+    oldRecord: string;
   };
   help: {
     title: string;

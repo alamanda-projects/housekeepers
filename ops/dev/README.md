@@ -22,5 +22,11 @@ Fixture berisi tiga schema (`sales`, `logs`, `crm`), table berpartisi
 serta `<b>` (`sales."Orders ARCHIVE"`, `crm."Customers Lama"`, `logs."Tabel <b>"`).
 
 Kredensial pengembangan (bukan rahasia produksi): user `housekeepers` dengan
-password `housekeepers_dev`; PostgreSQL juga punya `housekeepers_ro` dengan
-password `housekeepers_ro_dev` tanpa GRANT.
+password `housekeepers_dev`. PostgreSQL juga punya `housekeepers_ro` dengan
+password `housekeepers_ro_dev` tanpa GRANT. MySQL punya `housekeepers_ro`
+dengan password `housekeepers_ro_dev` dan hak minimum: `SHOW VIEW` global,
+`SELECT` pada `performance_schema.table_io_waits_summary_by_table`,
+`setup_instruments`, `setup_consumers`, `setup_objects`, dan kolom
+`CHANNEL_NAME` pada `performance_schema.replication_connection_configuration`.
+Isi table tetap ditolak. Bila volume MySQL sudah ada sebelum user ini
+ditambahkan, tes membuat user ujinya sendiri bila belum ada.

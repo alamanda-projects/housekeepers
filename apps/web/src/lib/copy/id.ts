@@ -67,6 +67,12 @@ const id: Copy = {
       fix: "Periksa konfigurasi koneksi, lalu jalankan snapshot lagi.",
     },
   },
+  connectionErrorsMysql: {
+    UNSUPPORTED_VERSION: {
+      cause: "Versi MySQL ini belum didukung.",
+      fix: "Pakai MySQL 8.0 atau lebih baru; MariaDB belum didukung.",
+    },
+  },
   common: {
     unavailable: "tidak tersedia",
     loading: "Memuat…",
@@ -147,6 +153,7 @@ const id: Copy = {
     evidenceRead: "Dibaca {when}",
     evidenceObserved: "Diamati {n} hari",
     evidenceObservedOne: "Diamati {n} hari",
+    evidenceObservedUnavailable: "Pengamatan tidak tersedia",
     evidenceGrowthBaseline: "30 hari lalu {baseline}, sekarang {current}",
     evidenceGrowthNew: "baru, 30 hari lalu belum ada, sekarang {current}",
   },
@@ -168,6 +175,7 @@ const id: Copy = {
     observedDaysWithReset: "Diamati {n} hari, statistik direset {when}.",
     observedDaysResetUnknown:
       "Diamati {n} hari, reset statistik terdeteksi tetapi waktunya tidak diketahui.",
+    observedUnavailable: "Pengamatan aktivitas tidak tersedia.",
     rowApprox: "± {n}",
     rowUnits: {
       thousand: "ribu",
@@ -183,10 +191,19 @@ const id: Copy = {
     warnings: "Peringatan sumber",
     replicaWarning:
       "Database ini adalah replica. Statistik baca hanya mencatat pembacaan di replica ini, jadi pembacaan di server utama tidak terlihat.",
+    replicaWarningMysql:
+      "Database ini adalah replica atau innodb_read_only. Penghitung baca hanya mencatat pembacaan di server ini, jadi pembacaan di server utama tidak terlihat.",
+    units: "Satuan",
+    unitsPostgres: "scan untuk baca · baris untuk tulis",
+    unitsMysql: "baris untuk baca dan tulis",
     views: "View",
     viewsList: "pg_class, pg_namespace, pg_table_size, pg_indexes_size, pg_stat_user_tables, pg_database_size, pg_stat_database",
+    viewsListMysql:
+      "information_schema.TABLES, information_schema.PARTITIONS, performance_schema.table_io_waits_summary_by_table, performance_schema.setup_instruments, performance_schema.setup_consumers, performance_schema.setup_objects, performance_schema.replication_connection_configuration, performance_schema.global_status",
     columns: "Kolom",
     columnsList: "relname, relkind, reltuples, seq_scan, idx_scan, n_tup_ins, n_tup_upd, n_tup_del",
+    columnsListMysql:
+      "TABLE_SCHEMA, TABLE_NAME, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH, COUNT_READ, COUNT_WRITE, Uptime, Performance_schema_table_instances_lost",
     caveats: "Yang bisa membuat angka meleset",
     caveatReads:
       "Penghitung baca mencakup semua scan: aplikasi, pg_dump, pemeriksaan FK, dan UPDATE yang mencari barisnya.",
@@ -194,6 +211,14 @@ const id: Copy = {
       "Perkiraan baris berasal dari statistik database dan bisa meleset; table yang belum di-analyze tidak punya perkiraan.",
     caveatSize:
       "Ukuran berasal dari ukuran table dan index di metadata database, bukan pembacaan isi table.",
+    caveatReadsMysql:
+      "Penghitung baca dan tulis dalam satuan baris, bukan scan: membaca 1.000 baris menambah 1.000. Membaca table kosong dan pemeriksaan FK pada table induk tidak tercatat; mysqldump, CHECKSUM TABLE, UPDATE, dan DELETE yang mencari barisnya tercatat.",
+    caveatRowsMysql:
+      "Perkiraan baris berasal dari TABLE_ROWS dan bisa meleset.",
+    caveatSizeMysql:
+      "Ukuran adalah perkiraan dari DATA_LENGTH + INDEX_LENGTH; ruang yang sudah dipesan tetapi belum terisi (DATA_FREE) tidak termasuk, jadi file di disk bisa lebih besar.",
+    caveatSystemMysql:
+      "Log biner, undo, redo, dan schema sistem (mysql, sys, information_schema, performance_schema) tidak dihitung; mengukurnya butuh hak PROCESS yang tidak diberikan.",
   },
   list: {
     involvedHeader: "BYTE TERLIBAT",
@@ -223,6 +248,7 @@ const id: Copy = {
     yesterday: "kemarin",
     moreThanDaysAgo: "> {n} hari lalu",
     moreThanDaysAgoOne: "> {n} hari lalu",
+    oldRecord: "{when} (catatan lama)",
   },
   help: {
     title: "Sumber angka",

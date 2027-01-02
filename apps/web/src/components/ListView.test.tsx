@@ -347,6 +347,35 @@ describe("daftar (M3-L5)", () => {
     expect(screen.getByRole("button", { name: "Kembali ke semua table" })).toBeTruthy();
   });
 
+  it("M6-R8 daftar menulis tidak tersedia untuk Dibaca dan Ditulis saat aktivitas tidak tersedia", () => {
+    const observed = NOW - 240 * 86_400_000;
+    const rows: OverviewTable[] = [
+      makeTable(1, "sales", "orders", 96_000_000_000, {
+        firstSeenAt: observed,
+        observedSince: observed,
+        activityAvailable: false,
+        readsTotal: null,
+        writesTotal: null,
+        status: { kind: "notEnoughData", ageDays: 240, reference: "observed", referenceAt: observed },
+      }),
+      makeTable(2, "logs", "audit_2023", 84_000_000_000, {
+        firstSeenAt: observed,
+        observedSince: observed,
+        activityAvailable: false,
+        lastReadAt: NOW - 12 * 86_400_000,
+        lastReadSource: "delta",
+        status: { kind: "notEnoughData", ageDays: 12, reference: "lastRead", referenceAt: NOW - 12 * 86_400_000 },
+      }),
+    ];
+    renderList({ tables: rows, connectionObservedSince: observed });
+    const firstRow = document.querySelector('tr:has([data-table-id="1"])')?.textContent ?? "";
+    expect(firstRow).toContain("tidak tersedia");
+    expect(firstRow).not.toContain("> 240 hari lalu");
+    const secondRow = document.querySelector('tr:has([data-table-id="2"])')?.textContent ?? "";
+    expect(secondRow).toContain("12 hari lalu");
+    expect(secondRow).toContain("catatan lama");
+  });
+
   it("M3-L5 nomor urut tidak bergantung pada ukuran yang sama (stabil)", () => {
     renderList({ sort: "size-desc" });
     const rows = screen.getAllByRole("link");

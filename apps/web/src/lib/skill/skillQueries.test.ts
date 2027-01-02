@@ -54,4 +54,45 @@ describe("query metadata skill", () => {
     expect(inventory).toMatch(/con\.conrelid\s*<>\s*(con\.confrelid|r\.oid)/);
     expect(references).toMatch(/con\.conrelid\s*<>\s*con\.confrelid/);
   });
+
+  it("M6-L3 query MySQL hanya metadata dan tidak menulis isi table", () => {
+    const expected = [
+      "mysql/tables.sql",
+      "mysql/tables-sizes.sql",
+      "mysql/database.sql",
+      "mysql/inventory.sql",
+      "mysql/references.sql",
+      "mysql/privileges.sql",
+      "mysql/replication.sql",
+      "mysql/session.sql",
+    ];
+    for (const key of expected) {
+      expect(QUERIES[key as keyof typeof QUERIES], key).toBe(
+        readFileSync(join(queriesDir, key), "utf8"),
+      );
+      const code = stripSqlComments(QUERIES[key as keyof typeof QUERIES]);
+      expect(code, key).not.toMatch(
+        /\b(INSERT|UPDATE|DELETE|TRUNCATE|DROP|ALTER|CREATE|GRANT|VACUUM)\b/i,
+      );
+    }
+    const inventory = QUERIES["mysql/inventory.sql"];
+    expect(inventory).toContain("'unknown' AS referenced_by_view");
+    expect(inventory).toContain("REFERENTIAL_CONSTRAINTS");
+    expect(inventory).toContain("REPLACE(");
+    const privileges = QUERIES["mysql/privileges.sql"];
+    for (const token of [
+      "is_superuser",
+      "can_create_database",
+      "can_create_schema",
+      "insert_tables",
+      "update_tables",
+      "delete_tables",
+      "truncate_tables",
+      "USER_PRIVILEGES",
+      "SCHEMA_PRIVILEGES",
+      "TABLE_PRIVILEGES",
+    ]) {
+      expect(privileges).toContain(token);
+    }
+  });
 });

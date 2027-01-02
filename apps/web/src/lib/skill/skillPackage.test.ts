@@ -1,4 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
@@ -28,9 +30,10 @@ describe("paket skill data-housekeeping", () => {
     expect(typeof meta.description).toBe("string");
     expect((meta.description as string).length).toBeLessThanOrEqual(1024);
     expect(meta.license).toBe("MIT");
-    expect((meta.metadata as Record<string, string>).version).toBe("0.2.0");
+    expect((meta.metadata as Record<string, string>).version).toBe("0.3.0");
     expect(skill.split("\n").length).toBeLessThan(260);
     expect(skill).not.toMatch(/docs\/v1|\.\.\/|ops\/v1/);
+    expect(readSkill("CHANGELOG.md")).toContain("## 0.3.0");
     expect(readSkill("CHANGELOG.md")).toContain("## 0.2.0");
     expect(readSkill("CHANGELOG.md")).toContain("## 0.1.0");
     expect(readSkill("LICENSE")).toContain("MIT License");
@@ -385,7 +388,7 @@ describe("paket skill data-housekeeping", () => {
     expect(marketplace.plugins[0]).toMatchObject({
       name: "data-housekeeping",
       source: "./skills/data-housekeeping",
-      version: "0.2.0",
+      version: "0.3.0",
     });
     expect(rawMarketplace).not.toContain(".claude/skills");
     expect(marketplace.plugins.some((plugin) => plugin.name !== "data-housekeeping")).toBe(false);
@@ -455,6 +458,105 @@ describe("paket skill data-housekeeping", () => {
     expect(skill).not.toMatch(/\b(POST|PUT|PATCH|DELETE)\s+\/api\//);
   });
 
+  it("M6-L3 panduan MySQL, templat skrip MySQL, versi 0.3.0, dan aturan activity-unavailable", () => {
+    const mysqlDoc = readSkill("references/mysql.md");
+    for (const phrase of [
+      "MySQL 8.0 and newer",
+      "MariaDB is not",
+      "CREATE USER 'housekeepers_ro'@'%'",
+      "GRANT SHOW VIEW ON *.*",
+      "performance_schema.table_io_waits_summary_by_table",
+      "performance_schema.setup_instruments",
+      "performance_schema.setup_consumers",
+      "performance_schema.setup_objects",
+      "SELECT (CHANNEL_NAME) ON performance_schema.replication_connection_configuration",
+      "Do not grant `SELECT ON performance_schema.*` or `PROCESS`",
+      "queries/mysql/privileges.sql",
+      "queries/mysql/inventory.sql",
+      "queries/mysql/session.sql",
+      "information_schema_stats_expiry=0",
+      "never in a command line",
+      "unknown",
+      "quarantine_days",
+      "HOUSEKEEPERS_MYSQL_DEFAULTS",
+      "HOUSEKEEPERS_MYSQL_LOGIN_PATH",
+      "without `--force`",
+      "2,048 characters",
+    ]) {
+      expect(mysqlDoc, phrase).toContain(phrase);
+    }
+    expect(mysqlDoc).toContain("--defaults-extra-file");
+    expect(mysqlDoc).toContain("--login-path");
+
+    for (const file of [
+      "templates/scripts/mysql/1-archive.sh",
+      "templates/scripts/mysql/2-verify.sh",
+      "templates/scripts/mysql/3-quarantine.sql",
+      "templates/scripts/mysql/4-drop.sql",
+      "templates/scripts/mysql/rollback.sql",
+    ]) {
+      expect(existsSync(join(skillRoot, file)), file).toBe(true);
+      const script = readSkill(file);
+      expect(script, file).toContain("Decision ID: {{decision_id}}");
+      expect(script, file).toContain("Approved by: {{approved_by}} at {{approved_at}}");
+      expect(script, file).toContain("Prerequisites:");
+    }
+    const archive = readSkill("templates/scripts/mysql/1-archive.sh");
+    expect(archive).toContain("set -euo pipefail");
+    expect(archive).toContain("mysqldump");
+    expect(archive).toContain("--defaults-extra-file");
+    expect(archive).toContain("--login-path");
+    expect(archive).not.toMatch(/password=/i);
+    const verify = readSkill("templates/scripts/mysql/2-verify.sh");
+    expect(verify).toContain("set -euo pipefail");
+    expect(verify).toContain("CHECKSUM TABLE");
+    expect(verify).toContain("SELECT COUNT(*)");
+    expect(verify).not.toMatch(/password=/i);
+    const quarantine = readSkill("templates/scripts/mysql/3-quarantine.sql");
+    expect(quarantine).toContain("quarantine_days");
+    expect(quarantine).toContain("JSON_OBJECT");
+    const drop = readSkill("templates/scripts/mysql/4-drop.sql");
+    for (const token of [
+      "quarantine period",
+      "was read during quarantine",
+      "server restarted",
+      "counter decreased",
+      "activity is unavailable",
+      "foreign key",
+      "LOCK TABLES",
+      "DROP TABLE",
+      "empty table",
+      "not recorded",
+    ]) {
+      expect(drop, token).toContain(token);
+    }
+    expect(drop).toContain("SET SESSION foreign_key_checks = 1");
+    expect(drop).not.toMatch(/foreign_key_checks\s*=\s*0/i);
+    expect(drop).not.toMatch(/\bCASCADE\b/i);
+
+    const rollback = readSkill("templates/scripts/mysql/rollback.sql");
+    expect(rollback).toContain("original_comment");
+    expect(rollback).toContain("RENAME TO");
+    expect(rollback).toContain("COMMENT =");
+
+    const evidence = readSkill("references/evidence.md");
+    expect(evidence).toContain("not** observation time");
+    expect(evidence).toContain("up to 24 hours");
+    expect(evidence).toContain("referenced_by_view` is `unknown");
+    const readme = readSkill("README.md");
+    expect(readme).toContain("PostgreSQL and MySQL");
+    expect(readme).toContain("references/mysql.md");
+    const skill = readSkill("SKILL.md");
+    expect(skill).toContain("references/mysql.md");
+    expect(skill).toContain("queries/mysql/");
+    expect(skill).toContain("templates/scripts/mysql/");
+    expect(skill).toContain("MySQL 8.0");
+    const marketplace = JSON.parse(
+      readFileSync(join(repoRoot, ".claude-plugin/marketplace.json"), "utf8"),
+    ) as { plugins: Array<{ version: string }> };
+    expect(marketplace.plugins[0]?.version).toBe("0.3.0");
+  });
+
   it("M5-N4 teks UI dan skill tidak menyebut aman dihapus atau safe to delete kecuali larangan", () => {
     const uiFiles = [
       join(repoRoot, "apps/web/src/lib/copy/id.ts"),
@@ -493,6 +595,132 @@ describe("paket skill data-housekeeping", () => {
     const report = readSkill("templates/report.md");
     expect(report).toContain('Do not use "safe to delete"');
   });
+  it("M6-R15 kedua skrip .sh jalan di bash 3.2 dan tidak memakai sintaks bash 4", () => {
+    const scripts = [
+      "templates/scripts/mysql/1-archive.sh",
+      "templates/scripts/mysql/2-verify.sh",
+    ];
+    const bash4Only = [
+      /\$\{[A-Za-z_][A-Za-z0-9_]*\^\^?\}/,
+      /\$\{[A-Za-z_][A-Za-z0-9_]*,,?\}/,
+      /\bdeclare\s+-A\b/,
+      /\bmapfile\b/,
+      /\breadarray\b/,
+      /\$\{[A-Za-z_][A-Za-z0-9_]*@[QEPAa]\}/,
+    ];
+    for (const script of scripts) {
+      const text = readSkill(script);
+      for (const pattern of bash4Only) {
+        expect(text, `${script} matches ${pattern}`).not.toMatch(pattern);
+      }
+    }
+
+    const version = spawnSync("/bin/bash", ["-c", "printf '%s' \"$BASH_VERSION\""], {
+      encoding: "utf8",
+    });
+    if (version.status !== 0 || !version.stdout.startsWith("3.2")) return;
+
+    const dir = mkdtempSync(join(tmpdir(), "housekeepers-bash32-"));
+    try {
+      const archive = join(dir, "archive.sql");
+      const values: Record<string, string> = {
+        decision_id: "2027-01-05-s.t",
+        approved_by: "QA Approver",
+        approved_at: "2027-01-05",
+        schema: "s",
+        table: "t",
+        quarantine_table: "t__quarantine",
+        schema_shell: "s",
+        table_shell: "t",
+        schema_ident: "`s`",
+        table_ident: "`t`",
+        quarantine_ident: "`t__quarantine`",
+        quarantine_days: "0",
+        archive_file: archive,
+      };
+      const render = (file: string) =>
+        readSkill(file).replace(/\{\{([a-z_]+)\}\}/g, (_, key: string) => {
+          if (values[key] === undefined) throw new Error(`placeholder tidak terisi: ${key}`);
+          return values[key];
+        });
+
+      const archiveScript = join(dir, "1-archive.sh");
+      writeFileSync(archiveScript, render("templates/scripts/mysql/1-archive.sh"), { mode: 0o755 });
+      const verifyScript = join(dir, "2-verify.sh");
+      writeFileSync(verifyScript, render("templates/scripts/mysql/2-verify.sh"), { mode: 0o755 });
+
+      const stubDir = join(dir, "bin");
+      mkdirSync(stubDir);
+      const mysqlStub = `#!/usr/bin/env bash
+args="$*"
+case "$args" in
+  *"CHECKSUM TABLE"*) printf 't\\t%s\\n' "\${HK_FAKE_CHECKSUM:-123}" ;;
+  *"SCHEMATA"*) printf '0\\n' ;;
+  *"CONCAT_WS"*) printf 'row\\n' ;;
+  *"SELECT COUNT(*)"*) printf '2\\n' ;;
+  *"SHOW GRANTS"*) printf 'GRANT SELECT, TRIGGER ON \`s\`.* TO \`u\`@\`%%\`\\n' ;;
+esac
+exit 0
+`;
+      writeFileSync(join(stubDir, "mysql"), mysqlStub, { mode: 0o755 });
+      writeFileSync(
+        join(stubDir, "mysqldump"),
+        "#!/usr/bin/env bash\nprintf -- '-- dump\\n'\n",
+        { mode: 0o755 },
+      );
+      const runWithStubs = (scriptPath: string, extraEnv: Record<string, string> = {}) =>
+        spawnSync("/bin/bash", [scriptPath], {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            PATH: `${stubDir}:/usr/bin:/bin`,
+            HOUSEKEEPERS_MYSQL_DEFAULTS: "/dev/null",
+            ...extraEnv,
+          },
+        });
+
+      const archived = runWithStubs(archiveScript);
+      expect(archived.status, archived.stderr).toBe(0);
+      expect(archived.stdout).toContain("archive complete");
+      expect(existsSync(archive)).toBe(true);
+
+      const verified = runWithStubs(verifyScript);
+      expect(verified.status, verified.stderr).toBe(0);
+      expect(verified.stdout).toContain("restore verification passed: 2 rows");
+
+      const nullChecksum = runWithStubs(verifyScript, { HK_FAKE_CHECKSUM: "NULL" });
+      expect(nullChecksum.status).not.toBe(0);
+      expect(`${nullChecksum.stdout}\n${nullChecksum.stderr}`).toMatch(/checksum.*NULL|empty or NULL/i);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("M6-R12 panduan TLS, hak skrip, fallback performance_schema, dukungan table berpartisi/generated, dan .env ter-encode", () => {
+    const mysqlDoc = readSkill("references/mysql.md");
+    for (const phrase of [
+      "TLS with the mysql client",
+      "ssl-mode=VERIFY_IDENTITY",
+      "ssl-mode=VERIFY_CA",
+      "ssl-mode=REQUIRED",
+      "ssl-ca=",
+      "queries/mysql/tables-sizes.sql",
+      "leave `reads_total`, `writes_total`, and `last_read_at` empty/`null`",
+      "never zero",
+      "Privileges needed by the human running the scripts",
+      "LOCK TABLES",
+      "TRIGGER",
+      "Regular base tables, partitioned tables, and tables with generated columns are supported",
+    ]) {
+      expect(mysqlDoc, phrase).toContain(phrase);
+    }
+    expect(mysqlDoc).not.toContain("should be checked by the custodian");
+    const envExample = readFileSync(join(repoRoot, ".env.example"), "utf8");
+    expect(envExample).toContain("ssl=%7B%22rejectUnauthorized%22%3Atrue");
+    expect(envExample).toContain("ssl=%7B%22rejectUnauthorized%22%3Afalse");
+    expect(envExample).not.toContain('?ssl={"');
+  });
+
 });
 
 const fixtureRoot = join(repoRoot, "ops/v1/fixtures/skill");

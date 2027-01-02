@@ -238,6 +238,46 @@ describe("panel perlu perhatian (M5-L2)", () => {
     expect(rendered[1].textContent ?? "").toContain("masih ditulis");
   });
 
+  it("M6-R8 Perlu perhatian menulis Dibaca dan Pengamatan tidak tersedia saat aktivitas tidak tersedia", () => {
+    const observed = NOW - 240 * 86_400_000;
+    const unavailable = [
+      item({
+        id: 1,
+        schema: "logs",
+        name: "audit_2023",
+        involvedBytes: 84 * GB,
+        status: { kind: "notEnoughData", ageDays: 240, reference: "observed", referenceAt: observed },
+        lastReadAt: null,
+        lastReadSource: null,
+        observedSince: observed,
+        firstSeenAt: observed,
+        observedDays: 240,
+        activityAvailable: false,
+      }),
+    ];
+    renderPanel({
+      items: unavailable,
+      snapshotTakenAt: NOW,
+      connectionObservedSince: observed,
+    });
+    const text = document.querySelector("[data-needs-attention]")?.textContent ?? "";
+    expect(text).toContain("Dibaca tidak tersedia");
+    expect(text).toContain("Pengamatan tidak tersedia");
+    expect(text).not.toContain("Diamati 240 hari");
+    expect(text).not.toContain("> 240 hari lalu");
+    cleanup();
+    renderPanel({
+      items: unavailable,
+      snapshotTakenAt: NOW,
+      connectionObservedSince: observed,
+      copy: en,
+      locale: "en",
+    });
+    const enText = document.querySelector("[data-needs-attention]")?.textContent ?? "";
+    expect(enText).toContain("Read not available");
+    expect(enText).toContain("Observation not available");
+  });
+
   it("M5-N3 keadaan kosong menampilkan kalimat yang diminta", () => {
     renderPanel({ items: [], unassessedCount: 0 });
     expect(screen.getByText("Tidak ada yang perlu dibereskan sekarang")).toBeTruthy();

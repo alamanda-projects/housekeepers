@@ -324,6 +324,10 @@ connections:
     type: postgres
     url: \${TOKO_DB_URL}
     capacity: 500GB
+  - name: erp
+    type: mysql
+    url: \${ERP_DB_URL}
+    capacity: 500GB
 `,
   );
   const db = openDatabase(join(dataDir, "housekeepers.db"));
@@ -421,12 +425,40 @@ connections:
     },
   });
 
+  const erpTakenAt = now - 3 * 60_000;
+  saveSnapshot(db, {
+    connection: { name: "erp", type: "mysql" },
+    takenAt: erpTakenAt,
+    reading: {
+      takenAt: erpTakenAt,
+      databaseBytes: 60 * GB,
+      statsResetAt: null,
+      startedAt: now - 2 * 86_400_000,
+      readUnit: "row",
+      writeUnit: "row",
+      warnings: [],
+      tables: [
+        makeTable("m1", "sales", "orders", 48 * GB, 1500),
+        makeTable("m2", "logs", "audit_2023", 12 * GB, 40),
+      ],
+    },
+    errorCode: null,
+    capacity: {
+      source: "manual",
+      capacityBytes: 500 * GB,
+      availBytes: null,
+      status: null,
+      mounts: null,
+    },
+  });
+
   seedContoh(db, now);
   seedFixture(db);
   db.close();
   process.env.HOUSEKEEPERS_CONFIG = configFile;
   process.env.HOUSEKEEPERS_DATA = dataDir;
   process.env.TOKO_DB_URL = "postgresql://ro:pass@127.0.0.1:1/toko";
+  process.env.ERP_DB_URL = "mysql://ro:pass@127.0.0.1:1/";
 }
 
 if (!existsSync(".next/BUILD_ID")) {
@@ -449,9 +481,10 @@ connections:
 `,
 );
 
+const basePort = Number(process.env.HOUSEKEEPERS_E2E_PORT ?? 3200);
 const badChild = spawn(
   "./node_modules/.bin/next",
-  ["start", "-p", "3201", "-H", "127.0.0.1"],
+  ["start", "-p", String(basePort + 1), "-H", "127.0.0.1"],
   {
     stdio: "ignore",
     env: {
@@ -464,7 +497,7 @@ const badChild = spawn(
 
 const child = spawn(
   "./node_modules/.bin/next",
-  ["start", "-p", "3200", "-H", "127.0.0.1"],
+  ["start", "-p", String(basePort), "-H", "127.0.0.1"],
   { stdio: "inherit", env: { ...process.env } },
 );
 

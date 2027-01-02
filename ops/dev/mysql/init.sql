@@ -5,6 +5,15 @@ CREATE DATABASE sales;
 CREATE DATABASE logs;
 CREATE DATABASE crm;
 
+-- Minimum read-only user described in docs/v1/02-architecture.md section 4.
+CREATE USER IF NOT EXISTS 'housekeepers_ro'@'%' IDENTIFIED BY 'housekeepers_ro_dev';
+GRANT SHOW VIEW ON *.* TO 'housekeepers_ro'@'%';
+GRANT SELECT ON performance_schema.table_io_waits_summary_by_table TO 'housekeepers_ro'@'%';
+GRANT SELECT ON performance_schema.setup_instruments TO 'housekeepers_ro'@'%';
+GRANT SELECT ON performance_schema.setup_consumers TO 'housekeepers_ro'@'%';
+GRANT SELECT ON performance_schema.setup_objects TO 'housekeepers_ro'@'%';
+GRANT SELECT (CHANNEL_NAME) ON performance_schema.replication_connection_configuration TO 'housekeepers_ro'@'%';
+
 GRANT ALL PRIVILEGES ON sales.* TO 'housekeepers'@'%';
 GRANT ALL PRIVILEGES ON logs.* TO 'housekeepers'@'%';
 GRANT ALL PRIVILEGES ON crm.* TO 'housekeepers'@'%';

@@ -150,9 +150,39 @@ GROUP BY n.nspname, r.relname, r.oid, r.relkind ORDER BY 1,2;
 - Bila `pg_is_in_recovery()` benar: peringatan `REPLICA_STATS`, karena statistik replica hanya mencatat pembacaan di replica itu.
 - Penghitung baca mencakup semua scan: aplikasi, `pg_dump`, pemeriksaan FK, dan `UPDATE` yang mencari barisnya.
 
-## 4. MySQL 8+ (M6)
+## 4. MySQL 8+
 
-Ukuran dari `information_schema.TABLES`, aktivitas dari `performance_schema.table_io_waits_summary_by_table`. **Belum dicoba.** Langkah pertama M6 membuktikan: hak akses minimum, cache `information_schema_stats_expiry`, dan perilaku penghitung setelah restart. Hasilnya ditulis di bagian ini sebelum kode dibuat.
+Sudah dicoba di MySQL 8.0.46 dan 8.4.13 (2027-01-02); hasilnya sama. MariaDB tidak didukung.
+
+**User minimum.** Tanpa hak apa pun, MySQL menyembunyikan semua table, jadi berbeda dengan PostgreSQL dibutuhkan satu hak kecil. Isi table tetap ditolak.
+
+```sql
+CREATE USER 'housekeepers_ro'@'%' IDENTIFIED BY '...';
+GRANT SHOW VIEW ON *.* TO 'housekeepers_ro'@'%';
+GRANT SELECT ON performance_schema.table_io_waits_summary_by_table TO 'housekeepers_ro'@'%';
+GRANT SELECT ON performance_schema.setup_instruments TO 'housekeepers_ro'@'%';
+GRANT SELECT ON performance_schema.setup_consumers TO 'housekeepers_ro'@'%';
+GRANT SELECT ON performance_schema.setup_objects TO 'housekeepers_ro'@'%';
+GRANT SELECT (CHANNEL_NAME) ON performance_schema.replication_connection_configuration TO 'housekeepers_ro'@'%';
+```
+
+Jangan memberi `SELECT ON performance_schema.*` atau `PROCESS`: keduanya membuka teks query pengguna lain.
+
+- **Cakupan:** semua schema yang terlihat oleh user, selain `mysql`, `sys`, `information_schema`, dan `performance_schema`. Nama database di URL hanya dipakai untuk menyambung dan boleh kosong. Membatasi schema dilakukan lewat `GRANT` atau `exclude_schemas`.
+- Bila `information_schema.SCHEMATA` hanya memuat `information_schema` dan `performance_schema`, user tidak punya hak: `PERMISSION_DENIED`, bukan "0 table".
+- **Sesi:** `SET SESSION TRANSACTION READ ONLY` (tulis dan DDL ditolak dengan error 1792), `max_execution_time=30000`, `information_schema_stats_expiry=0`.
+- **Ukuran:** `DATA_LENGTH + INDEX_LENGTH` dari `information_schema.TABLES`. Dengan cache bawaan (24 jam) ukuran table yang baru diisi tetap 16 KB. Dengan `information_schema_stats_expiry=0` angkanya ikut statistik InnoDB, yang menyusul dalam beberapa detik. Ini perkiraan: ruang yang sudah dipesan tetapi belum terisi (`DATA_FREE`) tidak termasuk, jadi file di disk bisa lebih besar.
+- **Ukuran database:** jumlah ukuran semua table di cakupan, sebelum `exclude_schemas`. Log biner, undo, redo, dan schema sistem tidak bisa diukur tanpa hak `PROCESS`; layar menyebutkannya sebagai batasan.
+- **Penghitung:** `COUNT_READ` dan `COUNT_WRITE` dari `table_io_waits_summary_by_table`. Satuannya **baris**, bukan scan: membaca 1.000 baris menambah 1.000. `readUnit` dan `writeUnit` = `"row"`.
+- Membaca table kosong dan pemeriksaan FK pada table induk **tidak tercatat**. `mysqldump`, `CHECKSUM TABLE`, serta `UPDATE` dan `DELETE` yang mencari barisnya tercatat. Query metadata kita tidak tercatat.
+- Table tanpa baris di `table_io_waits_summary_by_table` belum dibuka sejak server menyala, jadi nilainya 0. Itu hanya berlaku bila `performance_schema` menyala, instrumen `wait/io/table/sql/handler` dan consumer `global_instrumentation` aktif, table itu tidak dikecualikan di `setup_objects` (aturan paling spesifik menang), dan `Performance_schema_table_instances_lost` = 0. Selain itu, atau bila salah satu hak di atas tidak ada: aktivitas `null`, ukuran tetap tampil.
+- **Restart** mengosongkan penghitung. `startedAt` = `UNIX_TIMESTAMP() - Uptime`, keduanya dari **satu statement yang sama**; bila dipisah, nilainya bisa bergeser 1 detik dan setiap snapshot tampak seperti restart.
+- `TRUNCATE TABLE`, `RENAME TABLE`, dan `DROP` mengosongkan penghitung table itu. `ALTER TABLE` tidak, tetapi mengubah `CREATE_TIME`; karena itu `sourceId` = `null` dan `CREATE_TIME` tidak dipakai sebagai identitas.
+- `statsResetAt` dan `lastReadAt` = `null`; MySQL tidak mencatatnya. `rowEstimate` = `TABLE_ROWS`, perkiraan. Partisi digabung ke table induknya.
+- **Masa tanpa penghitung bukan masa pengamatan.** Selama aktivitas tidak tersedia, statusnya "belum cukup data", berapa pun lamanya, dan masa itu tidak ikut dihitung sesudah penghitung menyala lagi.
+- Peringatan `REPLICA_STATS` bila ada channel replikasi atau `@@global.innodb_read_only` = 1.
+- Rujukan FK terlihat lewat `REFERENTIAL_CONSTRAINTS`. Rujukan dari view **tidak terlihat** oleh user minimum, jadi skill menulis `unknown`, bukan kosong.
+- 2.000 table terbaca dalam 0,04 detik.
 
 ## 5. Kapasitas dan kotak luar
 

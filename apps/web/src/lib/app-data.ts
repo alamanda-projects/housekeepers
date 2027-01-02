@@ -52,6 +52,7 @@ export interface OverviewTable {
   firstSeenAt: number;
   observedSince: number;
   resetSeenAt?: number | null;
+  activityAvailable?: boolean;
   status: StatusResult;
   growth: GrowthResult;
 }
@@ -120,6 +121,7 @@ interface TableRow {
   last_read_source: string | null;
   last_write_at: number | null;
   reset_seen_at: number | null;
+  activity_available: number | null;
   data_bytes: number;
   index_bytes: number;
   partitions: number;
@@ -152,6 +154,7 @@ const LATEST_SUCCESS_SQL = `
 const OVERVIEW_TABLES_SQL = `
   SELECT t.id, t.schema, t.name, t.kind, t.first_seen_at, t.observed_since,
          t.last_read_at, t.last_read_source, t.last_write_at, t.reset_seen_at,
+         t.activity_available,
          ts.data_bytes, ts.index_bytes, ts.partitions, ts.row_estimate,
          ts.reads_total, ts.writes_total, ts.reads_delta, ts.writes_delta, ts.reset
   FROM table_snapshots ts
@@ -230,6 +233,7 @@ function mapTable(row: TableRow): BaseTable {
     firstSeenAt: row.first_seen_at,
     observedSince: row.observed_since,
     resetSeenAt: row.reset_seen_at,
+    activityAvailable: row.activity_available !== 0,
   };
 }
 
@@ -338,6 +342,7 @@ function enrichTable(
       lastReadAt: base.lastReadAt,
       lastReadSource: base.lastReadSource,
       observedSince: base.observedSince,
+      activityAvailable: base.activityAvailable,
     },
     now,
     { activeDays: config.rules.activeDays, idleDays: config.rules.idleDays },
@@ -527,6 +532,7 @@ export function getTableDetail(
     .prepare(
       `SELECT t.id, t.schema, t.name, t.kind, t.first_seen_at, t.observed_since,
               t.last_read_at, t.last_read_source, t.last_write_at, t.reset_seen_at,
+              t.activity_available,
               ts.data_bytes, ts.index_bytes, ts.partitions, ts.row_estimate,
               ts.reads_total, ts.writes_total, ts.reads_delta, ts.writes_delta, ts.reset
        FROM table_snapshots ts
