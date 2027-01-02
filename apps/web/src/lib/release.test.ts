@@ -145,6 +145,36 @@ describe("rilis v0.1.0 (M7-L1, M7-L2, M7-L3, M7-L4)", () => {
     }
   });
 
+  it("M7-R6 tahap build aplikasi jalan di BUILDPLATFORM dan CI membangun amd64 serta arm64", () => {
+    const dockerfile = read("Dockerfile");
+    const fromLines = dockerfile.match(/^FROM .*$/gm) ?? [];
+    const builderLine = fromLines.find((line) => /\bAS builder$/.test(line));
+    expect(builderLine).toBe("FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS builder");
+
+    const prodStage = dockerfile.split(/\n(?=FROM )/).find((stage) =>
+      /\bAS prod-deps\b/.test(stage),
+    );
+    expect(prodStage).toBeDefined();
+    expect(prodStage).not.toContain("BUILDPLATFORM");
+    expect(prodStage).toContain("--omit=dev");
+    expect(fromLines.filter((line) => line.includes("BUILDPLATFORM"))).toHaveLength(1);
+
+    const ci = parse(read(".github/workflows/ci.yml")) as {
+      jobs: {
+        image: {
+          strategy: { matrix: { platform: string[] } };
+          steps: Array<{ uses?: string; run?: string }>;
+        };
+      };
+    };
+    const image = ci.jobs.image;
+    expect(image.strategy.matrix.platform).toEqual(["linux/amd64", "linux/arm64"]);
+    const commands = image.steps.map((step) => step.run ?? "").join("\n");
+    expect(commands).toContain("docker build");
+    expect(commands).toContain('--platform "$PLATFORM"');
+    expect(commands).toContain("scripts/check-image.sh");
+  });
+
   it("M7-L3 compose demo punya proyek dan volume sendiri tanpa database", () => {
     const root = parse(read("docker-compose.yml")) as {
       name: string;
