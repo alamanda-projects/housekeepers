@@ -14,7 +14,7 @@ const skillRoot = join(repoRoot, "skills/data-housekeeping");
 const queriesDir = join(skillRoot, "queries");
 const templatesDir = join(skillRoot, "templates/scripts/mysql");
 const initFile = join(repoRoot, "ops/dev/mysql/init.sql");
-const PORT_MIN = 53326;
+const PORT_MIN = 53325;
 const PORT_MAX = 53329;
 const containers: string[] = [];
 const dirs: string[] = [];
@@ -31,7 +31,7 @@ async function freePort(): Promise<number> {
     });
     if (available) return port;
   }
-  throw new Error("tidak ada port bebas 53326-53329");
+  throw new Error("tidak ada port bebas 53325-53329");
 }
 
 function docker(args: string[], input?: string, env?: Record<string, string>) {
@@ -572,4 +572,56 @@ describe("skill MySQL di container sekali pakai (M6-P4, M6-L3)", () => {
     },
     180_000,
   );
+
+  for (const [label, image] of [
+    ["80", "mysql:8.0"],
+    ["84", "mysql:8.4"],
+  ] as const) {
+    it(
+      `M6-R6 daftar rujukan FK inventory.sql memuat semua 40 table perujuk di MySQL ${image}`,
+      async () => {
+        const { name, port } = await startContainer(`r6-${label}`, image);
+        const root = await rootConnection(port);
+        try {
+          await root.query("CREATE DATABASE hk_m6_r6");
+          await root.query(
+            "CREATE TABLE hk_m6_r6.parent_reference_target_table (id INT PRIMARY KEY)",
+          );
+          for (let i = 0; i < 40; i += 1) {
+            const n = String(i).padStart(2, "0");
+            const child = `referencing_child_table_${n}`;
+            const fk = `fk_referencing_child_${n}_x`;
+            await root.query(
+              `CREATE TABLE hk_m6_r6.${child} (id INT PRIMARY KEY, pid INT, CONSTRAINT ${fk} FOREIGN KEY (pid) REFERENCES hk_m6_r6.parent_reference_target_table(id))`,
+            );
+          }
+        } finally {
+          await root.end();
+        }
+        const inventory = docker([
+          "exec",
+          name,
+          "sh",
+          "-c",
+          "cat /tmp/hk-queries/mysql/session.sql /tmp/hk-queries/mysql/inventory.sql | mysql --defaults-extra-file=/tmp/hk-ro.cnf --batch --raw --skip-column-names",
+        ]);
+        expect(inventory.status, inventory.stderr).toBe(0);
+        const rows = parseCsv(inventory.stdout);
+        const parent = rows.find(
+          (row) => row[0] === "hk_m6_r6" && row[1] === "parent_reference_target_table",
+        );
+        expect(parent).toBeDefined();
+        const refs = (parent?.[11] ?? "").split(";").filter((entry) => entry.length > 0);
+        expect(refs).toHaveLength(40);
+        expect(new Set(refs).size).toBe(40);
+        expect(parent?.[11]?.length ?? 0).toBeGreaterThan(1024);
+        for (let i = 0; i < 40; i += 1) {
+          const n = String(i).padStart(2, "0");
+          expect(refs).toContain(`hk_m6_r6.referencing_child_table_${n}.fk_referencing_child_${n}_x`);
+        }
+        stopContainer(name);
+      },
+      120_000,
+    );
+  }
 });

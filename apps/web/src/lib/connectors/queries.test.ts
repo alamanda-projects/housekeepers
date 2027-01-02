@@ -70,6 +70,7 @@ describe("query SQL", () => {
     expect(session).toContain("SET SESSION TRANSACTION READ ONLY");
     expect(session).toContain("max_execution_time = 30000");
     expect(session).toContain("information_schema_stats_expiry = 0");
+    expect(session).toContain("group_concat_max_len");
 
     const tables = QUERIES["mysql/tables.sql"];
     for (const token of [
