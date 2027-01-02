@@ -11,6 +11,10 @@ export interface Copy {
   configErrors: Record<ConfigErrorCode, string>;
   connectionErrors: Record<ConnectorErrorCode, { cause: string; fix: string }>;
   connectionErrorsMysql: Partial<Record<ConnectorErrorCode, { cause: string; fix: string }>>;
+  setup: {
+    title: string;
+    body: string;
+  };
   common: {
     unavailable: string;
     loading: string;

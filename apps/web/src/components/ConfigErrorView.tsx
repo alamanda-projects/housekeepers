@@ -28,10 +28,13 @@ export default function ConfigErrorView({
     return issue.message;
   };
 
+  const missing = issues.find((issue) => issue.code === "configMissing");
+  const title = missing ? copy.setup.title : copy.nav.configErrorTitle;
+
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">{copy.nav.configErrorTitle}</h1>
+        <h1 className="text-xl font-semibold">{title}</h1>
         <div
           className="flex items-center gap-1"
           role="group"
@@ -59,17 +62,25 @@ export default function ConfigErrorView({
           </button>
         </div>
       </div>
-      <ul className="mt-4 list-disc space-y-1 pl-5 text-sm">
-        {issues.map((issue, index) => (
-          <li key={`${issue.key}:${issue.line}:${index}`}>
-            {fill(copy.nav.configIssue, {
-              key: issue.key,
-              line: issue.line,
-              message: localizeIssue(issue),
-            })}
-          </li>
-        ))}
-      </ul>
+      {missing ? (
+        <p className="mt-4 text-sm" data-config-missing>
+          {fill(copy.setup.body, {
+            file: missing.params?.file ?? missing.key,
+          })}
+        </p>
+      ) : (
+        <ul className="mt-4 list-disc space-y-1 pl-5 text-sm">
+          {issues.map((issue, index) => (
+            <li key={`${issue.key}:${issue.line}:${index}`}>
+              {fill(copy.nav.configIssue, {
+                key: issue.key,
+                line: issue.line,
+                message: localizeIssue(issue),
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
     </main>
   );
 }

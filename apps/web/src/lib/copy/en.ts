@@ -36,6 +36,7 @@ const en: Copy = {
     urlHttp: "must be an http or https URL",
     stringList: "must be a list of text values",
     readConfigFailed: "cannot read {file}",
+    configMissing: "configuration file {file} does not exist yet",
   },
   connectionErrors: {
     AUTH_FAILED: {
@@ -72,6 +73,11 @@ const en: Copy = {
       cause: "This MySQL version is not supported yet.",
       fix: "Use MySQL 8.0 or newer; MariaDB is not supported yet.",
     },
+  },
+  setup: {
+    title: "housekeepers is not configured yet",
+    body:
+      "housekeepers.yaml is not at {file} yet. Create it in the same folder as docker-compose.yml (copy housekeepers.example.yaml), fill in the connections and credentials in .env, then start again. With docker run, mount the housekeepers.yaml file at {file}. Full steps are in the README, Run with Docker section.",
   },
   common: {
     unavailable: "not available",
