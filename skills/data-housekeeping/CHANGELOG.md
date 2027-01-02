@@ -2,6 +2,15 @@
 
 All notable changes to the `data-housekeeping` skill are recorded here. The skill version is independent of the application version.
 
+## 0.3.0 — 2027-01-02
+
+- Added MySQL 8.0+ support with a minimum-privilege user guide, TLS setup, `references/mysql.md`, and metadata queries in `queries/mysql/` (tables, database, inventory, references, privileges, session settings, and connector helpers).
+- `queries/mysql/inventory.sql` writes CSV lines itself, including names with commas, quotes, and spaces, and marks invisible view references as `unknown`.
+- Added MySQL script templates in `templates/scripts/mysql/`: `1-archive.sh` and `2-verify.sh` (mysqldump, restore into a separate schema, row count and checksum comparison), plus `3-quarantine.sql`, `4-drop.sql`, and `rollback.sql`.
+- Credentials for MySQL scripts come from `--login-path` or `--defaults-extra-file`, never from a command line or script file.
+- Activity-unavailable periods (for example MySQL with `performance_schema` off or missing privileges) are not observation time: status stays `belum cukup data` / `not enough data`, and a short gap of up to 24 hours keeps the earlier observation period.
+- Kept the skill standalone and left the hard rules unchanged.
+
 ## 0.2.0 — 2027-01-02
 
 - Added the needs-attention candidate rule matching the app: no reads seen at or above `min_size`, growing fast over 30 days with the `max(min_size, 10%)` threshold, involved-byte ordering, both-reasons handling, and the "still written" note.

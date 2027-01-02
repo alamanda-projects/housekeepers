@@ -164,7 +164,10 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
     let readsDelta: number | null = null;
     let writesDelta: number | null = null;
     let reset = false;
-    const activityAvailable = table.readsTotal !== null || table.writesTotal !== null;
+    const activityAvailable =
+      connection.type === "mysql"
+        ? table.readsTotal !== null || table.writesTotal !== null
+        : true;
 
     if (existing) {
       const sourceChanged = table.sourceId !== existing.source_id;

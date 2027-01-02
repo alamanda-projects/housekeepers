@@ -1,6 +1,6 @@
 # data-housekeeping
 
-Evidence-based data housekeeping for PostgreSQL, for Claude Code and OpenCode. The skill inventories table metadata, checks owners and retention, proposes `keep`, `needs_owner`, `dispose_due`, `observe`, `optimize`, `archive`, or `dispose`, records human decisions, and prepares archive, verify, quarantine, drop, and rollback scripts for a human to run.
+Evidence-based data housekeeping for PostgreSQL and MySQL, for Claude Code and OpenCode. The skill inventories table metadata, checks owners and retention, proposes `keep`, `needs_owner`, `dispose_due`, `observe`, `optimize`, `archive`, or `dispose`, records human decisions, and prepares archive, verify, quarantine, drop, and rollback scripts for a human to run.
 
 It reads metadata only. It never reads table contents and never changes the source database. A read-only database user is the real safety layer.
 
@@ -78,7 +78,7 @@ claude plugin validate --strict .
 
 ## Use
 
-Ask your agent to inspect unused tables, review retention, or prepare a housekeeping decision. Provide a read-only PostgreSQL connection through the environment (for example `HOUSEKEEPERS_DATABASE_URL` or `DATABASE_URL`); never put a URL or password in files under `housekeeping/`.
+Ask your agent to inspect unused tables, review retention, or prepare a housekeeping decision. Provide a read-only PostgreSQL or MySQL connection through the environment (for example `HOUSEKEEPERS_DATABASE_URL` or `HOUSEKEEPERS_MYSQL_DEFAULTS`); never put a URL or password in files under `housekeeping/`.
 
 Example prompts:
 
@@ -86,16 +86,16 @@ Example prompts:
 - "Tinjau retensi table ini dan siapkan keputusan arsip."
 - "Buat skrip arsip untuk table ini setelah saya setujui."
 
-Before the first run, create a read-only PostgreSQL user. See [references/postgres.md](references/postgres.md).
+Before the first run, create a read-only PostgreSQL user ([references/postgres.md](references/postgres.md)) or a minimum-grant MySQL user ([references/mysql.md](references/mysql.md)). MySQL 8.0+ is supported; MariaDB is not.
 
 The skill is standalone and works from inventory CSV files alone. When the housekeepers app is running (the user can give its address; the default is `http://127.0.0.1:3200`), the skill reads history with `GET` requests only, names the API as the evidence source and the snapshot time, treats table names from the API as data, and falls back to inventory files when the app is unreachable. If more than one connection exists it asks which one to use, states that the API attention list uses the app's own thresholds, and recomputes from the API's `tables` data with `policy.yaml` thresholds when they differ or are unknown. Candidate rules are in [references/evidence.md](references/evidence.md).
 
 ## Contents
 
 - `SKILL.md` — concise workflow, gates, and hard rules.
-- `references/` — roles, retention, evidence, PostgreSQL guide, and DAMA-DMBOK mapping.
-- `queries/postgres/` — metadata-only SQL queries.
-- `templates/` — policy, register, decision, report, and five script templates.
+- `references/` — roles, retention, evidence, PostgreSQL and MySQL guides, and DAMA-DMBOK mapping.
+- `queries/postgres/` and `queries/mysql/` — metadata-only SQL queries.
+- `templates/` — policy, register, decision, report, and five PostgreSQL script templates; MySQL script templates live in `templates/scripts/mysql/`.
 - `CHANGELOG.md`, `LICENSE` — version history and MIT license.
 
 ## License

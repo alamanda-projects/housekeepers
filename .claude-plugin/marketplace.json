@@ -1,6 +1,6 @@
 {
   "name": "housekeepers",
-  "description": "The housekeepers data housekeeping skill for PostgreSQL.",
+  "description": "The housekeepers data housekeeping skill for PostgreSQL and MySQL.",
   "owner": {
     "name": "Alamanda Projects"
   },
@@ -8,8 +8,8 @@
     {
       "name": "data-housekeeping",
       "source": "./skills/data-housekeeping",
-      "description": "Evidence-based data housekeeping for PostgreSQL: metadata inventory, owners and retention, recommendations, decisions, and human-run scripts.",
-      "version": "0.2.0",
+      "description": "Evidence-based data housekeeping for PostgreSQL and MySQL: metadata inventory, owners and retention, recommendations, decisions, and human-run scripts.",
+      "version": "0.3.0",
       "author": {
         "name": "Alamanda Projects"
       },
@@ -17,6 +17,7 @@
       "category": "data",
       "tags": [
         "postgresql",
+        "mysql",
         "data-governance",
         "housekeeping"
       ]

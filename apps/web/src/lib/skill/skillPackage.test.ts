@@ -28,9 +28,10 @@ describe("paket skill data-housekeeping", () => {
     expect(typeof meta.description).toBe("string");
     expect((meta.description as string).length).toBeLessThanOrEqual(1024);
     expect(meta.license).toBe("MIT");
-    expect((meta.metadata as Record<string, string>).version).toBe("0.2.0");
+    expect((meta.metadata as Record<string, string>).version).toBe("0.3.0");
     expect(skill.split("\n").length).toBeLessThan(260);
     expect(skill).not.toMatch(/docs\/v1|\.\.\/|ops\/v1/);
+    expect(readSkill("CHANGELOG.md")).toContain("## 0.3.0");
     expect(readSkill("CHANGELOG.md")).toContain("## 0.2.0");
     expect(readSkill("CHANGELOG.md")).toContain("## 0.1.0");
     expect(readSkill("LICENSE")).toContain("MIT License");
@@ -385,7 +386,7 @@ describe("paket skill data-housekeeping", () => {
     expect(marketplace.plugins[0]).toMatchObject({
       name: "data-housekeeping",
       source: "./skills/data-housekeeping",
-      version: "0.2.0",
+      version: "0.3.0",
     });
     expect(rawMarketplace).not.toContain(".claude/skills");
     expect(marketplace.plugins.some((plugin) => plugin.name !== "data-housekeeping")).toBe(false);
@@ -453,6 +454,104 @@ describe("paket skill data-housekeeping", () => {
     expect(evidence).toMatch(/tables/);
     expect(evidence).toMatch(/recompute|recalculate|compute again/i);
     expect(skill).not.toMatch(/\b(POST|PUT|PATCH|DELETE)\s+\/api\//);
+  });
+
+  it("M6-L3 panduan MySQL, templat skrip MySQL, versi 0.3.0, dan aturan activity-unavailable", () => {
+    const mysqlDoc = readSkill("references/mysql.md");
+    for (const phrase of [
+      "MySQL 8.0 and newer",
+      "MariaDB is not",
+      "CREATE USER 'housekeepers_ro'@'%'",
+      "GRANT SHOW VIEW ON *.*",
+      "performance_schema.table_io_waits_summary_by_table",
+      "performance_schema.setup_instruments",
+      "performance_schema.setup_consumers",
+      "performance_schema.setup_objects",
+      "SELECT (CHANNEL_NAME) ON performance_schema.replication_connection_configuration",
+      "Do not grant `SELECT ON performance_schema.*` or `PROCESS`",
+      "queries/mysql/privileges.sql",
+      "queries/mysql/inventory.sql",
+      "queries/mysql/session.sql",
+      "information_schema_stats_expiry=0",
+      "never in a command line",
+      "unknown",
+      "quarantine_days",
+      "HOUSEKEEPERS_MYSQL_DEFAULTS",
+      "HOUSEKEEPERS_MYSQL_LOGIN_PATH",
+      "without `--force`",
+      "2,048 characters",
+    ]) {
+      expect(mysqlDoc, phrase).toContain(phrase);
+    }
+    expect(mysqlDoc).toContain("--defaults-extra-file");
+    expect(mysqlDoc).toContain("--login-path");
+
+    for (const file of [
+      "templates/scripts/mysql/1-archive.sh",
+      "templates/scripts/mysql/2-verify.sh",
+      "templates/scripts/mysql/3-quarantine.sql",
+      "templates/scripts/mysql/4-drop.sql",
+      "templates/scripts/mysql/rollback.sql",
+    ]) {
+      expect(existsSync(join(skillRoot, file)), file).toBe(true);
+      const script = readSkill(file);
+      expect(script, file).toContain("Decision ID: {{decision_id}}");
+      expect(script, file).toContain("Approved by: {{approved_by}} at {{approved_at}}");
+      expect(script, file).toContain("Prerequisites:");
+    }
+    const archive = readSkill("templates/scripts/mysql/1-archive.sh");
+    expect(archive).toContain("set -euo pipefail");
+    expect(archive).toContain("mysqldump");
+    expect(archive).toContain("--defaults-extra-file");
+    expect(archive).toContain("--login-path");
+    expect(archive).not.toMatch(/password=/i);
+    const verify = readSkill("templates/scripts/mysql/2-verify.sh");
+    expect(verify).toContain("set -euo pipefail");
+    expect(verify).toContain("CHECKSUM TABLE");
+    expect(verify).toContain("SELECT COUNT(*)");
+    expect(verify).not.toMatch(/password=/i);
+    const quarantine = readSkill("templates/scripts/mysql/3-quarantine.sql");
+    expect(quarantine).toContain("quarantine_days");
+    expect(quarantine).toContain("JSON_OBJECT");
+    const drop = readSkill("templates/scripts/mysql/4-drop.sql");
+    for (const token of [
+      "quarantine period",
+      "was read during quarantine",
+      "server restarted",
+      "counter decreased",
+      "activity is unavailable",
+      "foreign key",
+      "LOCK TABLES",
+      "DROP TABLE",
+      "empty table",
+      "not recorded",
+    ]) {
+      expect(drop, token).toContain(token);
+    }
+    expect(drop).not.toMatch(/foreign_key_checks\s*=/i);
+    expect(drop).not.toMatch(/\bCASCADE\b/i);
+
+    const rollback = readSkill("templates/scripts/mysql/rollback.sql");
+    expect(rollback).toContain("original_comment");
+    expect(rollback).toContain("RENAME TO");
+    expect(rollback).toContain("COMMENT =");
+
+    const evidence = readSkill("references/evidence.md");
+    expect(evidence).toContain("not** observation time");
+    expect(evidence).toContain("up to 24 hours");
+    expect(evidence).toContain("referenced_by_view` is `unknown");
+    const readme = readSkill("README.md");
+    expect(readme).toContain("PostgreSQL and MySQL");
+    expect(readme).toContain("references/mysql.md");
+    const skill = readSkill("SKILL.md");
+    expect(skill).toContain("references/mysql.md");
+    expect(skill).toContain("queries/mysql/");
+    expect(skill).toContain("templates/scripts/mysql/");
+    expect(skill).toContain("MySQL 8.0");
+    const marketplace = JSON.parse(
+      readFileSync(join(repoRoot, ".claude-plugin/marketplace.json"), "utf8"),
+    ) as { plugins: Array<{ version: string }> };
+    expect(marketplace.plugins[0]?.version).toBe("0.3.0");
   });
 
   it("M5-N4 teks UI dan skill tidak menyebut aman dihapus atau safe to delete kecuali larangan", () => {

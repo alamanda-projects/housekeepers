@@ -23,7 +23,14 @@ test.describe("M6 MySQL", () => {
     await expect(aside).not.toContainText("pg_stat_user_tables");
     await expect(aside).not.toContainText("reltuples");
 
-    await selector.selectOption("toko-produksi");
+    await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.url().includes("/api/connections/toko-produksi/overview") &&
+          response.ok(),
+      ),
+      selector.selectOption("toko-produksi"),
+    ]);
     await expect(page).toHaveURL(/connection=toko-produksi/);
     await page.getByRole("link", { name: "sales.orders" }).click();
     await page.getByRole("button", { name: "Sumber angka" }).click();

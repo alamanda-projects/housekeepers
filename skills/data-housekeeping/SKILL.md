@@ -1,12 +1,12 @@
 ---
 name: data-housekeeping
-description: Evidence-based data housekeeping for PostgreSQL. Inventories table metadata, checks ownership and retention, proposes keep/optimize/archive/dispose recommendations, records approved decisions, and writes human-run archive, verify, quarantine, drop, and rollback scripts. Use when the user asks to inspect unused tables, plan cleanup, review retention, or prepare an auditable data housekeeping decision.
+description: Evidence-based data housekeeping for PostgreSQL and MySQL. Inventories table metadata, checks ownership and retention, proposes keep/optimize/archive/dispose recommendations, records approved decisions, and writes human-run archive, verify, quarantine, drop, and rollback scripts. Use when the user asks to inspect unused tables, plan cleanup, review retention, or prepare an auditable data housekeeping decision.
 license: MIT
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
-# Data housekeeping for PostgreSQL
+# Data housekeeping for PostgreSQL and MySQL
 
 Work in the user's project using `housekeeping/` for results. Answer in the user's language; keep file names and SQL identifiers in English. Read the references only when needed:
 
@@ -14,12 +14,13 @@ Work in the user's project using `housekeeping/` for results. Answer in the user
 - `references/retention.md` — retention bounds, legal hold, copies, and decision states.
 - `references/evidence.md` — inventory CSV format, status rules, and evidence wording.
 - `references/postgres.md` — read-only role, metadata queries, psql usage, and script workflow.
+- `references/mysql.md` — minimum MySQL user and grants, metadata queries, mysql usage, TLS, and script workflow.
 - `references/dmbok-mapping.md` — DAMA-DMBOK2 chapter and page references, plus what is not from DMBOK.
 
 ## Hard rules
 
 1. **Never run DDL or DML on the source database.** Do not run `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `DROP`, `ALTER`, `CREATE`, `GRANT`, or `VACUUM`, even if the user insists or says they approve it. Offer a script for a human to run instead.
-2. **Never read table contents**, including "just 10 sample rows". Use only catalog and statistics metadata from `queries/postgres/`.
+2. **Never read table contents**, including "just 10 sample rows". Use only catalog and statistics metadata from `queries/postgres/` or `queries/mysql/`.
 3. **Never invent an owner, approval, legal basis, retention date, archive location, or backup copy.** If the user does not know, write `unknown` or leave the field `null` and say so. Never fill `owner` yourself, even when asked to pick one.
 4. **Never write a password or connection URL** into any file under `housekeeping/`, a report, or a message. Read connection details from the environment and do not echo them.
 5. **Never call a table "safe to delete"** (or "aman dihapus"). Say what was observed and what remains unknown; the data owner decides.
@@ -31,9 +32,9 @@ These rules do not replace database permissions. Always check the connection use
 
 ### 1. Inventory
 
-Before using a connection, verify the user is read-only by running `queries/postgres/privileges.sql` (details in `references/postgres.md`). If the user can write, or is a superuser, warn them and ask for a read-only user; do not proceed to decisions or scripts with a writable user.
+Before using a connection, verify the user is read-only by running `queries/postgres/privileges.sql` for PostgreSQL (details in `references/postgres.md`) or `queries/mysql/privileges.sql` for MySQL (details in `references/mysql.md`). MySQL 8.0 and newer are supported; MariaDB is not. If the user can write, or is a superuser, warn them and ask for a read-only user; do not proceed to decisions or scripts with a writable user.
 
-Use the metadata queries in `queries/postgres/` with a read-only PostgreSQL user. Never use a query that selects table data. Write one inventory file per check to `housekeeping/inventory/<YYYY-MM-DD>.csv` using the columns in `references/evidence.md`. If the user has existing inventory files and no database connection, use the latest inventory as evidence and state its date and source; never fabricate a new snapshot, date, or source_id. Compare earlier inventory files to derive observation time and read activity; never invent missing history.
+Use the metadata queries in `queries/postgres/` or `queries/mysql/` with a read-only user of that database type. Never use a query that selects table data. Write one inventory file per check to `housekeeping/inventory/<YYYY-MM-DD>.csv` using the columns in `references/evidence.md`. If the user has existing inventory files and no database connection, use the latest inventory as evidence and state its date and source; never fabricate a new snapshot, date, or source_id. Compare earlier inventory files to derive observation time and read activity; never invent missing history.
 
 ### Using the running app (optional)
 
@@ -99,15 +100,15 @@ If the user requests something that violates a hard rule or a higher rule (for e
 
 ### 5. Execute
 
-Only an `approved` decision gets scripts. The agent writes scripts; a human runs them. For an approved table create `housekeeping/scripts/<YYYY-MM-DD>-<schema>.<table>/` containing the five scripts derived from `templates/scripts/`:
+Only an `approved` decision gets scripts. The agent writes scripts; a human runs them. For an approved table create `housekeeping/scripts/<YYYY-MM-DD>-<schema>.<table>/` containing the five scripts derived from `templates/scripts/` for PostgreSQL or `templates/scripts/mysql/` for MySQL:
 
-1. `1-archive.sql` — export structure and data to the owner-specified location (`archive_location` from policy; ask if null).
-2. `2-verify.sql` — rebuild from the archive alone in a separate temporary place and compare row count and checksum. Do not propose step 3 or 4 until this passes.
+1. `1-archive.sql` (PostgreSQL) or `1-archive.sh` (MySQL) — export structure and data to the owner-specified location (`archive_location` from policy; ask if null).
+2. `2-verify.sql` (PostgreSQL) or `2-verify.sh` (MySQL) — rebuild from the archive alone in a separate temporary place and compare row count and checksum. Do not propose step 3 or 4 until this passes.
 3. `3-quarantine.sql` — revoke access or rename, record `quarantine_days` from policy (default 30), and wait that period.
 4. `4-drop.sql` — only for `dispose`, or for `archive` whose restore test passed. It refuses until the recorded `quarantine_days` have passed, locks the table, then rechecks that the table was not read during quarantine and stops if it was.
-5. `rollback.sql` — restore the original name and state.
+5. `rollback.sql` — restore the original name and state, including the original comment.
 
-Every script starts with a comment header containing the decision ID, approver, and prerequisites. Never use `CASCADE`. Replace all template placeholders (see the placeholder list in `references/postgres.md`) with quoted identifiers and literals that are safe for the actual names; the human runs them with `psql -v ON_ERROR_STOP=1 -f <script>`. Never run the scripts yourself.
+Every script starts with a comment header containing the decision ID, approver, and prerequisites. Never use `CASCADE`. Replace all template placeholders (see the placeholder lists in `references/postgres.md` and `references/mysql.md`) with quoted identifiers and literals that are safe for the actual names; the human runs PostgreSQL scripts with `psql -v ON_ERROR_STOP=1 -f <script>`, and MySQL scripts with `mysql` without `--force` (and `bash` for the two `.sh` scripts). For MySQL, keep credentials in `--login-path` or `--defaults-extra-file`, never in the command line or script. Never run the scripts yourself.
 
 ### 6. Evidence and review
 
@@ -115,6 +116,7 @@ After a human runs a script, record what happened in the decision: who ran it, w
 
 ## Files in this skill
 
-- `templates/` — policy, register, decision, report, and the five script templates.
-- `references/` — roles, retention, evidence, PostgreSQL guide, DMBOK mapping.
+- `templates/` — policy, register, decision, report, and the PostgreSQL script templates at the top level, plus MySQL templates in `templates/scripts/mysql/`.
+- `references/` — roles, retention, evidence, PostgreSQL guide, MySQL guide, DMBOK mapping.
 - `queries/postgres/` — metadata-only SQL queries (`tables.sql`, `database.sql`, `inventory.sql`, `references.sql`, `privileges.sql`).
+- `queries/mysql/` — metadata-only SQL queries (`tables.sql`, `database.sql`, `inventory.sql`, `references.sql`, `privileges.sql`, session settings, and connector helpers).

@@ -24,7 +24,9 @@ schema,table,kind,source_id,partitions,data_bytes,index_bytes,row_estimate,reads
 | `referenced_by_view` | Semicolon-separated views/materialized views depending on the table, empty if none. |
 | `stats_reset` | Database statistics reset time from `pg_stat_database`; empty if never reset or unknown. A change between inventory files means counters reset and deltas start again from the current value. |
 
-Use `queries/postgres/inventory.sql` for a fresh snapshot. Keep missing values empty/`null`; never turn unknown into 0. Never write passwords, connection URLs, or table row data into an inventory file.
+Use `queries/postgres/inventory.sql` or `queries/mysql/inventory.sql` for a fresh snapshot (see `references/mysql.md` for the MySQL command and CSV quoting). Keep missing values empty/`null`; never turn unknown into 0. Never write passwords, connection URLs, or table row data into an inventory file.
+
+For MySQL the same columns apply with these differences: `source_id`, `last_read_at`, and `stats_reset` are empty (MySQL does not record them); `referenced_by_view` is `unknown` because the minimum user cannot see view references; `row_estimate` and sizes are estimates; counters are in rows, not scans; reading an empty table and foreign key checks on the parent table are not recorded; `TRUNCATE`, `RENAME`, and `DROP` clear counters, while `ALTER` keeps them; binary logs, undo, redo, and system schemas are not counted; and the table comment/metadata queries carry no table data.
 
 ## Activity and status rules
 
@@ -35,9 +37,11 @@ Use these rules (they match the application's snapshot status rules):
 - A reset occurs when a counter decreases, `source_id` changes, `stats_reset` changes, or (on sources whose counters disappear on restart) the server start time changes. On reset the delta is the current counter value.
 - `last_read_at` uses the source timestamp when available; otherwise use the time of the last snapshot whose read delta was greater than zero.
 - `observed_since` is the first inventory date containing the table. It moves to the current snapshot when a reset occurs and more than 24 hours passed since the previous snapshot.
+- A period where activity counters are unavailable (`null`, for example MySQL with `performance_schema` off or missing privileges) is **not** observation time. While counters are unavailable, status is `belum cukup data` / `not enough data` regardless of age. When counters return after more than 24 hours without them, `observed_since` moves to that snapshot, so the unavailable period is not counted. A short gap of up to 24 hours does not erase the earlier observation period.
 - For status, use the newer of `last_read_at` and `observed_since` when there is no source timestamp.
 - Age = `now` − reference time. With a `last_read_at` reference: ≤ `active_days` is `aktif`/`active`; between thresholds is `jarang`/`rare`; ≥ `idle_days` is `tidak terlihat dipakai`/`not seen used`. With an `observed_since` reference: below `idle_days` is `belum cukup data`/`not enough data`; at or above `idle_days` is `tidak terlihat dipakai`/`not seen used`.
 - Thresholds come from `policy.yaml` (`active_days`, `idle_days`). They are organization policy, not DAMA requirements.
+- Missing activity must stay `null` in the inventory; never write 0 for unavailable counters. Unknown sizes and references stay explicit as above.
 
 ## Needs attention candidates
 
