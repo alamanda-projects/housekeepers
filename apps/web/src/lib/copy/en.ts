@@ -36,6 +36,7 @@ const en: Copy = {
     urlHttp: "must be an http or https URL",
     stringList: "must be a list of text values",
     readConfigFailed: "cannot read {file}",
+    configMissing: "configuration file {file} does not exist yet",
   },
   connectionErrors: {
     AUTH_FAILED: {
@@ -73,6 +74,23 @@ const en: Copy = {
       fix: "Use MySQL 8.0 or newer; MariaDB is not supported yet.",
     },
   },
+  setup: {
+    title: "housekeepers is not configured yet",
+    body:
+      "housekeepers.yaml is not at {file} yet. In the same folder as docker-compose.yml, create these two files:",
+    yamlLabel: "housekeepers.yaml",
+    yaml: [
+      "connections:",
+      "  - name: my-db",
+      "    type: postgres",
+      "    url: ${MY_DB_URL}",
+    ].join("\n"),
+    envLabel: ".env",
+    env:
+      "MY_DB_URL=postgresql://housekeepers_ro:choose-a-password@host.docker.internal:5432/postgres",
+    footer:
+      "Then run docker compose up -d again. To monitor MySQL as well, add a second connection with type mysql and its URL in .env. With docker run, mount housekeepers.yaml at {file}. Full steps are in the README, section \"Run from an empty folder\".",
+  },
   common: {
     unavailable: "not available",
     loading: "Loading…",
@@ -97,6 +115,7 @@ const en: Copy = {
     noConnection: "No connection is configured yet.",
     configErrorTitle: "Configuration is invalid",
     configIssue: "{key} (line {line}): {message}",
+    demoNotice: "sample data",
   },
   status: {
     active: { symbol: "●", label: "active" },
