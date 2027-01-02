@@ -1,0 +1,25 @@
+name: housekeepers-demo
+
+services:
+  web:
+    image: ghcr.io/alamanda-projects/housekeepers:0.1.0
+    ports:
+      - "127.0.0.1:${HOUSEKEEPERS_DEMO_PORT:-3200}:3200"
+    environment:
+      HOUSEKEEPERS_CONFIG: /data/housekeepers.yaml
+      HOUSEKEEPERS_DATA: /data
+      HOUSEKEEPERS_DEMO_DIR: /data
+      DEMO_DB_URL: postgresql://demo:demo@127.0.0.1:1/demo
+      HOUSEKEEPERS_DISABLE_SCHEDULER: "1"
+      HOUSEKEEPERS_DEMO: "1"
+    volumes:
+      - housekeepers-demo-data:/data
+    command:
+      - sh
+      - -ec
+      - node /app/demo-seed/lib/demo/seed-cli.js && exec ./node_modules/.bin/next start -p 3200 -H 0.0.0.0
+    init: true
+    restart: unless-stopped
+
+volumes:
+  housekeepers-demo-data:

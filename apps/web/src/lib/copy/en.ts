@@ -103,6 +103,7 @@ const en: Copy = {
     noConnection: "No connection is configured yet.",
     configErrorTitle: "Configuration is invalid",
     configIssue: "{key} (line {line}): {message}",
+    demoNotice: "sample data",
   },
   status: {
     active: { symbol: "●", label: "active" },

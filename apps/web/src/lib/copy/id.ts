@@ -103,6 +103,7 @@ const id: Copy = {
     noConnection: "Belum ada koneksi yang diatur.",
     configErrorTitle: "Konfigurasi salah",
     configIssue: "{key} (baris {line}): {message}",
+    demoNotice: "data contoh",
   },
   status: {
     active: { symbol: "●", label: "aktif" },

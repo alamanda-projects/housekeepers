@@ -39,6 +39,7 @@ export interface Copy {
     noConnection: string;
     configErrorTitle: string;
     configIssue: string;
+    demoNotice: string;
   };
   status: {
     active: { symbol: string; label: string };

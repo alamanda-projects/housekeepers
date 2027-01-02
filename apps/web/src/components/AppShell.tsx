@@ -152,6 +152,7 @@ interface AppShellProps {
   initialQuery: Record<string, string | undefined>;
   defaultLang: Locale;
   initialNow: number;
+  demoNotice?: boolean;
 }
 
 export default function AppShell({
@@ -160,6 +161,7 @@ export default function AppShell({
   initialQuery,
   defaultLang,
   initialNow,
+  demoNotice = false,
 }: AppShellProps) {
   const defaultConnection = initialOverview.connection.name;
   const initialState = parseState(
@@ -872,6 +874,14 @@ export default function AppShell({
     <div className="flex min-h-screen flex-col">
       <header className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] px-4 py-3">
         <h1 className="text-lg font-semibold">{copy.home.title}</h1>
+        {demoNotice && (
+          <span
+            data-demo-notice
+            className="border border-[var(--border)] px-1 text-xs"
+          >
+            {copy.nav.demoNotice}
+          </span>
+        )}
         <label className="flex items-center gap-2 text-sm">
           <span className="sr-only">{copy.nav.connection}</span>
           <select

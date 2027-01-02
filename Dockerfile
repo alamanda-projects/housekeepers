@@ -17,7 +17,10 @@ RUN npm prune --omit=dev \
 
 FROM deps AS builder
 COPY apps/web/ ./
-RUN npm run build
+RUN npm run build \
+  && npx tsc src/lib/demo/seed-cli.ts --outDir /app/demo-seed --rootDir src \
+    --module commonjs --moduleResolution node --target ES2020 \
+    --esModuleInterop --skipLibCheck --resolveJsonModule
 
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app
@@ -30,6 +33,7 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/next.config.mjs ./next.config.mjs
+COPY --from=builder /app/demo-seed ./demo-seed
 USER node
 EXPOSE 3200
 VOLUME ["/data"]
