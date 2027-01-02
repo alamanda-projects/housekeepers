@@ -1255,4 +1255,87 @@ exec /usr/bin/mysql "$@"
       180_000,
     );
   }
+
+  for (const [label, image] of [
+    ["80", "mysql:8.0"],
+    ["84", "mysql:8.4"],
+  ] as const) {
+    it(
+      `M6-R13 arsip memastikan hak TRIGGER berlaku untuk table yang diarsipkan di ${image}`,
+      async () => {
+        const { name, port } = await startContainer(`r13-${label}`, image);
+        const root = await rootConnection(port);
+        try {
+          await root.query("CREATE DATABASE hk_m6_r13");
+          await root.query("CREATE DATABASE hk_m6_r13_other");
+          await root.query("CREATE TABLE hk_m6_r13.t (id INT PRIMARY KEY, note VARCHAR(50))");
+          await root.query("INSERT INTO hk_m6_r13.t VALUES (1, 'alpha'), (2, 'beta')");
+          await root.query(
+            "CREATE TRIGGER hk_m6_r13.t_bi BEFORE INSERT ON hk_m6_r13.t FOR EACH ROW SET NEW.note = UPPER(NEW.note)",
+          );
+          await root.query("CREATE USER 'hk_r13_exec'@'%' IDENTIFIED BY 'p'");
+          await root.query("GRANT SELECT ON hk_m6_r13.* TO 'hk_r13_exec'@'%'");
+          await root.query(
+            "GRANT TRIGGER ON hk_m6_r13_other.* TO 'hk_r13_exec'@'%'",
+          );
+          await root.query("CREATE USER 'hk_r13_ok'@'%' IDENTIFIED BY 'p'");
+          await root.query("GRANT SELECT ON hk_m6_r13.* TO 'hk_r13_ok'@'%'");
+          await root.query("GRANT TRIGGER ON hk_m6_r13.t TO 'hk_r13_ok'@'%'");
+          dockerOrThrow([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            "printf '[client]\\nhost=127.0.0.1\\nuser=hk_r13_exec\\npassword=p\\n' > /tmp/hk-r13-exec.cnf && chmod 600 /tmp/hk-r13-exec.cnf && printf '[client]\\nhost=127.0.0.1\\nuser=hk_r13_ok\\npassword=p\\n' > /tmp/hk-r13-ok.cnf && chmod 600 /tmp/hk-r13-ok.cnf",
+          ]);
+
+          const refusedValues = scriptValues("hk_m6_r13", "t", "0", {
+            archive_file: shellSingle("/tmp/hk-scripts/r13-refused.sql"),
+          });
+          const refusedRendered = renderTemplates(refusedValues);
+          const refused = runArchiveScript(
+            name,
+            refusedRendered,
+            "1-archive.sh",
+            true,
+            "/tmp/hk-r13-exec.cnf",
+          );
+          expect(refused.status).not.toBe(0);
+          expect(`${refused.stdout}\n${refused.stderr}`).toMatch(/trigger/i);
+          const refusedArchive = docker([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            "test -e /tmp/hk-scripts/r13-refused.sql",
+          ]);
+          expect(refusedArchive.status).not.toBe(0);
+
+          const okValues = scriptValues("hk_m6_r13", "t", "0", {
+            archive_file: shellSingle("/tmp/hk-scripts/r13-ok.sql"),
+          });
+          const okRendered = renderTemplates(okValues);
+          const allowed = runArchiveScript(
+            name,
+            okRendered,
+            "1-archive.sh",
+            true,
+            "/tmp/hk-r13-ok.cnf",
+          );
+          expect(allowed.status, allowed.stderr).toBe(0);
+          const dump = dockerOrThrow([
+            "exec",
+            name,
+            "cat",
+            "/tmp/hk-scripts/r13-ok.sql",
+          ]);
+          expect(dump).toContain("TRIGGER `t_bi`");
+        } finally {
+          await root.end();
+          stopContainer(name);
+        }
+      },
+      180_000,
+    );
+  }
 });

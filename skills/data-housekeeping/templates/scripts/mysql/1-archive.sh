@@ -48,11 +48,120 @@ if [[ -e "$archive_file" || -L "$archive_file" ]]; then
   exit 1
 fi
 
+has_applicable_trigger_grant() {
+  local schema_value="$1"
+  local table_value="$2"
+  mysql "${MYSQL_AUTH[@]}" --batch --raw --skip-column-names -e "SHOW GRANTS" | \
+    awk -v target_schema="$schema_value" -v target_table="$table_value" '
+      function re_escape(ch) {
+        if (index("\\^$.[]()|*+?{}", ch) > 0) return "\\" ch
+        return ch
+      }
+      function schema_pattern_match(pattern, name,    i, len, ch, regex) {
+        regex = "^"
+        i = 1
+        len = length(pattern)
+        while (i <= len) {
+          ch = substr(pattern, i, 1)
+          if (ch == "\\") {
+            i++
+            if (i <= len) {
+              regex = regex re_escape(substr(pattern, i, 1))
+              i++
+            } else {
+              regex = regex "\\\\"
+            }
+          } else if (ch == "%") {
+            regex = regex ".*"
+            i++
+          } else if (ch == "_") {
+            regex = regex "."
+            i++
+          } else {
+            regex = regex re_escape(ch)
+            i++
+          }
+        }
+        return (name ~ (regex "$"))
+      }
+      function parse_object(obj, parts,    i, len, ch, token, count) {
+        count = 0
+        token = ""
+        i = 1
+        len = length(obj)
+        while (i <= len) {
+          ch = substr(obj, i, 1)
+          if (ch == "`") {
+            i++
+            while (i <= len) {
+              ch = substr(obj, i, 1)
+              if (ch == "`") {
+                if (substr(obj, i + 1, 1) == "`") {
+                  token = token "`"
+                  i += 2
+                } else {
+                  i++
+                  break
+                }
+              } else {
+                token = token ch
+                i++
+              }
+            }
+          } else if (ch == ".") {
+            parts[++count] = token
+            token = ""
+            i++
+          } else {
+            token = token ch
+            i++
+          }
+        }
+        parts[++count] = token
+        return count
+      }
+      function has_trigger_priv(privs,    n, i, part, token, upper) {
+        n = split(privs, part, ",")
+        for (i = 1; i <= n; i++) {
+          token = part[i]
+          gsub(/^[ \t]+|[ \t]+$/, "", token)
+          upper = toupper(token)
+          if (upper == "TRIGGER" || upper == "ALL PRIVILEGES" || upper == "ALL") return 1
+        }
+        return 0
+      }
+      BEGIN { found = 0 }
+      {
+        line = $0
+        if (substr(line, 1, 6) != "GRANT ") next
+        on_pos = index(line, " ON ")
+        if (on_pos == 0) next
+        privs = substr(line, 7, on_pos - 7)
+        if (!has_trigger_priv(privs)) next
+        rest = substr(line, on_pos + 4)
+        to_pos = index(rest, " TO ")
+        if (to_pos == 0) next
+        obj = substr(rest, 1, to_pos - 1)
+        count = parse_object(obj, parts)
+        if (count < 2) next
+        grant_schema = parts[1]
+        grant_object = parts[2]
+        if (grant_object == "*") {
+          if (grant_schema == "*" || schema_pattern_match(grant_schema, target_schema)) {
+            found = 1
+          }
+        } else if (grant_object == target_table && grant_schema == target_schema) {
+          found = 1
+        }
+      }
+      END { exit(found ? 0 : 1) }
+    '
+}
+
 trigger_names="$(mysql "${MYSQL_AUTH[@]}" --batch --raw --skip-column-names \
   -e "SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE EVENT_OBJECT_SCHEMA = ${schema_lit} AND EVENT_OBJECT_TABLE = ${table_lit} ORDER BY TRIGGER_NAME")"
 if [[ -z "$trigger_names" ]]; then
-  grants="$(mysql "${MYSQL_AUTH[@]}" --batch --raw --skip-column-names -e "SHOW GRANTS")"
-  if ! printf '%s\n' "$grants" | grep -Eq '(TRIGGER|ALL PRIVILEGES)([^A-Za-z_]|$)'; then
+  if ! has_applicable_trigger_grant "$schema" "$table"; then
     echo "archive refused: cannot verify triggers; the executor needs TRIGGER privilege on $schema.$table" >&2
     exit 1
   fi
