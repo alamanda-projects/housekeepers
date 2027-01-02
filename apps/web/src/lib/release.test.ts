@@ -3,6 +3,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
+import { parseConfigText } from "./config/config";
+import en from "./copy/en";
+import id from "./copy/id";
 
 const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
 
@@ -194,6 +197,30 @@ describe("rilis v0.1.0 (M7-L1, M7-L2, M7-L3, M7-L4)", () => {
     expect(commands).toContain("docker build");
     expect(commands).toContain('--platform "$PLATFORM"');
     expect(commands).toContain("scripts/check-image.sh");
+  });
+
+  it("M7-R2 layar belum dikonfigurasi menunjuk bagian README yang ada dan cuplikannya valid", () => {
+    const readme = read("README.md");
+    const headings = [...readme.matchAll(/^#{1,6}\s+(.*)$/gm)].map((match) => match[1].trim());
+    for (const copy of [id, en]) {
+      expect(copy.setup.body).not.toContain("housekeepers.example");
+      expect(copy.setup.footer).not.toContain("Run with Docker");
+      const section = /"([^"]+)"/.exec(copy.setup.footer)?.[1];
+      expect(section).toBeTruthy();
+      expect(headings).toContain(section);
+      const env = Object.fromEntries(
+        copy.setup.env
+          .split(/\r?\n/)
+          .filter((line) => line.includes("="))
+          .map((line) => {
+            const index = line.indexOf("=");
+            return [line.slice(0, index), line.slice(index + 1)];
+          }),
+      );
+      const config = parseConfigText(copy.setup.yaml, env);
+      expect(config.connections.map((connection) => connection.name)).toEqual(["my-db"]);
+      expect(config.connections[0]?.type).toBe("postgres");
+    }
   });
 
   it("M7-R3 workflow rilis memeriksa isi image amd64 dan arm64 sebelum memublikasikan", () => {

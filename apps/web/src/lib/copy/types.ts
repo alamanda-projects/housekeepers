@@ -14,6 +14,11 @@ export interface Copy {
   setup: {
     title: string;
     body: string;
+    yamlLabel: string;
+    yaml: string;
+    envLabel: string;
+    env: string;
+    footer: string;
   };
   common: {
     unavailable: string;

@@ -77,7 +77,19 @@ const id: Copy = {
   setup: {
     title: "housekeepers belum dikonfigurasi",
     body:
-      "housekeepers.yaml belum ada di {file}. Buat file itu di folder yang sama dengan docker-compose.yml (salin dari housekeepers.example.yaml), isi koneksi dan kredensial di .env, lalu jalankan ulang. Untuk docker run, mount file housekeepers.yaml ke {file}. Langkah lengkap ada di README, bagian Run with Docker.",
+      "housekeepers.yaml belum ada di {file}. Di folder yang sama dengan docker-compose.yml, buat dua file berikut:",
+    yamlLabel: "housekeepers.yaml",
+    yaml: [
+      "connections:",
+      "  - name: my-db",
+      "    type: postgres",
+      "    url: ${MY_DB_URL}",
+    ].join("\n"),
+    envLabel: ".env",
+    env:
+      "MY_DB_URL=postgresql://housekeepers_ro:choose-a-password@host.docker.internal:5432/postgres",
+    footer:
+      "Lalu jalankan lagi docker compose up -d. Untuk memantau MySQL juga, tambahkan koneksi kedua dengan type mysql dan URL-nya di .env. Untuk docker run, mount file housekeepers.yaml ke {file}. Langkah lengkap ada di README, bagian \"Run from an empty folder\".",
   },
   common: {
     unavailable: "tidak tersedia",

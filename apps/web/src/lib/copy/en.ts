@@ -77,7 +77,19 @@ const en: Copy = {
   setup: {
     title: "housekeepers is not configured yet",
     body:
-      "housekeepers.yaml is not at {file} yet. Create it in the same folder as docker-compose.yml (copy housekeepers.example.yaml), fill in the connections and credentials in .env, then start again. With docker run, mount the housekeepers.yaml file at {file}. Full steps are in the README, Run with Docker section.",
+      "housekeepers.yaml is not at {file} yet. In the same folder as docker-compose.yml, create these two files:",
+    yamlLabel: "housekeepers.yaml",
+    yaml: [
+      "connections:",
+      "  - name: my-db",
+      "    type: postgres",
+      "    url: ${MY_DB_URL}",
+    ].join("\n"),
+    envLabel: ".env",
+    env:
+      "MY_DB_URL=postgresql://housekeepers_ro:choose-a-password@host.docker.internal:5432/postgres",
+    footer:
+      "Then run docker compose up -d again. To monitor MySQL as well, add a second connection with type mysql and its URL in .env. With docker run, mount housekeepers.yaml at {file}. Full steps are in the README, section \"Run from an empty folder\".",
   },
   common: {
     unavailable: "not available",

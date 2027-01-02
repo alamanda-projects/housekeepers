@@ -63,11 +63,26 @@ export default function ConfigErrorView({
         </div>
       </div>
       {missing ? (
-        <p className="mt-4 text-sm" data-config-missing>
-          {fill(copy.setup.body, {
-            file: missing.params?.file ?? missing.key,
-          })}
-        </p>
+        <div className="mt-4 space-y-3 text-sm" data-config-missing>
+          <p>
+            {fill(copy.setup.body, {
+              file: missing.params?.file ?? missing.key,
+            })}
+          </p>
+          <p className="font-semibold">{copy.setup.yamlLabel}</p>
+          <pre className="overflow-x-auto border border-[var(--border)] p-3">
+            <code data-setup-yaml>{copy.setup.yaml}</code>
+          </pre>
+          <p className="font-semibold">{copy.setup.envLabel}</p>
+          <pre className="overflow-x-auto border border-[var(--border)] p-3">
+            <code data-setup-env>{copy.setup.env}</code>
+          </pre>
+          <p>
+            {fill(copy.setup.footer, {
+              file: missing.params?.file ?? missing.key,
+            })}
+          </p>
+        </div>
       ) : (
         <ul className="mt-4 list-disc space-y-1 pl-5 text-sm">
           {issues.map((issue, index) => (
