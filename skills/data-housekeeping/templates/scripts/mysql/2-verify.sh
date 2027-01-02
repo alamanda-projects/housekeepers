@@ -70,7 +70,7 @@ check_checksum() {
   local label="$1"
   local value="$2"
   local trimmed="${value//[[:space:]]/}"
-  if [[ -z "$trimmed" || "${trimmed^^}" == "NULL" ]]; then
+  if [[ -z "$trimmed" || "$trimmed" == [Nn][Uu][Ll][Ll] ]]; then
     echo "restore verification failed: $label checksum is empty or NULL" >&2
     exit 1
   fi

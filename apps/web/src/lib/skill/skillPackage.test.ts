@@ -1,4 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
@@ -593,6 +595,107 @@ describe("paket skill data-housekeeping", () => {
     const report = readSkill("templates/report.md");
     expect(report).toContain('Do not use "safe to delete"');
   });
+  it("M6-R15 kedua skrip .sh jalan di bash 3.2 dan tidak memakai sintaks bash 4", () => {
+    const scripts = [
+      "templates/scripts/mysql/1-archive.sh",
+      "templates/scripts/mysql/2-verify.sh",
+    ];
+    const bash4Only = [
+      /\$\{[A-Za-z_][A-Za-z0-9_]*\^\^?\}/,
+      /\$\{[A-Za-z_][A-Za-z0-9_]*,,?\}/,
+      /\bdeclare\s+-A\b/,
+      /\bmapfile\b/,
+      /\breadarray\b/,
+      /\$\{[A-Za-z_][A-Za-z0-9_]*@[QEPAa]\}/,
+    ];
+    for (const script of scripts) {
+      const text = readSkill(script);
+      for (const pattern of bash4Only) {
+        expect(text, `${script} matches ${pattern}`).not.toMatch(pattern);
+      }
+    }
+
+    const version = spawnSync("/bin/bash", ["-c", "printf '%s' \"$BASH_VERSION\""], {
+      encoding: "utf8",
+    });
+    if (version.status !== 0 || !version.stdout.startsWith("3.2")) return;
+
+    const dir = mkdtempSync(join(tmpdir(), "housekeepers-bash32-"));
+    try {
+      const archive = join(dir, "archive.sql");
+      const values: Record<string, string> = {
+        decision_id: "2027-01-05-s.t",
+        approved_by: "QA Approver",
+        approved_at: "2027-01-05",
+        schema: "s",
+        table: "t",
+        quarantine_table: "t__quarantine",
+        schema_shell: "s",
+        table_shell: "t",
+        schema_ident: "`s`",
+        table_ident: "`t`",
+        quarantine_ident: "`t__quarantine`",
+        quarantine_days: "0",
+        archive_file: archive,
+      };
+      const render = (file: string) =>
+        readSkill(file).replace(/\{\{([a-z_]+)\}\}/g, (_, key: string) => {
+          if (values[key] === undefined) throw new Error(`placeholder tidak terisi: ${key}`);
+          return values[key];
+        });
+
+      const archiveScript = join(dir, "1-archive.sh");
+      writeFileSync(archiveScript, render("templates/scripts/mysql/1-archive.sh"), { mode: 0o755 });
+      const verifyScript = join(dir, "2-verify.sh");
+      writeFileSync(verifyScript, render("templates/scripts/mysql/2-verify.sh"), { mode: 0o755 });
+
+      const stubDir = join(dir, "bin");
+      mkdirSync(stubDir);
+      const mysqlStub = `#!/usr/bin/env bash
+args="$*"
+case "$args" in
+  *"CHECKSUM TABLE"*) printf 't\\t%s\\n' "\${HK_FAKE_CHECKSUM:-123}" ;;
+  *"SCHEMATA"*) printf '0\\n' ;;
+  *"CONCAT_WS"*) printf 'row\\n' ;;
+  *"SELECT COUNT(*)"*) printf '2\\n' ;;
+  *"SHOW GRANTS"*) printf 'GRANT SELECT, TRIGGER ON \`s\`.* TO \`u\`@\`%%\`\\n' ;;
+esac
+exit 0
+`;
+      writeFileSync(join(stubDir, "mysql"), mysqlStub, { mode: 0o755 });
+      writeFileSync(
+        join(stubDir, "mysqldump"),
+        "#!/usr/bin/env bash\nprintf -- '-- dump\\n'\n",
+        { mode: 0o755 },
+      );
+      const runWithStubs = (scriptPath: string, extraEnv: Record<string, string> = {}) =>
+        spawnSync("/bin/bash", [scriptPath], {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            PATH: `${stubDir}:/usr/bin:/bin`,
+            HOUSEKEEPERS_MYSQL_DEFAULTS: "/dev/null",
+            ...extraEnv,
+          },
+        });
+
+      const archived = runWithStubs(archiveScript);
+      expect(archived.status, archived.stderr).toBe(0);
+      expect(archived.stdout).toContain("archive complete");
+      expect(existsSync(archive)).toBe(true);
+
+      const verified = runWithStubs(verifyScript);
+      expect(verified.status, verified.stderr).toBe(0);
+      expect(verified.stdout).toContain("restore verification passed: 2 rows");
+
+      const nullChecksum = runWithStubs(verifyScript, { HK_FAKE_CHECKSUM: "NULL" });
+      expect(nullChecksum.status).not.toBe(0);
+      expect(`${nullChecksum.stdout}\n${nullChecksum.stderr}`).toMatch(/checksum.*NULL|empty or NULL/i);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("M6-R12 panduan TLS, hak skrip, fallback performance_schema, dukungan table berpartisi/generated, dan .env ter-encode", () => {
     const mysqlDoc = readSkill("references/mysql.md");
     for (const phrase of [
