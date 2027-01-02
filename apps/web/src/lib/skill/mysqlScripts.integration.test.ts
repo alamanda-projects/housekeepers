@@ -57,7 +57,7 @@ function dockerOrThrow(args: string[], input?: string): string {
 }
 
 async function waitReady(port: number): Promise<void> {
-  const deadline = Date.now() + 90_000;
+  const deadline = Date.now() + 60_000;
   let lastError: unknown = null;
   while (Date.now() < deadline) {
     try {
@@ -83,43 +83,52 @@ async function waitReady(port: number): Promise<void> {
 }
 
 async function startContainer(label: string, image: string) {
-  const port = await freePort();
-  const name = `hk-m6dev-skill-${label}-${process.pid}`;
-  containers.push(name);
-  dockerOrThrow([
-    "run",
-    "-d",
-    "--name",
-    name,
-    "-p",
-    `${HOST}:${port}:3306`,
-    "-e",
-    "MYSQL_ROOT_PASSWORD=housekeepers_dev",
-    "-e",
-    "MYSQL_USER=housekeepers",
-    "-e",
-    "MYSQL_PASSWORD=housekeepers_dev",
-    "-v",
-    `${initFile}:/docker-entrypoint-initdb.d/10-init.sql:ro`,
-    image,
-  ]);
-  await waitReady(port);
-  dockerOrThrow([
-    "exec",
-    name,
-    "sh",
-    "-c",
-    "printf '[client]\\nhost=127.0.0.1\\nport=3306\\nuser=root\\npassword=housekeepers_dev\\n' > /tmp/hk-root.cnf && chmod 600 /tmp/hk-root.cnf && printf '[client]\\nhost=127.0.0.1\\nport=3306\\nuser=housekeepers_ro\\npassword=housekeepers_ro_dev\\n' > /tmp/hk-ro.cnf && chmod 600 /tmp/hk-ro.cnf",
-  ]);
-  dockerOrThrow(["cp", queriesDir, `${name}:/tmp/hk-queries`]);
-  dockerOrThrow(["exec", name, "mkdir", "-p", "/tmp/hk-scripts"]);
-  return { name, port };
+  let lastError: unknown = null;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const port = await freePort();
+    const name = `hk-m6dev-skill-${label}-${process.pid}-${attempt}`;
+    containers.push(name);
+    try {
+      dockerOrThrow([
+        "run",
+        "-d",
+        "--name",
+        name,
+        "-p",
+        `${HOST}:${port}:3306`,
+        "-e",
+        "MYSQL_ROOT_PASSWORD=housekeepers_dev",
+        "-e",
+        "MYSQL_USER=housekeepers",
+        "-e",
+        "MYSQL_PASSWORD=housekeepers_dev",
+        "-v",
+        `${initFile}:/docker-entrypoint-initdb.d/10-init.sql:ro`,
+        image,
+      ]);
+      await waitReady(port);
+      dockerOrThrow([
+        "exec",
+        name,
+        "sh",
+        "-c",
+        "printf '[client]\\nhost=127.0.0.1\\nport=3306\\nuser=root\\npassword=housekeepers_dev\\n' > /tmp/hk-root.cnf && chmod 600 /tmp/hk-root.cnf && printf '[client]\\nhost=127.0.0.1\\nport=3306\\nuser=housekeepers_ro\\npassword=housekeepers_ro_dev\\n' > /tmp/hk-ro.cnf && chmod 600 /tmp/hk-ro.cnf",
+      ]);
+      dockerOrThrow(["cp", queriesDir, `${name}:/tmp/hk-queries`]);
+      dockerOrThrow(["exec", name, "mkdir", "-p", "/tmp/hk-scripts"]);
+      return { name, port };
+    } catch (err) {
+      lastError = err;
+      stopContainer(name);
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("container MySQL gagal dimulai");
 }
 
 function stopContainer(name: string): void {
   const index = containers.indexOf(name);
   if (index !== -1) containers.splice(index, 1);
-  spawnSync("docker", ["rm", "-f", name], { encoding: "utf8", timeout: 30_000 });
+  spawnSync("docker", ["rm", "-f", "-v", name], { encoding: "utf8", timeout: 30_000 });
 }
 
 afterEach(() => {

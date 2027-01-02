@@ -47,7 +47,7 @@ function docker(args: string[], timeout = 60_000) {
 }
 
 async function waitReady(port: number): Promise<void> {
-  const deadline = Date.now() + 90_000;
+  const deadline = Date.now() + 120_000;
   let lastError: unknown = null;
   while (Date.now() < deadline) {
     try {
@@ -105,12 +105,12 @@ async function startContainer(
 function stopContainer(name: string): void {
   const index = containers.indexOf(name);
   if (index !== -1) containers.splice(index, 1);
-  spawnSync("docker", ["rm", "-f", name], { encoding: "utf8", timeout: 30_000 });
+  spawnSync("docker", ["rm", "-f", "-v", name], { encoding: "utf8", timeout: 30_000 });
 }
 
 afterEach(() => {
   for (const name of containers.splice(0)) {
-    spawnSync("docker", ["rm", "-f", name], { encoding: "utf8", timeout: 30_000 });
+    spawnSync("docker", ["rm", "-f", "-v", name], { encoding: "utf8", timeout: 30_000 });
   }
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
