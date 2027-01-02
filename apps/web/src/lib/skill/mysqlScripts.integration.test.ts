@@ -624,4 +624,152 @@ describe("skill MySQL di container sekali pakai (M6-P4, M6-L3)", () => {
       120_000,
     );
   }
+
+  for (const [label, image] of [
+    ["80", "mysql:8.0"],
+    ["84", "mysql:8.4"],
+  ] as const) {
+    it(
+      `M6-R1 privileges.sql menghitung role, pola schema, nama khusus, dan semua hak non-baca di ${image}`,
+      async () => {
+        const { name, port } = await startContainer(`r1-${label}`, image);
+        const root = await rootConnection(port);
+        const q = (value: string) =>
+          `'${value.replace(/\\/g, "\\\\").replace(/'/g, "''")}'`;
+        const ident = (value: string) => `\`${value.replace(/`/g, "``")}\``;
+        const users = new Map<string, { password: string }>();
+        const createUser = async (user: string) => {
+          users.set(user, { password: "p" });
+          await root.query(`CREATE USER ${q(user)}@'%' IDENTIFIED BY 'p'`);
+          return `${q(user)}@'%'`;
+        };
+        try {
+          await root.query("CREATE DATABASE app_one");
+          await root.query("CREATE TABLE app_one.t (id INT PRIMARY KEY)");
+          await root.query("CREATE DATABASE appXone");
+          await root.query("CREATE TABLE appXone.t (id INT PRIMARY KEY)");
+
+          await root.query("CREATE ROLE hk_r1_inner");
+          await root.query("GRANT UPDATE ON crm.* TO hk_r1_inner");
+          await root.query("CREATE ROLE hk_r1_outer");
+          await root.query("GRANT hk_r1_inner TO hk_r1_outer");
+          const roleGrantee = await createUser("hk_r1_role");
+          await root.query(`GRANT hk_r1_outer TO ${roleGrantee}`);
+          await root.query(`SET DEFAULT ROLE ALL TO ${roleGrantee}`);
+
+          await root.query("CREATE ROLE hk_r1_mand");
+          await root.query("GRANT DELETE ON crm.* TO hk_r1_mand");
+          await createUser("hk_r1_mand_user");
+
+          const patGrantee = await createUser("hk_r1_pat");
+          await root.query(
+            `GRANT INSERT ON ${ident("app\\_%")}.* TO ${patGrantee}`,
+          );
+
+          const atGrantee = await createUser("hk_r1@at");
+          await root.query(`GRANT SELECT ON sales.orders TO ${atGrantee}`);
+          const quoteGrantee = await createUser("hk_r1'quote");
+          await root.query(`GRANT SELECT ON sales.orders TO ${quoteGrantee}`);
+          const slashGrantee = await createUser("hk_r1\\slash");
+          await root.query(`GRANT SELECT ON sales.orders TO ${slashGrantee}`);
+
+          const altGrantee = await createUser("hk_r1_alt");
+          await root.query(`GRANT ALTER ON *.* TO ${altGrantee}`);
+
+          const extraGrantee = await createUser("hk_r1_extra");
+          await root.query(
+            `GRANT CREATE, DROP, EVENT, TRIGGER, EXECUTE, FILE, PROCESS, RELOAD ON *.* TO ${extraGrantee}`,
+          );
+          await root.query(
+            `GRANT INDEX, SELECT ON sales.* TO ${extraGrantee} WITH GRANT OPTION`,
+          );
+
+          const sql = readFileSync(join(queriesDir, "mysql/privileges.sql"), "utf8");
+          const runAs = (user: string, password = "p") => {
+            const result = docker(
+              [
+                "exec",
+                "-i",
+                name,
+                "mysql",
+                "--host=127.0.0.1",
+                `--user=${user}`,
+                `--password=${password}`,
+                "--batch",
+                "--raw",
+              ],
+              sql,
+            );
+            expect(result.status, result.stderr).toBe(0);
+            const lines = result.stdout.trim().split("\n");
+            const header = lines[0].split("\t");
+            const values = lines[1].split("\t");
+            const row: Record<string, string> = {};
+            header.forEach((column, index) => {
+              row[column] = values[index] ?? "";
+            });
+            return { row, output: result.stdout, lines };
+          };
+
+          const ro = runAs("housekeepers_ro", "housekeepers_ro_dev");
+          expect(ro.row.is_read_only).toBe("1");
+          expect(ro.row.other_privileges).toBe("");
+          expect(ro.row.is_superuser).toBe("0");
+          expect(Number(ro.row.total_tables)).toBeGreaterThanOrEqual(10);
+          expect(ro.lines.length).toBeGreaterThan(2);
+          expect(ro.output).toContain("Grants for housekeepers_ro@%");
+
+          const role = runAs("hk_r1_role");
+          expect(role.row.is_read_only).toBe("0");
+          expect(role.row.other_privileges).toContain("UNRESOLVED_ROLES");
+          expect(role.row.applicable_roles).toContain("hk_r1_inner");
+          expect(role.row.applicable_roles).toContain("hk_r1_outer");
+          expect(role.output).toContain("UPDATE ON `crm`.*");
+
+          await root.query("SET GLOBAL mandatory_roles = 'hk_r1_mand'");
+          const mandatory = runAs("hk_r1_mand_user");
+          await root.query("SET GLOBAL mandatory_roles = ''");
+          expect(mandatory.row.is_read_only).toBe("0");
+          expect(mandatory.row.other_privileges).toContain("UNRESOLVED_ROLES");
+          expect(mandatory.row.applicable_roles).toContain("hk_r1_mand");
+
+          const pattern = runAs("hk_r1_pat");
+          expect(pattern.row.insert_tables).toBe("1");
+          expect(pattern.row.is_read_only).toBe("0");
+          expect(pattern.row.other_privileges).toContain("INSERT");
+
+          for (const user of ["hk_r1@at", "hk_r1'quote", "hk_r1\\slash"]) {
+            const result = runAs(user);
+            expect(result.row.select_tables, user).toBe("1");
+            expect(result.row.is_read_only, user).toBe("1");
+          }
+
+          const alter = runAs("hk_r1_alt");
+          expect(alter.row.is_read_only).toBe("0");
+          expect(alter.row.other_privileges.split(",")).toContain("ALTER");
+
+          const extra = runAs("hk_r1_extra");
+          expect(extra.row.is_read_only).toBe("0");
+          const tokens = extra.row.other_privileges.split(",");
+          for (const token of [
+            "CREATE",
+            "DROP",
+            "INDEX",
+            "TRIGGER",
+            "EVENT",
+            "EXECUTE",
+            "FILE",
+            "GRANT OPTION",
+            "PROCESS",
+          ]) {
+            expect(tokens, token).toContain(token);
+          }
+        } finally {
+          await root.end();
+          stopContainer(name);
+        }
+      },
+      180_000,
+    );
+  }
 });
