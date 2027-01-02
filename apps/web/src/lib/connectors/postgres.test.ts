@@ -13,8 +13,8 @@ function roUrl(port: number) {
   return url(port, "housekeepers_ro", "housekeepers_ro_dev");
 }
 
-function adminUrl(port: number) {
-  return url(port, "housekeepers", "housekeepers_dev");
+function adminUrl(port: number, database = "housekeepers") {
+  return url(port, "housekeepers", "housekeepers_dev", database);
 }
 
 function ident(name: string) {
@@ -24,6 +24,45 @@ function ident(name: string) {
 function qualified(schema: string, name: string) {
   return `${ident(schema)}.${ident(name)}`;
 }
+
+const tempDatabases: Array<{ port: number; name: string }> = [];
+
+function controlUrl(port: number) {
+  return url(port, "housekeepers", "housekeepers_dev", "postgres");
+}
+
+async function createTempDatabase(port: number, prefix: string): Promise<string> {
+  const name = `${prefix}_${process.pid}`.toLowerCase();
+  const control = postgres(controlUrl(port), { max: 1 });
+  try {
+    await control.unsafe(`DROP DATABASE IF EXISTS ${ident(name)} WITH (FORCE)`);
+    await control.unsafe(`CREATE DATABASE ${ident(name)}`);
+  } finally {
+    await control.end({ timeout: 1 });
+  }
+  tempDatabases.push({ port, name });
+  return name;
+}
+
+async function dropTempDatabase(port: number, name: string): Promise<void> {
+  const index = tempDatabases.findIndex(
+    (entry) => entry.port === port && entry.name === name,
+  );
+  if (index !== -1) tempDatabases.splice(index, 1);
+  const control = postgres(controlUrl(port), { max: 1 });
+  try {
+    await control.unsafe(`DROP DATABASE IF EXISTS ${ident(name)} WITH (FORCE)`);
+  } finally {
+    await control.end({ timeout: 1 });
+  }
+}
+
+afterAll(async () => {
+  while (tempDatabases.length) {
+    const entry = tempDatabases[0];
+    await dropTempDatabase(entry.port, entry.name);
+  }
+});
 
 async function totalSize(
   sql: ReturnType<typeof postgres>,
@@ -126,66 +165,69 @@ for (const version of ["14", "16"] as const) {
       const direct = await totalSize(admin, "sales", "events", "partitioned");
       expect(events[0].dataBytes + events[0].indexBytes).toBe(direct);
 
-      const schema = `hk_m1_p2_${version}_${process.pid}`;
-      await admin.unsafe(`DROP SCHEMA IF EXISTS ${ident(schema)} CASCADE`);
-      await admin.unsafe(`CREATE SCHEMA ${ident(schema)}`);
+      const db = await createTempDatabase(port, `hk_m1_p2_${version}`);
+      const tempAdmin = postgres(adminUrl(port, db), { max: 1 });
       try {
-        await admin.unsafe(
-          `CREATE TABLE ${ident(schema)}.part (id int, k int) PARTITION BY RANGE (k)`,
+        await tempAdmin.unsafe(
+          `CREATE TABLE public.part (id int, k int) PARTITION BY RANGE (k)`,
         );
-        await admin.unsafe(
-          `CREATE TABLE ${ident(schema)}.part_a PARTITION OF ${ident(schema)}.part FOR VALUES FROM (0) TO (10)`,
+        await tempAdmin.unsafe(
+          `CREATE TABLE public.part_a PARTITION OF public.part FOR VALUES FROM (0) TO (10)`,
         );
-        await admin.unsafe(
-          `CREATE TABLE ${ident(schema)}.part_b PARTITION OF ${ident(schema)}.part FOR VALUES FROM (10) TO (20)`,
+        await tempAdmin.unsafe(
+          `CREATE TABLE public.part_b PARTITION OF public.part FOR VALUES FROM (10) TO (20)`,
         );
-        await admin.unsafe(
-          `INSERT INTO ${ident(schema)}.part (id, k)
+        await tempAdmin.unsafe(
+          `INSERT INTO public.part (id, k)
            SELECT g, g % 20 FROM generate_series(1, 10) g`,
         );
-        await admin.unsafe(`ANALYZE ${ident(schema)}.part`);
-        await admin.unsafe(`ANALYZE ${ident(schema)}.part_a`);
-        await admin.unsafe(`ANALYZE ${ident(schema)}.part_b`);
+        await tempAdmin.unsafe(`ANALYZE public.part`);
+        await tempAdmin.unsafe(`ANALYZE public.part_a`);
+        await tempAdmin.unsafe(`ANALYZE public.part_b`);
 
-        const withPart = await connector.collect(AbortSignal.timeout(15_000));
-        const part = withPart.tables.find((t) => t.schema === schema && t.name === "part");
+        const tempConnector = createPostgresConnector(url(port, "housekeepers_ro", "housekeepers_ro_dev", db));
+        const withPart = await tempConnector.collect(AbortSignal.timeout(15_000));
+        const part = withPart.tables.find((t) => t.schema === "public" && t.name === "part");
         expect(part).toBeDefined();
         expect(part?.partitions).toBe(2);
         expect(part?.rowEstimate).toBe(10);
 
-        const children = await admin.unsafe(
+        const children = await tempAdmin.unsafe(
           `SELECT coalesce(sum(c.reltuples), 0)::bigint AS rows
            FROM pg_inherits i
            JOIN pg_class p ON p.oid = i.inhparent
            JOIN pg_namespace n ON n.oid = p.relnamespace
            JOIN pg_class c ON c.oid = i.inhrelid
            WHERE n.nspname = $1 AND p.relname = $2`,
-          [schema, "part"],
+          ["public", "part"],
         );
         expect(part?.rowEstimate).toBe(Number(children[0].rows));
       } finally {
-        await admin.unsafe(`DROP SCHEMA IF EXISTS ${ident(schema)} CASCADE`);
+        await tempAdmin.end({ timeout: 1 });
+        await dropTempDatabase(port, db);
       }
     });
 
     it(`M1-N7 ${version}: table yang belum di-analyze memberi rowEstimate null`, async () => {
-      const connector = createPostgresConnector(roUrl(port));
-      const schema = `hk_m1_n7_${version}_${process.pid}`;
-      await admin.unsafe(`DROP SCHEMA IF EXISTS ${ident(schema)} CASCADE`);
-      await admin.unsafe(`CREATE SCHEMA ${ident(schema)}`);
+      const db = await createTempDatabase(port, `hk_m1_n7_${version}`);
+      const tempAdmin = postgres(adminUrl(port, db), { max: 1 });
       try {
-        await admin.unsafe(
-          `CREATE TABLE ${ident(schema)}.baru (id int PRIMARY KEY, note text)`,
+        await tempAdmin.unsafe(
+          `CREATE TABLE public.baru (id int PRIMARY KEY, note text)`,
         );
-        await admin.unsafe(
-          `INSERT INTO ${ident(schema)}.baru (id, note) VALUES (1, 'a'), (2, 'b')`,
+        await tempAdmin.unsafe(
+          `INSERT INTO public.baru (id, note) VALUES (1, 'a'), (2, 'b')`,
+        );
+        const connector = createPostgresConnector(
+          url(port, "housekeepers_ro", "housekeepers_ro_dev", db),
         );
         const reading = await connector.collect(AbortSignal.timeout(15_000));
-        const table = reading.tables.find((t) => t.schema === schema && t.name === "baru");
+        const table = reading.tables.find((t) => t.schema === "public" && t.name === "baru");
         expect(table).toBeDefined();
         expect(table?.rowEstimate).toBeNull();
       } finally {
-        await admin.unsafe(`DROP SCHEMA IF EXISTS ${ident(schema)} CASCADE`);
+        await tempAdmin.end({ timeout: 1 });
+        await dropTempDatabase(port, db);
       }
     });
 
@@ -263,19 +305,26 @@ for (const version of ["14", "16"] as const) {
     });
 
     it(`M1-N3 ${version}: sesi konektor menolak CREATE TABLE walau user punya hak tulis`, async () => {
-      const sql = createPostgresSession(adminUrl(port));
-      const tableName = `hk_readonly_${version}_${process.pid}`;
+      const db = await createTempDatabase(port, `hk_m1_n3_${version}`);
+      const tempAdmin = postgres(adminUrl(port, db), { max: 1 });
       try {
-        await expect(
-          sql.unsafe(`CREATE TABLE public.${ident(tableName)} (id int)`),
-        ).rejects.toMatchObject({ code: "25006" });
+        const sql = createPostgresSession(adminUrl(port, db));
+        const tableName = `hk_readonly_${version}_${process.pid}`;
+        try {
+          await expect(
+            sql.unsafe(`CREATE TABLE public.${ident(tableName)} (id int)`),
+          ).rejects.toMatchObject({ code: "25006" });
+        } finally {
+          await sql.end({ timeout: 1 });
+        }
+        const check = await tempAdmin.unsafe("SELECT to_regclass($1) AS oid", [
+          `public.${tableName}`,
+        ]);
+        expect(check[0].oid).toBeNull();
       } finally {
-        await sql.end({ timeout: 1 });
+        await tempAdmin.end({ timeout: 1 });
+        await dropTempDatabase(port, db);
       }
-      const check = await admin.unsafe("SELECT to_regclass($1) AS oid", [
-        `public.${tableName}`,
-      ]);
-      expect(check[0].oid).toBeNull();
     });
   });
 }

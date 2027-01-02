@@ -60,11 +60,7 @@ async function ensureRoUser(connection: mysql.Connection): Promise<void> {
   }
 }
 
-afterEach(() => {
-  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
-
-afterAll(async () => {
+async function dropTracked(): Promise<void> {
   if (schemas.length === 0 && users.length === 0) return;
   const connection = await adminConnection();
   try {
@@ -77,6 +73,15 @@ afterAll(async () => {
   } finally {
     await connection.end();
   }
+}
+
+afterEach(async () => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  await dropTracked();
+});
+
+afterAll(async () => {
+  await dropTracked();
 });
 
 describe("pemetaan error konektor MySQL (M6-L2)", () => {

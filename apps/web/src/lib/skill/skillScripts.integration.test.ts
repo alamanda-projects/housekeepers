@@ -128,10 +128,62 @@ function renderScript(name: string, values: Record<string, string>): string {
 
 const created: Array<{ version: Version; name: string }> = [];
 
-afterAll(() => {
-  for (const { version, name } of created) {
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(name)};`);
+function dropDatabase(version: Version, name: string): void {
+  const index = created.findIndex(
+    (entry) => entry.version === version && entry.name === name,
+  );
+  if (index !== -1) created.splice(index, 1);
+  psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(name)} WITH (FORCE);`);
+}
+
+function dropCreated(): void {
+  for (const { version, name } of created.splice(0)) {
+    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(name)} WITH (FORCE);`);
   }
+}
+
+const STATS_RESET_TIMEOUT_MS = 5_000;
+
+function waitForStatsReset(version: Version, name: string): void {
+  const deadline = Date.now() + STATS_RESET_TIMEOUT_MS;
+  let last = { status: null as number | null, stdout: "", stderr: "" };
+  while (Date.now() < deadline) {
+    last = psql(
+      version,
+      name,
+      `SELECT stats_reset IS NOT NULL AS ready
+       FROM pg_stat_database
+       WHERE datname = current_database();`,
+      "housekeepers",
+      true,
+    );
+    if (last.status === 0 && last.stdout.trim().split(/\r?\n/).pop() === "t") return;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+  }
+  throw new Error(
+    `stats_reset database sementara ${name} di PostgreSQL ${version} belum terisi setelah ${STATS_RESET_TIMEOUT_MS} ms ` +
+      `(status psql=${last.status}, stdout=${JSON.stringify(last.stdout.trim())}, stderr=${JSON.stringify(last.stderr.trim())})`,
+  );
+}
+
+function createTempDatabase(version: Version, name: string): void {
+  psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(name)};`);
+  psql(version, "postgres", `CREATE DATABASE ${quoteIdent(name)};`);
+  created.push({ version, name });
+  if (version === "14") waitForStatsReset(version, name);
+}
+
+async function withTempDatabaseCleanup(run: () => Promise<void>): Promise<void> {
+  const mark = created.length;
+  try {
+    await run();
+  } finally {
+    for (const entry of created.slice(mark)) dropDatabase(entry.version, entry.name);
+  }
+}
+
+afterAll(() => {
+  dropCreated();
 });
 
 describe("query metadata di PostgreSQL sungguhan", () => {
@@ -177,9 +229,7 @@ describe("query metadata di PostgreSQL sungguhan", () => {
 describe("templat skrip di PostgreSQL sungguhan", () => {
   async function runScripts(version: Version) {
     const db = `hk_m2_scripts_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
 
     const schema = "m2_script";
     const table = "Orders ARCHIVE";
@@ -318,7 +368,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-L3 template skrip lima bagian berjalan di PostgreSQL ${version} termasuk M2-N6`,
       async () => {
-        await runScripts(version);
+        await withTempDatabaseCleanup(() => runScripts(version));
       },
       35_000,
     );
@@ -326,9 +376,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runPartitioned(version: Version) {
     const db = `hk_m2_part_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const schema = "m2 part";
     const table = "Events PART";
     const quarantine = `${table}__quarantine`;
@@ -378,7 +426,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R1 karantina memeriksa quarantine_days dan mendukung table berpartisi di PostgreSQL ${version}`,
       async () => {
-        await runPartitioned(version);
+        await withTempDatabaseCleanup(() => runPartitioned(version));
       },
       35_000,
     );
@@ -386,9 +434,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runArchiveStructure(version: Version) {
     const db = `hk_m2_archive_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const schema = "Ops Schema";
     const table = "Mixed Case Table";
     const qualified = `${quoteIdent(schema)}.${quoteIdent(table)}`;
@@ -515,7 +561,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R2 arsip memuat struktur dan uji pulih membangun dari arsip saja di PostgreSQL ${version}`,
       async () => {
-        await runArchiveStructure(version);
+        await withTempDatabaseCleanup(() => runArchiveStructure(version));
       },
       45_000,
     );
@@ -523,9 +569,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runDuplicateChecksum(version: Version) {
     const db = `hk_m2_checksum_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const schema = "chk";
     const table = "Plain Rows";
     const setup = psql(
@@ -573,7 +617,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R3 checksum urutan-bebas mendeteksi baris ganda di PostgreSQL ${version}`,
       async () => {
-        await runDuplicateChecksum(version);
+        await withTempDatabaseCleanup(() => runDuplicateChecksum(version));
       },
       35_000,
     );
@@ -581,9 +625,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runSelfReferences(version: Version) {
     const db = `hk_m2_fk_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const setup = psql(
       version,
       db,
@@ -632,7 +674,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R4 rujukan FK ke diri sendiri tidak dihitung di PostgreSQL ${version}`,
       async () => {
-        await runSelfReferences(version);
+        await withTempDatabaseCleanup(() => runSelfReferences(version));
       },
       30_000,
     );
@@ -640,9 +682,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runSerialRestore(version: Version) {
     const db = `hk_m2_r8_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const schema = "r8";
     const table = "Serial Table";
     const qualified = `${quoteIdent(schema)}.${quoteIdent(table)}`;
@@ -795,7 +835,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R8 arsip memuat sequence dan uji pulih tidak memakai schema asli di PostgreSQL ${version}`,
       async () => {
-        await runSerialRestore(version);
+        await withTempDatabaseCleanup(() => runSerialRestore(version));
       },
       45_000,
     );
@@ -803,9 +843,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runForeignKeys(version: Version) {
     const db = `hk_m2_r9_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const schema = "r9";
     const setup = psql(
       version,
@@ -923,7 +961,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R9 uji pulih tidak membuat FK atau mengunci table lain di PostgreSQL ${version}`,
       async () => {
-        await runForeignKeys(version);
+        await withTempDatabaseCleanup(() => runForeignKeys(version));
       },
       60_000,
     );
@@ -1015,9 +1053,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runExternalObjects(version: Version) {
     const db = `hk_m2_r11_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const schema = "r11";
     const table = "External Table";
     const qualified = `${quoteIdent(schema)}.${quoteIdent(table)}`;
@@ -1138,7 +1174,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R11 arsip menyebut objek luar lengkap dengan schema dan memulihkan table serial/enum/fungsi/extension di PostgreSQL ${version}`,
       async () => {
-        await runExternalObjects(version);
+        await withTempDatabaseCleanup(() => runExternalObjects(version));
       },
       45_000,
     );
@@ -1146,9 +1182,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runArchiveNamePreservation(version: Version) {
     const db = `hk_m2_r14_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const schema = "app";
     const table = "log";
     const qualified = `${quoteIdent(schema)}.${quoteIdent(table)}`;
@@ -1391,7 +1425,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R14 arsip mempertahankan nama objek luar dan memasang FK setelah table asli dihapus di PostgreSQL ${version}`,
       async () => {
-        await runArchiveNamePreservation(version);
+        await withTempDatabaseCleanup(() => runArchiveNamePreservation(version));
       },
       45_000,
     );

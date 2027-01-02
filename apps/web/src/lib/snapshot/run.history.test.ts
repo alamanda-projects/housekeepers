@@ -18,8 +18,12 @@ function tempDb() {
   return openDatabase(join(dir, "housekeepers.db"));
 }
 
-afterEach(() => {
+afterEach(async () => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  while (databases.length) {
+    const entry = databases[0];
+    await dropTempDatabase(entry.port, entry.name);
+  }
 });
 
 function controlUrl(port: number) {
