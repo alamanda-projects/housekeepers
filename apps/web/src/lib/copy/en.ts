@@ -212,7 +212,7 @@ const en: Copy = {
     caveatReadsMysql:
       "Read and write counters are in rows, not scans: reading 1,000 rows adds 1,000. Reading an empty table and foreign-key checks on the parent table are not recorded; mysqldump, CHECKSUM TABLE, UPDATE, and DELETE looking up rows are recorded.",
     caveatRowsMysql:
-      "The row estimate comes from TABLE_ROWS and can be off; it is not available when activity cannot be read.",
+      "The row estimate comes from TABLE_ROWS and can be off.",
     caveatSizeMysql:
       "Size is an estimate from DATA_LENGTH + INDEX_LENGTH; space reserved but not filled (DATA_FREE) is excluded, so files on disk can be larger.",
     caveatSystemMysql:

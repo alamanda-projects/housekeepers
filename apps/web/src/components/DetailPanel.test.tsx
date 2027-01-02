@@ -300,6 +300,20 @@ describe("panel detail (M3-L4)", () => {
     expect(text).not.toContain("pg_class");
   });
 
+  it("M6-R9 caveat perkiraan baris MySQL tidak menyebut tidak tersedia saat aktivitas tidak bisa dibaca", () => {
+    renderPanel({ connectionType: "mysql" });
+    fireEvent.click(screen.getByRole("button", { name: "Sumber angka" }));
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("Perkiraan baris berasal dari TABLE_ROWS");
+    expect(text).not.toContain("tidak tersedia bila aktivitas");
+    cleanup();
+    renderPanel({ connectionType: "mysql", copy: en, locale: "en" });
+    fireEvent.click(screen.getByRole("button", { name: "Number sources" }));
+    const textEn = document.body.textContent ?? "";
+    expect(textEn).toContain("The row estimate comes from TABLE_ROWS");
+    expect(textEn).not.toContain("not available when activity");
+  });
+
   it("M4-R7 waktu reset tidak diketahui tidak ditulis sebagai tanpa reset bila reset terdeteksi", () => {
     const observedSince = NOW - 120 * 86_400_000;
     renderPanel({

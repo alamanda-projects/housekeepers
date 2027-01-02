@@ -212,7 +212,7 @@ const id: Copy = {
     caveatReadsMysql:
       "Penghitung baca dan tulis dalam satuan baris, bukan scan: membaca 1.000 baris menambah 1.000. Membaca table kosong dan pemeriksaan FK pada table induk tidak tercatat; mysqldump, CHECKSUM TABLE, UPDATE, dan DELETE yang mencari barisnya tercatat.",
     caveatRowsMysql:
-      "Perkiraan baris berasal dari TABLE_ROWS dan bisa meleset; nilainya tidak tersedia bila aktivitas tidak bisa dibaca.",
+      "Perkiraan baris berasal dari TABLE_ROWS dan bisa meleset.",
     caveatSizeMysql:
       "Ukuran adalah perkiraan dari DATA_LENGTH + INDEX_LENGTH; ruang yang sudah dipesan tetapi belum terisi (DATA_FREE) tidak termasuk, jadi file di disk bisa lebih besar.",
     caveatSystemMysql:
