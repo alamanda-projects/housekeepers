@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,40 +25,6 @@ afterEach(async () => {
     await dropTempDatabase(entry.port, entry.name);
   }
 });
-
-function dropTempDatabasesSync(): void {
-  for (const { port, name } of databases.splice(0)) {
-    const container =
-      port === 55414
-        ? "housekeepers-dev-postgres14-1"
-        : "housekeepers-dev-postgres16-1";
-    spawnSync(
-      "docker",
-      [
-        "exec",
-        container,
-        "psql",
-        "-U",
-        "housekeepers",
-        "-d",
-        "postgres",
-        "-v",
-        "ON_ERROR_STOP=1",
-        "-c",
-        `DROP DATABASE IF EXISTS "${name}" WITH (FORCE);`,
-      ],
-      { encoding: "utf8", timeout: 10_000 },
-    );
-  }
-}
-
-for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
-  process.once(signal, () => {
-    dropTempDatabasesSync();
-    process.kill(process.pid, signal);
-  });
-}
-process.on("exit", dropTempDatabasesSync);
 
 function controlUrl(port: number) {
   return `postgresql://housekeepers:housekeepers_dev@127.0.0.1:${port}/postgres`;

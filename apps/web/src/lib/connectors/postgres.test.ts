@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import postgres from "postgres";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { mapDriverError } from "./errors";
@@ -26,10 +25,6 @@ function qualified(schema: string, name: string) {
   return `${ident(schema)}.${ident(name)}`;
 }
 
-const POSTGRES_CONTAINERS: Record<number, string> = {
-  55414: "housekeepers-dev-postgres14-1",
-  55416: "housekeepers-dev-postgres16-1",
-};
 const tempDatabases: Array<{ port: number; name: string }> = [];
 
 function controlUrl(port: number) {
@@ -61,36 +56,6 @@ async function dropTempDatabase(port: number, name: string): Promise<void> {
     await control.end({ timeout: 1 });
   }
 }
-
-function dropTempDatabasesSync(): void {
-  for (const { port, name } of tempDatabases.splice(0)) {
-    spawnSync(
-      "docker",
-      [
-        "exec",
-        POSTGRES_CONTAINERS[port],
-        "psql",
-        "-U",
-        "housekeepers",
-        "-d",
-        "postgres",
-        "-v",
-        "ON_ERROR_STOP=1",
-        "-c",
-        `DROP DATABASE IF EXISTS ${ident(name)} WITH (FORCE);`,
-      ],
-      { encoding: "utf8", timeout: 10_000 },
-    );
-  }
-}
-
-for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
-  process.once(signal, () => {
-    dropTempDatabasesSync();
-    process.kill(process.pid, signal);
-  });
-}
-process.on("exit", dropTempDatabasesSync);
 
 afterAll(async () => {
   while (tempDatabases.length) {

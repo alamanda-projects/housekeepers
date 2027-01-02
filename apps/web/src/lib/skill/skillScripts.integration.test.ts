@@ -151,14 +151,6 @@ async function withTempDatabaseCleanup(run: () => Promise<void>): Promise<void> 
   }
 }
 
-for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
-  process.once(signal, () => {
-    dropCreated();
-    process.kill(process.pid, signal);
-  });
-}
-process.on("exit", dropCreated);
-
 afterAll(() => {
   dropCreated();
 });
