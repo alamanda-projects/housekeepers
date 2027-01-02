@@ -12,6 +12,7 @@
 # Table: {{schema}}.{{table}}
 # Archive file: {{archive_file}}
 set -euo pipefail
+umask 077
 
 if [[ -n "${HOUSEKEEPERS_MYSQL_DEFAULTS:-}" ]]; then
   MYSQL_AUTH=(--defaults-extra-file="$HOUSEKEEPERS_MYSQL_DEFAULTS")
@@ -31,6 +32,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
+if [[ -e "$archive_file" || -L "$archive_file" ]]; then
+  echo "archive refused: archive file already exists: $archive_file" >&2
+  exit 1
+fi
+
 mysqldump "${MYSQL_AUTH[@]}" \
   --no-tablespaces \
   --single-transaction \
@@ -42,6 +48,10 @@ if [[ ! -s "$tmp_file" ]]; then
   echo "archive failed: dump is empty" >&2
   exit 1
 fi
-
-mv "$tmp_file" "$archive_file"
+chmod 600 "$tmp_file"
+if ! ln "$tmp_file" "$archive_file" 2>/dev/null; then
+  echo "archive refused: archive file already exists: $archive_file" >&2
+  exit 1
+fi
+rm -f "$tmp_file"
 echo "archive complete: $archive_file"

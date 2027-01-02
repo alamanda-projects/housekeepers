@@ -640,6 +640,59 @@ describe("skill MySQL di container sekali pakai (M6-P4, M6-L3)", () => {
     ["84", "mysql:8.4"],
   ] as const) {
     it(
+      `M6-R3 1-archive.sh menolak menimpa file arsip dan membuat file hanya untuk pemiliknya di ${image}`,
+      async () => {
+        const { name, port } = await startContainer(`r3-${label}`, image);
+        const root = await rootConnection(port);
+        try {
+          await root.query("CREATE DATABASE hk_m6_r3");
+          await root.query("CREATE TABLE hk_m6_r3.t (id INT PRIMARY KEY, note VARCHAR(50))");
+          await root.query("INSERT INTO hk_m6_r3.t VALUES (1, 'alpha')");
+          const archivePath = "/tmp/hk-scripts/r3.sql";
+          const values = scriptValues("hk_m6_r3", "t", "0", {
+            archive_file: shellSingle(archivePath),
+          });
+          const rendered = renderTemplates(values);
+          const archive = runArchiveScript(name, rendered, "1-archive.sh");
+          expect(archive.status, archive.stderr).toBe(0);
+          const mode = dockerOrThrow([
+            "exec",
+            name,
+            "stat",
+            "-c",
+            "%a",
+            archivePath,
+          ]).trim();
+          expect(mode).toBe("600");
+          const before = dockerOrThrow(["exec", name, "cat", archivePath]);
+
+          const again = runArchiveScript(name, rendered, "1-archive.sh");
+          expect(again.status).not.toBe(0);
+          expect(`${again.stdout}\n${again.stderr}`).toMatch(/already exists|refused/i);
+          const after = dockerOrThrow(["exec", name, "cat", archivePath]);
+          expect(after).toBe(before);
+          const tmpLeftovers = dockerOrThrow([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            "ls /tmp/hk-scripts/r3.sql.tmp.* 2>/dev/null || true",
+          ]).trim();
+          expect(tmpLeftovers).toBe("");
+        } finally {
+          await root.end();
+          stopContainer(name);
+        }
+      },
+      120_000,
+    );
+  }
+
+  for (const [label, image] of [
+    ["80", "mysql:8.0"],
+    ["84", "mysql:8.4"],
+  ] as const) {
+    it(
       `M6-R5 skrip aman untuk nama berisi kutip, backtick, garis miring terbalik, spasi, dan dolar di ${image}`,
       async () => {
         const { name, port } = await startContainer(`r5-${label}`, image);
