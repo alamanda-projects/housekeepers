@@ -71,7 +71,7 @@ describe("rilis v0.1.0 (M7-L1, M7-L2, M7-L3, M7-L4)", () => {
     }
 
     const publish = workflow.jobs.publish;
-    expect(publish?.needs).toBe("gates");
+    expect(publish?.needs).toEqual(["gates", "image-check"]);
     expect(publish?.steps.some((step) => step.uses?.startsWith("docker/build-push-action@"))).toBe(
       true,
     );
@@ -173,6 +173,37 @@ describe("rilis v0.1.0 (M7-L1, M7-L2, M7-L3, M7-L4)", () => {
     expect(commands).toContain("docker build");
     expect(commands).toContain('--platform "$PLATFORM"');
     expect(commands).toContain("scripts/check-image.sh");
+  });
+
+  it("M7-R3 workflow rilis memeriksa isi image amd64 dan arm64 sebelum memublikasikan", () => {
+    const text = read(".github/workflows/release.yml");
+    const workflow = parse(text) as {
+      jobs: Record<
+        string,
+        {
+          needs?: string | string[];
+          strategy?: { matrix?: { platform?: string[] } };
+          permissions?: Record<string, string>;
+          steps: Array<{ uses?: string; run?: string; env?: Record<string, string> }>;
+        }
+      >;
+    };
+    const check = workflow.jobs["image-check"];
+    expect(check).toBeDefined();
+    expect(check?.needs).toBe("gates");
+    expect(check?.strategy?.matrix?.platform).toEqual(["linux/amd64", "linux/arm64"]);
+    expect(Object.values(check?.permissions ?? {})).not.toContain("write");
+    const checkRun = (check?.steps ?? []).map((step) => step.run ?? "").join("\n");
+    expect(checkRun).toContain("docker buildx build");
+    expect(checkRun).toContain('--platform "$PLATFORM"');
+    expect(checkRun).toContain("scripts/check-image.sh");
+    for (const step of check?.steps ?? []) {
+      if (step.run) expect(step.run).not.toContain("${{");
+    }
+
+    const publish = workflow.jobs.publish;
+    expect(publish?.needs).toContain("gates");
+    expect(publish?.needs).toContain("image-check");
   });
 
   it("M7-R4 check-image memeriksa seluruh image dan menolak tautan mati playwright", () => {
