@@ -145,6 +145,27 @@ describe("rilis v0.1.0 (M7-L1, M7-L2, M7-L3, M7-L4)", () => {
     }
   });
 
+  it("M7-R1 batasan di README sesuai 02 bagian 3 sampai 6", () => {
+    const readme = read("README.md");
+    const start = readme.indexOf("## Known limitations");
+    const end = readme.indexOf("## Checks for contributors");
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const limitations = readme.slice(start, end);
+
+    expect(limitations).not.toMatch(/observation window starts again/i);
+    expect(limitations).toMatch(/only moves forward/i);
+    expect(limitations).toMatch(/more than 24 hours/i);
+    expect(limitations).toMatch(/TRUNCATE/);
+    expect(limitations).toMatch(/Time without counters is not observation time/i);
+    expect(limitations).toMatch(/Row counts are estimates/i);
+    expect(limitations).toMatch(/ambiguous mount/i);
+    expect(limitations).toMatch(/Before PostgreSQL 16/i);
+    expect(limitations).toMatch(/No login/i);
+    expect(limitations).toMatch(/MariaDB/);
+    expect(limitations).toMatch(/3-quarantine\.sql/);
+  });
+
   it("M7-R6 tahap build aplikasi jalan di BUILDPLATFORM dan CI membangun amd64 serta arm64", () => {
     const dockerfile = read("Dockerfile");
     const fromLines = dockerfile.match(/^FROM .*$/gm) ?? [];
