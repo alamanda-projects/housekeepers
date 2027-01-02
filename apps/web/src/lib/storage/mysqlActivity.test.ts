@@ -130,6 +130,50 @@ describe("M6-L2 masa tanpa penghitung bukan masa pengamatan", () => {
     db.close();
   });
 
+  it("M6-R11 jeda lebih dari 24 jam dihitung dari snapshot terakhir yang punya penghitung", () => {
+    const db = tempDb();
+    const t0 = Date.UTC(2027, 0, 1);
+    saveSnapshot(db, input(t0, 100));
+    saveSnapshot(db, input(t0 + 12 * HOUR, null));
+    const tReturn = t0 + 36 * HOUR;
+    saveSnapshot(db, input(tReturn, 100));
+    const row = db
+      .prepare("SELECT observed_since, activity_available, unavailable_since FROM tables")
+      .get() as {
+      observed_since: number;
+      activity_available: number;
+      unavailable_since: number | null;
+    };
+    expect(row).toEqual({
+      observed_since: tReturn,
+      activity_available: 1,
+      unavailable_since: null,
+    });
+    db.close();
+  });
+
+  it("M6-R11 jeda tepat 24 jam sejak snapshot terakhir yang punya penghitung tetap mempertahankan pengamatan", () => {
+    const db = tempDb();
+    const t0 = Date.UTC(2027, 0, 1);
+    saveSnapshot(db, input(t0, 100));
+    saveSnapshot(db, input(t0 + 12 * HOUR, null));
+    const tReturn = t0 + 24 * HOUR;
+    saveSnapshot(db, input(tReturn, 100));
+    const row = db
+      .prepare("SELECT observed_since, activity_available, unavailable_since FROM tables")
+      .get() as {
+      observed_since: number;
+      activity_available: number;
+      unavailable_since: number | null;
+    };
+    expect(row).toEqual({
+      observed_since: t0,
+      activity_available: 1,
+      unavailable_since: null,
+    });
+    db.close();
+  });
+
   it("M6-L2 masa tanpa penghitung lebih dari 24 jam tidak ikut dihitung sesudah menyala lagi", () => {
     const db = tempDb();
     const t0 = Date.UTC(2027, 0, 1);

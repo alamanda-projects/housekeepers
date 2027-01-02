@@ -229,7 +229,9 @@ export function insertSnapshotRows(db: Database.Database, input: SnapshotInput):
       let unavailableSince = existing.unavailable_since;
       if (!activityAvailable) {
         if (existing.activity_available === 1) {
-          unavailableSince = takenAt;
+          // The gap is measured from the last snapshot that still had
+          // counters, not from the first snapshot without them (M6-R11).
+          unavailableSince = existing.last_seen_at;
         }
       } else if (existing.activity_available === 0) {
         // Counters came back. A long period without counters is not
