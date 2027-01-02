@@ -641,6 +641,149 @@ describe("skill MySQL di container sekali pakai (M6-P4, M6-L3)", () => {
     ["84", "mysql:8.4"],
   ] as const) {
     it(
+      `M6-R4 2-verify.sh hanya menghapus schema buatannya, menolak checksum NULL/kosong, dan membandingkan struktur di ${image}`,
+      async () => {
+        const { name, port } = await startContainer(`r4-${label}`, image);
+        const root = await rootConnection(port);
+        try {
+          await root.query("CREATE DATABASE hk_m6_r4");
+          await root.query(
+            "CREATE TABLE hk_m6_r4.t (id INT PRIMARY KEY, note VARCHAR(50) NOT NULL, CONSTRAINT chk_note CHECK (note <> ''), KEY idx_note (note))",
+          );
+          await root.query("INSERT INTO hk_m6_r4.t VALUES (1, 'alpha'), (2, 'beta')");
+          await root.query(
+            "CREATE TRIGGER hk_m6_r4.t_bi BEFORE INSERT ON hk_m6_r4.t FOR EACH ROW SET NEW.note = UPPER(NEW.note)",
+          );
+          const archivePath = "/tmp/hk-scripts/r4.sql";
+          const values = scriptValues("hk_m6_r4", "t", "0", {
+            archive_file: shellSingle(archivePath),
+          });
+          const rendered = renderTemplates(values);
+          const archive = runArchiveScript(name, rendered, "1-archive.sh");
+          expect(archive.status, archive.stderr).toBe(0);
+          const verify = runArchiveScript(name, rendered, "2-verify.sh");
+          expect(verify.status, verify.stderr).toBe(0);
+          expect(verify.stdout).toContain("restore verification passed: 2 rows");
+
+          const backup = () =>
+            dockerOrThrow([
+              "exec",
+              name,
+              "sh",
+              "-c",
+              `cp /tmp/hk-scripts/r4.sql /tmp/hk-scripts/r4.orig && cp /tmp/hk-scripts/r4.orig /tmp/hk-scripts/r4.sql`,
+            ]);
+          backup();
+          const restore = () =>
+            dockerOrThrow([
+              "exec",
+              name,
+              "sh",
+              "-c",
+              "cp /tmp/hk-scripts/r4.orig /tmp/hk-scripts/r4.sql",
+            ]);
+          const tamper = (expression: string) =>
+            dockerOrThrow([
+              "exec",
+              name,
+              "sh",
+              "-c",
+              `sed -i "${expression}" /tmp/hk-scripts/r4.sql`,
+            ]);
+
+          // Columns differ, data checksum still matches.
+          tamper("s/varchar(50)/varchar(60)/");
+          let result = runArchiveScript(name, rendered, "2-verify.sh");
+          expect(result.status).not.toBe(0);
+          expect(`${result.stdout}\n${result.stderr}`).toMatch(/structure|column/i);
+          restore();
+
+          // Indexes differ, data checksum still matches.
+          tamper("s/idx_note/idx_other/");
+          result = runArchiveScript(name, rendered, "2-verify.sh");
+          expect(result.status).not.toBe(0);
+          expect(`${result.stdout}\n${result.stderr}`).toMatch(/structure|index/i);
+          restore();
+
+          // Constraints differ, data checksum still matches.
+          tamper("s/chk_note/chk_other/");
+          result = runArchiveScript(name, rendered, "2-verify.sh");
+          expect(result.status).not.toBe(0);
+          expect(`${result.stdout}\n${result.stderr}`).toMatch(/structure|constraint/i);
+          restore();
+
+          // Triggers differ, data checksum still matches.
+          tamper("s/t_bi/t_bi2/g");
+          result = runArchiveScript(name, rendered, "2-verify.sh");
+          expect(result.status).not.toBe(0);
+          expect(`${result.stdout}\n${result.stderr}`).toMatch(/structure|trigger/i);
+          restore();
+
+          // CHECKSUM TABLE returning NULL or empty must fail, not compare equal.
+          dockerOrThrow(["exec", name, "mkdir", "-p", "/tmp/hk-fakebin"]);
+          docker(
+            [
+              "exec",
+              "-i",
+              name,
+              "sh",
+              "-c",
+              "cat > /tmp/hk-fakebin/mysql && chmod +x /tmp/hk-fakebin/mysql",
+            ],
+            `#!/usr/bin/env bash
+for arg in "$@"; do
+  if [[ "$arg" == *"CHECKSUM TABLE"* ]]; then
+    printf 'ignored\t%s\n' "\${FAKE_CHECKSUM:-NULL}"
+    exit 0
+  fi
+done
+exec /usr/bin/mysql "$@"
+`,
+          );
+          for (const fake of ["NULL", ""]) {
+            const fakeRun = docker([
+              "exec",
+              "-e",
+              "HOUSEKEEPERS_MYSQL_DEFAULTS=/tmp/hk-root.cnf",
+              "-e",
+              `FAKE_CHECKSUM=${fake}`,
+              "-e",
+              "PATH=/tmp/hk-fakebin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              name,
+              "bash",
+              "/tmp/hk-scripts/2-verify.sh",
+            ]);
+            expect(fakeRun.status).not.toBe(0);
+            expect(`${fakeRun.stdout}\n${fakeRun.stderr}`).toMatch(/checksum.*(NULL|empty)|empty or NULL/i);
+          }
+
+          // If hk_verify_<pid> already exists, CREATE fails and cleanup must not drop it.
+          const preexisting = docker([
+            "exec",
+            name,
+            "bash",
+            "-c",
+            `mysql --defaults-extra-file=/tmp/hk-root.cnf -e "CREATE DATABASE hk_verify_$$" && export HOUSEKEEPERS_MYSQL_DEFAULTS=/tmp/hk-root.cnf && . /tmp/hk-scripts/2-verify.sh`,
+          ]);
+          expect(preexisting.status).not.toBe(0);
+          const [left] = await root.query(
+            "SELECT COUNT(*) AS n FROM information_schema.SCHEMATA WHERE SCHEMA_NAME LIKE 'hk_verify_%'",
+          );
+          expect(Number((left as Array<{ n: number }>)[0]?.n)).toBe(1);
+        } finally {
+          await root.end();
+          stopContainer(name);
+        }
+      },
+      180_000,
+    );
+  }
+
+  for (const [label, image] of [
+    ["80", "mysql:8.0"],
+    ["84", "mysql:8.4"],
+  ] as const) {
+    it(
       `M6-R2 trigger ikut diarsipkan, diperiksa di uji pulih, dan penolakan bila tidak terlihat di ${image}`,
       async () => {
         const { name, port } = await startContainer(`r2-${label}`, image);
