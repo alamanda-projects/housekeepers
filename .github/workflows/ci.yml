@@ -30,6 +30,17 @@ jobs:
         if: always()
         run: docker compose -f ops/dev/docker-compose.yml down
 
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t ghcr.io/alamanda-projects/housekeepers:ci .
+      - name: Check image contents
+        run: bash apps/web/scripts/check-image.sh ghcr.io/alamanda-projects/housekeepers:ci
+
   gitleaks:
     runs-on: ubuntu-latest
     steps:

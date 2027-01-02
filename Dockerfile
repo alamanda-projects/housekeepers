@@ -10,7 +10,10 @@ COPY apps/web/package.json apps/web/package-lock.json ./
 RUN npm ci
 
 FROM deps AS prod-deps
-RUN npm prune --omit=dev
+# playwright is an optional peer of Next and stays after --omit=dev; remove it
+# so no dev tooling (or its bundled SKILL.md files) ships in the image.
+RUN npm prune --omit=dev \
+  && rm -rf node_modules/@playwright node_modules/playwright node_modules/playwright-core
 
 FROM deps AS builder
 COPY apps/web/ ./
