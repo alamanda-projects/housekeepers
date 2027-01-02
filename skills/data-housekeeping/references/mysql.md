@@ -71,11 +71,12 @@ For MySQL, copy the five templates from `templates/scripts/mysql/` into `houseke
 Placeholders to replace:
 
 - `{{decision_id}}`, `{{approved_by}}`, `{{approved_at}}` — from the approved decision record.
-- `{{schema}}`, `{{table}}` — raw names inside SQL and shell single quotes; double any single quote.
-- `{{schema_ident}}`, `{{table_ident}}` — backtick-quoted identifiers, for example `` `sales` `` and `` `Orders ARCHIVE` ``.
-- `{{quarantine_table}}`, `{{quarantine_ident}}` — quarantine name (normally `<table>__quarantine`), raw and backtick-quoted.
+- `{{schema}}`, `{{table}}`, `{{quarantine_table}}` — names escaped for a MySQL string literal inside single quotes: double every single quote (`'` becomes `''`) and every backslash (`\` becomes `\\`). Use them only inside `'...'` in the `.sql` files. Do not use these rules for shell quoting.
+- `{{schema_shell}}`, `{{table_shell}}` — names escaped for a shell single-quoted string: replace every `'` with `'\''`; leave spaces, `$`, backticks, and backslashes as they are inside single quotes. Use them only inside `'...'` in the `.sh` files.
+- `{{schema_ident}}`, `{{table_ident}}`, `{{quarantine_ident}}` — backtick-quoted SQL identifiers with every backtick doubled, for example `` `sales` `` and `` `Orders ARCHIVE` ``. These are for direct identifier positions in `.sql`; the templates build identifiers from variables when they must appear inside dynamic SQL text.
+- `{{quarantine_table}}` — quarantine name (normally `<table>__quarantine`), escaped with the SQL string literal rule above.
 - `{{quarantine_days}}` — non-negative integer days from `policy.yaml` or the decision (default 30); recorded by `3-quarantine.sql` and enforced by `4-drop.sql`.
-- `{{archive_file}}` — absolute archive file path inside single quotes; use `archive_location` from `policy.yaml`, never a URL or credential. Ask the owner if `archive_location` is null.
+- `{{archive_file}}` — absolute archive file path escaped for a shell single-quoted string (same rule as `{{schema_shell}}`); use `archive_location` from `policy.yaml`, never a URL or credential. Ask the owner if `archive_location` is null.
 
 Set `HOUSEKEEPERS_MYSQL_DEFAULTS` to a defaults file path or `HOUSEKEEPERS_MYSQL_LOGIN_PATH` to a login path before running any of the scripts. Example:
 

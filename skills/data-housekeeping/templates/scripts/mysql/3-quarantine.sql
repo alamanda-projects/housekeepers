@@ -16,6 +16,9 @@ SET @hk_decision = '{{decision_id}}';
 SET @hk_approved_by = '{{approved_by}}';
 SET @hk_approved_at = '{{approved_at}}';
 SET @hk_days = {{quarantine_days}};
+SET @hk_schema_ident = CONCAT('`', REPLACE(@hk_schema, '`', '``'), '`');
+SET @hk_table_ident = CONCAT('`', REPLACE(@hk_table, '`', '``'), '`');
+SET @hk_qtable_ident = CONCAT('`', REPLACE(@hk_qtable, '`', '``'), '`');
 
 SELECT COUNT(*) INTO @hk_exists
   FROM information_schema.TABLES
@@ -73,7 +76,8 @@ EXECUTE hk_guard;
 DEALLOCATE PREPARE hk_guard;
 
 SET @hk_alter = CONCAT(
-  'ALTER TABLE {{schema_ident}}.{{table_ident}} RENAME TO {{schema_ident}}.{{quarantine_ident}}',
+  'ALTER TABLE ', @hk_schema_ident, '.', @hk_table_ident,
+  ' RENAME TO ', @hk_schema_ident, '.', @hk_qtable_ident,
   ', COMMENT = ', QUOTE(CAST(@hk_meta AS CHAR))
 );
 PREPARE hk_alter_stmt FROM @hk_alter;
@@ -107,7 +111,7 @@ EXECUTE hk_guard;
 DEALLOCATE PREPARE hk_guard;
 
 SET @hk_comment_sql = CONCAT(
-  'ALTER TABLE {{schema_ident}}.{{quarantine_ident}} COMMENT = ',
+  'ALTER TABLE ', @hk_schema_ident, '.', @hk_qtable_ident, ' COMMENT = ',
   QUOTE(CAST(@hk_meta AS CHAR))
 );
 PREPARE hk_comment_stmt FROM @hk_comment_sql;

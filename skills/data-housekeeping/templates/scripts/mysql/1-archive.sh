@@ -22,6 +22,8 @@ else
   exit 1
 fi
 
+schema='{{schema_shell}}'
+table='{{table_shell}}'
 archive_file='{{archive_file}}'
 tmp_file="${archive_file}.tmp.$$"
 cleanup() {
@@ -34,7 +36,7 @@ mysqldump "${MYSQL_AUTH[@]}" \
   --single-transaction \
   --skip-triggers \
   --set-gtid-purged=OFF \
-  -- '{{schema}}' '{{table}}' > "$tmp_file"
+  -- "$schema" "$table" > "$tmp_file"
 
 if [[ ! -s "$tmp_file" ]]; then
   echo "archive failed: dump is empty" >&2

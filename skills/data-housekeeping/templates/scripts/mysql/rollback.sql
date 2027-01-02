@@ -12,6 +12,9 @@
 SET @hk_schema = '{{schema}}';
 SET @hk_table = '{{table}}';
 SET @hk_qtable = '{{quarantine_table}}';
+SET @hk_schema_ident = CONCAT('`', REPLACE(@hk_schema, '`', '``'), '`');
+SET @hk_table_ident = CONCAT('`', REPLACE(@hk_table, '`', '``'), '`');
+SET @hk_qtable_ident = CONCAT('`', REPLACE(@hk_qtable, '`', '``'), '`');
 
 SELECT COUNT(*) INTO @hk_orig_exists
   FROM information_schema.TABLES
@@ -51,7 +54,8 @@ SET @hk_orig_comment = IF(
 SET @hk_alter = IF(
   @hk_do = 1,
   CONCAT(
-    'ALTER TABLE {{schema_ident}}.{{quarantine_ident}} RENAME TO {{schema_ident}}.{{table_ident}}',
+    'ALTER TABLE ', @hk_schema_ident, '.', @hk_qtable_ident,
+    ' RENAME TO ', @hk_schema_ident, '.', @hk_table_ident,
     ', COMMENT = ', QUOTE(@hk_orig_comment)
   ),
   'DO 0'

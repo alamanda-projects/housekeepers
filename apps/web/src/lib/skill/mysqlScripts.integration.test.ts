@@ -179,6 +179,14 @@ function ident(name: string) {
   return `\`${name.replace(/`/g, "``")}\``;
 }
 
+function sqlLiteral(name: string) {
+  return name.replace(/\\/g, "\\\\").replace(/'/g, "''");
+}
+
+function shellSingle(name: string) {
+  return name.replace(/'/g, "'\\''");
+}
+
 const PLACEHOLDER = /\{\{([a-z_]+)\}\}/g;
 
 function renderTemplates(values: Record<string, string>): string {
@@ -212,17 +220,19 @@ function scriptValues(
 ) {
   const quarantine = `${table}__quarantine`;
   return {
-    decision_id: `2027-01-05-${schema}.${table}`,
+    decision_id: `2027-01-05-${sqlLiteral(schema)}.${sqlLiteral(table)}`,
     approved_by: "QA Approver",
     approved_at: "2027-01-05",
-    schema,
-    table,
-    quarantine_table: quarantine,
+    schema: sqlLiteral(schema),
+    table: sqlLiteral(table),
+    quarantine_table: sqlLiteral(quarantine),
+    schema_shell: shellSingle(schema),
+    table_shell: shellSingle(table),
     schema_ident: ident(schema),
     table_ident: ident(table),
     quarantine_ident: ident(quarantine),
     quarantine_days: quarantineDays,
-    archive_file: "/tmp/hk-scripts/archive.sql",
+    archive_file: shellSingle("/tmp/hk-scripts/archive.sql"),
     ...overrides,
   };
 }
@@ -622,6 +632,69 @@ describe("skill MySQL di container sekali pakai (M6-P4, M6-L3)", () => {
         stopContainer(name);
       },
       120_000,
+    );
+  }
+
+  for (const [label, image] of [
+    ["80", "mysql:8.0"],
+    ["84", "mysql:8.4"],
+  ] as const) {
+    it(
+      `M6-R5 skrip aman untuk nama berisi kutip, backtick, garis miring terbalik, spasi, dan dolar di ${image}`,
+      async () => {
+        const { name, port } = await startContainer(`r5-${label}`, image);
+        const root = await rootConnection(port);
+        const schema = "hk m6 $'q";
+        const table = "weird ' ` \\ $ name";
+        try {
+          await root.query(`CREATE DATABASE ${ident(schema)}`);
+          await root.query(
+            `CREATE TABLE ${ident(schema)}.${ident(table)} (id INT PRIMARY KEY, note VARCHAR(100)) COMMENT = 'orig weird'`,
+          );
+          await root.query(
+            `INSERT INTO ${ident(schema)}.${ident(table)} VALUES (1, 'alpha'), (2, 'beta')`,
+          );
+          const archivePath = "/tmp/hk-scripts/arch ' $ .sql";
+          const values = scriptValues(schema, table, "0", {
+            archive_file: shellSingle(archivePath),
+          });
+          const rendered = renderTemplates(values);
+
+          const archive = runArchiveScript(name, rendered, "1-archive.sh");
+          expect(archive.status, archive.stderr).toBe(0);
+          const verify = runArchiveScript(name, rendered, "2-verify.sh");
+          expect(verify.status, verify.stderr).toBe(0);
+          expect(verify.stdout).toContain("restore verification passed: 2 rows");
+
+          const quarantine = runSqlScript(name, rendered, "3-quarantine.sql");
+          expect(quarantine.status, quarantine.stderr).toBe(0);
+          expect(quarantine.stdout).toContain("quarantine complete");
+
+          const rollback = runSqlScript(name, rendered, "rollback.sql");
+          expect(rollback.status, rollback.stderr).toBe(0);
+          const [restored] = await root.query(
+            `SELECT TABLE_COMMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?`,
+            [schema, table],
+          );
+          expect(
+            (restored as Array<{ TABLE_COMMENT: string }>)[0]?.TABLE_COMMENT,
+          ).toBe("orig weird");
+
+          expect(runSqlScript(name, rendered, "3-quarantine.sql").status).toBe(0);
+          const dropped = runSqlScript(name, rendered, "4-drop.sql");
+          expect(dropped.status, dropped.stderr).toBe(0);
+          expect(dropped.stdout).toContain("drop complete");
+          const [remaining] = await root.query(
+            `SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME LIKE '%quarantine%'`,
+            [schema],
+          );
+          expect(Number((remaining as Array<{ n: number }>)[0]?.n)).toBe(0);
+        } finally {
+          await root.end();
+          stopContainer(name);
+        }
+      },
+      180_000,
     );
   }
 

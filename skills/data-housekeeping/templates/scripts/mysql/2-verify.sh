@@ -22,8 +22,25 @@ else
 fi
 
 archive_file='{{archive_file}}'
-schema='{{schema}}'
-table='{{table}}'
+schema='{{schema_shell}}'
+table='{{table_shell}}'
+
+sql_quote() {
+  local value="$1"
+  value="${value//\\/\\\\}"
+  local quote="'"
+  value="${value//$quote/$quote$quote}"
+  printf "'%s'" "$value"
+}
+
+sql_ident() {
+  local value="$1"
+  local backtick='`'
+  printf '`%s`' "${value//$backtick/$backtick$backtick}"
+}
+
+schema_ident="$(sql_ident "$schema")"
+table_ident="$(sql_ident "$table")"
 
 if [[ ! -s "$archive_file" ]]; then
   echo "restore verification failed: archive file missing or empty" >&2
@@ -42,13 +59,13 @@ mysql "${MYSQL_AUTH[@]}" -e "CREATE DATABASE \`$verify_db\`"
 mysql "${MYSQL_AUTH[@]}" "$verify_db" < "$archive_file"
 
 source_rows="$(mysql "${MYSQL_AUTH[@]}" --batch --raw --skip-column-names \
-  -e "SELECT COUNT(*) FROM \`$schema\`.\`$table\`")"
+  -e "SELECT COUNT(*) FROM ${schema_ident}.${table_ident}")"
 verify_rows="$(mysql "${MYSQL_AUTH[@]}" --batch --raw --skip-column-names \
-  -e "SELECT COUNT(*) FROM \`$verify_db\`.\`$table\`")"
+  -e "SELECT COUNT(*) FROM \`$verify_db\`.${table_ident}")"
 source_checksum="$(mysql "${MYSQL_AUTH[@]}" --batch --raw --skip-column-names \
-  -e "CHECKSUM TABLE \`$schema\`.\`$table\`" | cut -f2)"
+  -e "CHECKSUM TABLE ${schema_ident}.${table_ident}" | cut -f2)"
 verify_checksum="$(mysql "${MYSQL_AUTH[@]}" --batch --raw --skip-column-names \
-  -e "CHECKSUM TABLE \`$verify_db\`.\`$table\`" | cut -f2)"
+  -e "CHECKSUM TABLE \`$verify_db\`.${table_ident}" | cut -f2)"
 
 if [[ "$source_rows" != "$verify_rows" ]]; then
   echo "restore verification failed: row count mismatch (source $source_rows, restored $verify_rows)" >&2
