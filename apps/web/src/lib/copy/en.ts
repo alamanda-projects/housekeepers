@@ -153,7 +153,7 @@ const en: Copy = {
     evidenceRead: "Read {when}",
     evidenceObserved: "Observed {n} days",
     evidenceObservedOne: "Observed {n} day",
-    evidenceObservedUnavailable: "Observed not available",
+    evidenceObservedUnavailable: "Observation not available",
     evidenceGrowthBaseline: "30 days ago {baseline}, now {current}",
     evidenceGrowthNew: "new, not there 30 days ago, now {current}",
   },

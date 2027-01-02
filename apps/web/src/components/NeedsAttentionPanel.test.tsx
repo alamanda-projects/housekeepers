@@ -238,7 +238,7 @@ describe("panel perlu perhatian (M5-L2)", () => {
     expect(rendered[1].textContent ?? "").toContain("masih ditulis");
   });
 
-  it("M6-R8 Perlu perhatian menulis Dibaca dan Diamati tidak tersedia saat aktivitas tidak tersedia", () => {
+  it("M6-R8 Perlu perhatian menulis Dibaca dan Pengamatan tidak tersedia saat aktivitas tidak tersedia", () => {
     const observed = NOW - 240 * 86_400_000;
     const unavailable = [
       item({
@@ -262,7 +262,7 @@ describe("panel perlu perhatian (M5-L2)", () => {
     });
     const text = document.querySelector("[data-needs-attention]")?.textContent ?? "";
     expect(text).toContain("Dibaca tidak tersedia");
-    expect(text).toContain("Diamati tidak tersedia");
+    expect(text).toContain("Pengamatan tidak tersedia");
     expect(text).not.toContain("Diamati 240 hari");
     expect(text).not.toContain("> 240 hari lalu");
     cleanup();
@@ -275,7 +275,7 @@ describe("panel perlu perhatian (M5-L2)", () => {
     });
     const enText = document.querySelector("[data-needs-attention]")?.textContent ?? "";
     expect(enText).toContain("Read not available");
-    expect(enText).toContain("Observed not available");
+    expect(enText).toContain("Observation not available");
   });
 
   it("M5-N3 keadaan kosong menampilkan kalimat yang diminta", () => {

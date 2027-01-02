@@ -153,7 +153,7 @@ const id: Copy = {
     evidenceRead: "Dibaca {when}",
     evidenceObserved: "Diamati {n} hari",
     evidenceObservedOne: "Diamati {n} hari",
-    evidenceObservedUnavailable: "Diamati tidak tersedia",
+    evidenceObservedUnavailable: "Pengamatan tidak tersedia",
     evidenceGrowthBaseline: "30 hari lalu {baseline}, sekarang {current}",
     evidenceGrowthNew: "baru, 30 hari lalu belum ada, sekarang {current}",
   },

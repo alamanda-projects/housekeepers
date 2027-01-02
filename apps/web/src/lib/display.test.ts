@@ -350,7 +350,7 @@ describe("display", () => {
       "id",
     ).join(" | ");
     expect(evidenceId).toContain("Dibaca tidak tersedia");
-    expect(evidenceId).toContain("Diamati tidak tersedia");
+    expect(evidenceId).toContain("Pengamatan tidak tersedia");
     expect(evidenceId).not.toContain("Diamati 240 hari");
     expect(evidenceId).not.toContain("> 240 hari lalu");
     const evidenceEn = attentionEvidenceLines(
@@ -361,7 +361,7 @@ describe("display", () => {
       "en",
     ).join(" | ");
     expect(evidenceEn).toContain("Read not available");
-    expect(evidenceEn).toContain("Observed not available");
+    expect(evidenceEn).toContain("Observation not available");
     expect(evidenceEn).not.toContain("Observed 240 days");
     const oldItem = { ...item, lastReadAt: NOW - 12 * 86_400_000 };
     const oldEvidence = attentionEvidenceLines(
