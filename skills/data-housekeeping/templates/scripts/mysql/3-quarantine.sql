@@ -45,6 +45,41 @@ PREPARE hk_guard FROM @hk_sql;
 EXECUTE hk_guard;
 DEALLOCATE PREPARE hk_guard;
 
+SET @hk_ps = @@performance_schema;
+SET @hk_instrument = (
+  SELECT COUNT(*) FROM performance_schema.setup_instruments
+   WHERE NAME = 'wait/io/table/sql/handler' AND ENABLED = 'YES'
+);
+SET @hk_consumer = (
+  SELECT COUNT(*) FROM performance_schema.setup_consumers
+   WHERE NAME = 'global_instrumentation' AND ENABLED = 'YES'
+);
+SET @hk_lost = COALESCE((
+  SELECT CAST(VARIABLE_VALUE AS UNSIGNED)
+    FROM performance_schema.global_status
+   WHERE VARIABLE_NAME = 'Performance_schema_table_instances_lost'
+), 1);
+SET @hk_rule = (
+  SELECT so.ENABLED
+    FROM performance_schema.setup_objects so
+   WHERE so.OBJECT_TYPE = 'TABLE'
+     AND (so.OBJECT_SCHEMA = @hk_schema OR so.OBJECT_SCHEMA = '%')
+     AND (so.OBJECT_NAME = @hk_table OR so.OBJECT_NAME = '%')
+   ORDER BY (so.OBJECT_SCHEMA = @hk_schema) DESC,
+            (so.OBJECT_NAME = @hk_table) DESC
+   LIMIT 1
+);
+SET @hk_activity_ok = IF(
+  @hk_ps = 1 AND @hk_instrument > 0 AND @hk_consumer > 0 AND @hk_lost = 0
+    AND COALESCE(@hk_rule, 'YES') = 'YES',
+  1, 0
+);
+SET @hk_sql = IF(@hk_activity_ok = 1, 'DO 0',
+  'SELECT `quarantine refused: activity is unavailable; refusing to quarantine`');
+PREPARE hk_guard FROM @hk_sql;
+EXECUTE hk_guard;
+DEALLOCATE PREPARE hk_guard;
+
 SELECT COALESCE(TABLE_COMMENT, '') INTO @hk_original
   FROM information_schema.TABLES
  WHERE TABLE_SCHEMA = @hk_schema AND TABLE_NAME = @hk_table;

@@ -528,7 +528,8 @@ describe("paket skill data-housekeeping", () => {
     ]) {
       expect(drop, token).toContain(token);
     }
-    expect(drop).not.toMatch(/foreign_key_checks\s*=/i);
+    expect(drop).toContain("SET SESSION foreign_key_checks = 1");
+    expect(drop).not.toMatch(/foreign_key_checks\s*=\s*0/i);
     expect(drop).not.toMatch(/\bCASCADE\b/i);
 
     const rollback = readSkill("templates/scripts/mysql/rollback.sql");

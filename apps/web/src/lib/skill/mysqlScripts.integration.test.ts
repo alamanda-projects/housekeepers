@@ -641,6 +641,87 @@ describe("skill MySQL di container sekali pakai (M6-P4, M6-L3)", () => {
     ["84", "mysql:8.4"],
   ] as const) {
     it(
+      `M6-R7 karantina menolak aktivitas tidak tersedia, drop memeriksa ulang sesudah lock dan menyalakan foreign_key_checks di ${image}`,
+      async () => {
+        const { name, port } = await startContainer(`r7-${label}`, image);
+        const root = await rootConnection(port);
+        try {
+          await root.query("CREATE DATABASE hk_m6_r7");
+          await root.query("CREATE TABLE hk_m6_r7.t (id INT PRIMARY KEY, note VARCHAR(50))");
+          await root.query("INSERT INTO hk_m6_r7.t VALUES (1, 'alpha')");
+          const values = scriptValues("hk_m6_r7", "t", "0");
+          const rendered = renderTemplates(values);
+          dockerOrThrow(["cp", `${rendered}/.`, `${name}:/tmp/hk-scripts/`]);
+
+          await root.query(
+            "UPDATE performance_schema.setup_instruments SET ENABLED = 'NO' WHERE NAME = 'wait/io/table/sql/handler'",
+          );
+          const refusedQuarantine = runSqlScript(name, rendered, "3-quarantine.sql");
+          expect(refusedQuarantine.status).not.toBe(0);
+          expect(`${refusedQuarantine.stdout}\n${refusedQuarantine.stderr}`).toMatch(
+            /activity is unavailable/i,
+          );
+          const [stillOriginal] = await root.query(
+            "SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'hk_m6_r7' AND TABLE_NAME = 't'",
+          );
+          expect(Number((stillOriginal as Array<{ n: number }>)[0]?.n)).toBe(1);
+
+          await root.query(
+            "UPDATE performance_schema.setup_instruments SET ENABLED = 'YES' WHERE NAME = 'wait/io/table/sql/handler'",
+          );
+          const quarantine = runSqlScript(name, rendered, "3-quarantine.sql");
+          expect(quarantine.status, quarantine.stderr).toBe(0);
+
+          // The post-lock activity check must still refuse when counters go away after the lock.
+          const slowRun = docker([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            "sed '/^LOCK TABLES /i SELECT SLEEP(2);' /tmp/hk-scripts/4-drop.sql > /tmp/hk-scripts/4-drop-slow.sql; (sleep 1; mysql --defaults-extra-file=/tmp/hk-root.cnf -e \"UPDATE performance_schema.setup_instruments SET ENABLED='NO' WHERE NAME='wait/io/table/sql/handler'\") & bg=$!; mysql --defaults-extra-file=/tmp/hk-root.cnf < /tmp/hk-scripts/4-drop-slow.sql; status=$?; wait $bg; exit $status",
+          ]);
+          expect(slowRun.status).not.toBe(0);
+          expect(`${slowRun.stdout}\n${slowRun.stderr}`).toMatch(/activity is unavailable/i);
+          const [stillQuarantined] = await root.query(
+            "SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'hk_m6_r7' AND TABLE_NAME = 't__quarantine'",
+          );
+          expect(Number((stillQuarantined as Array<{ n: number }>)[0]?.n)).toBe(1);
+          await root.query(
+            "UPDATE performance_schema.setup_instruments SET ENABLED = 'YES' WHERE NAME = 'wait/io/table/sql/handler'",
+          );
+
+          // The script turns foreign_key_checks on for its own session before dropping.
+          dockerOrThrow([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            "cp /tmp/hk-root.cnf /tmp/hk-fk.cnf && printf 'init-command=SET SESSION foreign_key_checks=0\\n' >> /tmp/hk-fk.cnf && cp /tmp/hk-scripts/4-drop.sql /tmp/hk-scripts/4-drop-fk.sql && printf '\\nSELECT @@session.foreign_key_checks AS hk_fk_checks;\\n' >> /tmp/hk-scripts/4-drop-fk.sql",
+          ]);
+          const dropped = docker([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            "mysql --defaults-extra-file=/tmp/hk-fk.cnf < /tmp/hk-scripts/4-drop-fk.sql",
+          ]);
+          expect(dropped.status, dropped.stderr).toBe(0);
+          expect(dropped.stdout).toContain("drop complete");
+          expect(dropped.stdout).toMatch(/hk_fk_checks\s*\n1\b/);
+        } finally {
+          await root.end();
+          stopContainer(name);
+        }
+      },
+      180_000,
+    );
+  }
+
+  for (const [label, image] of [
+    ["80", "mysql:8.0"],
+    ["84", "mysql:8.4"],
+  ] as const) {
+    it(
       `M6-R4 2-verify.sh hanya menghapus schema buatannya, menolak checksum NULL/kosong, dan membandingkan struktur di ${image}`,
       async () => {
         const { name, port } = await startContainer(`r4-${label}`, image);

@@ -11,6 +11,7 @@
 --   - Foreign key checks stay enabled.
 --   - Runs in the mysql client without --force.
 -- Quarantined table: {{schema}}.{{quarantine_table}}
+SET SESSION foreign_key_checks = 1;
 SET @hk_schema = '{{schema}}';
 SET @hk_qtable = '{{quarantine_table}}';
 
@@ -110,7 +111,10 @@ PREPARE hk_guard FROM @hk_sql;
 EXECUTE hk_guard;
 DEALLOCATE PREPARE hk_guard;
 
-LOCK TABLES {{schema_ident}}.{{quarantine_ident}} WRITE;
+LOCK TABLES {{schema_ident}}.{{quarantine_ident}} WRITE,
+  performance_schema.setup_instruments READ,
+  performance_schema.setup_consumers READ,
+  performance_schema.setup_objects READ;
 
 SELECT COALESCE(MAX(COUNT_READ), 0), COALESCE(MAX(COUNT_WRITE), 0)
   INTO @hk_current_reads, @hk_current_writes
@@ -126,6 +130,43 @@ SELECT UNIX_TIMESTAMP() - CAST((
 
 SET @hk_sql = IF(@hk_current_server_started = @hk_server_started, 'DO 0',
   'SELECT `drop refused: server restarted since quarantine; refusing to drop`');
+PREPARE hk_guard FROM @hk_sql;
+EXECUTE hk_guard;
+DEALLOCATE PREPARE hk_guard;
+
+SET @hk_ps = @@performance_schema;
+SET @hk_instrument = (
+  SELECT COUNT(*) FROM performance_schema.setup_instruments
+   WHERE NAME = 'wait/io/table/sql/handler' AND ENABLED = 'YES'
+);
+SET @hk_consumer = (
+  SELECT COUNT(*) FROM performance_schema.setup_consumers
+   WHERE NAME = 'global_instrumentation' AND ENABLED = 'YES'
+);
+SET @hk_lost = COALESCE((
+  SELECT CAST(VARIABLE_VALUE AS UNSIGNED)
+    FROM performance_schema.global_status
+   WHERE VARIABLE_NAME = 'Performance_schema_table_instances_lost'
+), 1);
+SET @hk_rule = (
+  SELECT performance_schema.setup_objects.ENABLED
+    FROM performance_schema.setup_objects
+   WHERE performance_schema.setup_objects.OBJECT_TYPE = 'TABLE'
+     AND (performance_schema.setup_objects.OBJECT_SCHEMA = @hk_schema
+          OR performance_schema.setup_objects.OBJECT_SCHEMA = '%')
+     AND (performance_schema.setup_objects.OBJECT_NAME = @hk_qtable
+          OR performance_schema.setup_objects.OBJECT_NAME = '%')
+   ORDER BY (performance_schema.setup_objects.OBJECT_SCHEMA = @hk_schema) DESC,
+            (performance_schema.setup_objects.OBJECT_NAME = @hk_qtable) DESC
+   LIMIT 1
+);
+SET @hk_activity_ok = IF(
+  @hk_ps = 1 AND @hk_instrument > 0 AND @hk_consumer > 0 AND @hk_lost = 0
+    AND COALESCE(@hk_rule, 'YES') = 'YES',
+  1, 0
+);
+SET @hk_sql = IF(@hk_activity_ok = 1, 'DO 0',
+  'SELECT `drop refused: activity is unavailable; refusing to drop`');
 PREPARE hk_guard FROM @hk_sql;
 EXECUTE hk_guard;
 DEALLOCATE PREPARE hk_guard;
