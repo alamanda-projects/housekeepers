@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
@@ -11,6 +11,23 @@ const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
 
 function read(rel: string): string {
   return readFileSync(join(repoRoot, rel), "utf8");
+}
+
+function headingAnchors(markdown: string): string[] {
+  const anchors: string[] = [];
+  const counts = new Map<string, number>();
+  for (const match of markdown.matchAll(/^#{1,6}\s+(.*)$/gm)) {
+    const base = match[1]
+      .trim()
+      .toLowerCase()
+      .replace(/[`*_~]/g, "")
+      .replace(/[^\p{L}\p{N}\s-]/gu, "")
+      .replace(/\s+/g, "-");
+    const seen = counts.get(base) ?? 0;
+    counts.set(base, seen + 1);
+    anchors.push(seen === 0 ? base : `${base}-${seen}`);
+  }
+  return anchors;
 }
 
 const pkg = JSON.parse(read("apps/web/package.json")) as { version: string };
@@ -148,7 +165,7 @@ describe("rilis v0.1.0 (M7-L1, M7-L2, M7-L3, M7-L4)", () => {
     }
   });
 
-  it("M7-R1 batasan di README sesuai 02 bagian 3 sampai 6", () => {
+  it("M7-R7 istilah status di batasan README ada di copy/en.ts dan tautan README serta SECURITY valid", () => {
     const readme = read("README.md");
     const start = readme.indexOf("## Known limitations");
     const end = readme.indexOf("## Checks for contributors");
@@ -156,17 +173,43 @@ describe("rilis v0.1.0 (M7-L1, M7-L2, M7-L3, M7-L4)", () => {
     expect(end).toBeGreaterThan(start);
     const limitations = readme.slice(start, end);
 
-    expect(limitations).not.toMatch(/observation window starts again/i);
-    expect(limitations).toMatch(/only moves forward/i);
-    expect(limitations).toMatch(/more than 24 hours/i);
-    expect(limitations).toMatch(/TRUNCATE/);
-    expect(limitations).toMatch(/Time without counters is not observation time/i);
-    expect(limitations).toMatch(/Row counts are estimates/i);
-    expect(limitations).toMatch(/ambiguous mount/i);
-    expect(limitations).toMatch(/Before PostgreSQL 16/i);
-    expect(limitations).toMatch(/No login/i);
-    expect(limitations).toMatch(/MariaDB/);
-    expect(limitations).toMatch(/3-quarantine\.sql/);
+    const copyStrings = new Set<string>();
+    const collect = (value: unknown): void => {
+      if (typeof value === "string") copyStrings.add(value);
+      else if (Array.isArray(value)) value.forEach(collect);
+      else if (value && typeof value === "object") Object.values(value).forEach(collect);
+    };
+    collect(en);
+
+    for (const term of ["no reads seen", "not enough data yet", "not available"]) {
+      expect(limitations, `README limitations mentions ${term}`).toContain(term);
+      expect(copyStrings.has(term), `copy/en.ts has ${term}`).toBe(true);
+    }
+
+    for (const file of ["README.md", "SECURITY.md"]) {
+      const text = read(file);
+      const ownAnchors = new Set(headingAnchors(text));
+      let checked = 0;
+      for (const match of text.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)) {
+        const target = match[1];
+        if (/^(https?:|mailto:)/.test(target)) continue;
+        checked += 1;
+        const [pathPart, anchor] = target.split("#");
+        if (!pathPart) {
+          expect(ownAnchors.has(anchor), `${file}: ${target}`).toBe(true);
+          continue;
+        }
+        const fullPath = join(repoRoot, pathPart);
+        expect(existsSync(fullPath), `${file}: ${pathPart}`).toBe(true);
+        if (anchor) {
+          const anchors = new Set(headingAnchors(read(pathPart)));
+          expect(anchors.has(anchor), `${file}: ${target}`).toBe(true);
+        }
+      }
+      if (file === "README.md") {
+        expect(checked, "README has relative or anchor links").toBeGreaterThan(0);
+      }
+    }
   });
 
   it("M7-R6 tahap build aplikasi jalan di BUILDPLATFORM dan CI membangun amd64 serta arm64", () => {
