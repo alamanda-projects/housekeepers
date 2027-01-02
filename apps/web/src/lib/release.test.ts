@@ -175,6 +175,21 @@ describe("rilis v0.1.0 (M7-L1, M7-L2, M7-L3, M7-L4)", () => {
     expect(commands).toContain("scripts/check-image.sh");
   });
 
+  it("M7-R4 check-image memeriksa seluruh image dan menolak tautan mati playwright", () => {
+    const dockerfile = read("Dockerfile");
+    expect(dockerfile).toContain(
+      "rm -f node_modules/.bin/playwright node_modules/.bin/playwright-core",
+    );
+
+    const script = read("apps/web/scripts/check-image.sh");
+    expect(script).toContain("node_modules/.bin/playwright");
+    expect(script).toContain("node_modules/.bin/playwright-core");
+    expect(script).toContain("/usr/local/lib/node_modules/npm");
+    expect(script).toMatch(/find \/ /);
+    expect(script).toContain("-prune");
+    expect(script).not.toContain("check_paths /app");
+  });
+
   it("M7-L3 compose demo punya proyek dan volume sendiri tanpa database", () => {
     const root = parse(read("docker-compose.yml")) as {
       name: string;

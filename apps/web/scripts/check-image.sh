@@ -8,31 +8,48 @@ set -eu
 
 fail=0
 
-check_paths() {
-  root="$1"
-  for path in .env .env.local .env.production .claude .opencode ops docs AGENTS.md CLAUDE.md SKILL.md; do
-    if [ -e "$root/$path" ]; then
-      echo "FORBIDDEN file or directory: $root/$path"
-      fail=1
-    fi
-  done
-}
-
-check_paths /
-check_paths /app
-
-forbidden_files=$(find /app \( \
-  -name ".env" -o -name ".env.*" -o -name ".claude" -o -name ".opencode" \
-  -o -name "ops" -o -name "docs" -o -name "AGENTS.md" -o -name "CLAUDE.md" \
-  -o -name "SKILL.md" -o -name "*.db" -o -name "*.db-wal" -o -name "*.db-shm" \
-  -o -name "*.sqlite" -o -name "*.sqlite3" \
-\) -print 2>/dev/null || true)
+# The whole image is inspected, not only /app. Node and npm built-ins are
+# skipped because npm ships its own docs directory.
+forbidden_files=$(find / \
+  \( -path /proc -o -path /sys -o -path /dev -o -path /run \
+     -o -path /usr/local/lib/node_modules/npm \
+     -o -path /usr/local/lib/node_modules/corepack \
+     -o -path /usr/local/include/node \) -prune -o \
+  \( -name ".env" -o -name ".env.*" -o -name ".claude" -o -name ".opencode" \
+     -o -name "ops" -o -name "docs" -o -name "AGENTS.md" -o -name "CLAUDE.md" \
+     -o -name "SKILL.md" -o -name "*.db" -o -name "*.db-wal" -o -name "*.db-shm" \
+     -o -name "*.sqlite" -o -name "*.sqlite3" \) \
+  -print 2>/dev/null || true)
 if [ -n "$forbidden_files" ]; then
   echo "$forbidden_files" | sed "s/^/FORBIDDEN path: /"
   fail=1
 fi
 
-if ! node - <<"NODE"
+# Dead links left behind by removing optional packages, and the playwright
+# .bin links in particular, must not ship.
+dead_links=$(find / \
+  \( -path /proc -o -path /sys -o -path /dev -o -path /run \
+     -o -path /usr/local/lib/node_modules/npm \
+     -o -path /usr/local/lib/node_modules/corepack \
+     -o -path /usr/local/include/node \) -prune -o \
+  \( -path "*/node_modules/.bin/playwright" \
+     -o -path "*/node_modules/.bin/playwright-core" \
+     -o \( -path "*/node_modules/.bin/*" -xtype l \) \) \
+  -print 2>/dev/null || true)
+if [ -n "$dead_links" ]; then
+  echo "$dead_links" | sed "s/^/FORBIDDEN link: /"
+  fail=1
+fi
+
+node_modules_roots=$(find / \
+  \( -path /proc -o -path /sys -o -path /dev -o -path /run \
+     -o -path /usr/local/lib/node_modules/npm \
+     -o -path /usr/local/lib/node_modules/corepack \
+     -o -path /usr/local/include/node \
+     -o -path /usr/local/lib/node_modules \) -prune -o \
+  -type d -name node_modules -print 2>/dev/null || true)
+
+if ! node - "$node_modules_roots" <<"NODE"
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -48,7 +65,10 @@ const forbidden = new Set([
   "playwright-core",
 ]);
 let failed = false;
-const stack = ["/app/node_modules"];
+const stack = (process.argv[2] ?? "")
+  .split(/\r?\n/)
+  .filter(Boolean)
+  .map((root) => path.join(root));
 const visited = new Set();
 
 while (stack.length > 0) {
@@ -100,6 +120,6 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 echo "Image content check passed"
-' 
+'
 
 echo "✓ image contents clean: $IMAGE"
