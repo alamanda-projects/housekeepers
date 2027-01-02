@@ -1,6 +1,6 @@
 # Status
 
-**2027-01-02 · M0 sampai M5 di `main`; M6 (MySQL) selesai dan menunggu merge. Berikutnya M7. Pindah laptop: [LANJUT.md](LANJUT.md).**
+**2027-01-02 · M0 sampai M6 selesai dan di `main`. M7 (rilis v0.1.0) sedang dikerjakan di tiket [#12](https://github.com/alamanda-projects/housekeepers/issues/12). Pindah laptop: [LANJUT.md](LANJUT.md).**
 
 ## Selesai
 
@@ -9,11 +9,11 @@
 - M0 Fondasi, M1 Snapshot PostgreSQL, M2 Skill `data-housekeeping`, dan M3 Peta: QA dan pemeriksaan lolos; M2 sudah dicoba owner ("sudah sesuai"). Lihat `ops/v1/bukti/M<N>-serah-terima.md`.
 - M4 Riwayat dan status: QA 11 dari 11 dan pemeriksaan lolos. Ringkasan serah terima ada di [PR #7](https://github.com/alamanda-projects/housekeepers/pull/7).
 - M5 Perlu perhatian: QA 8 dari 8 dan pemeriksaan lolos. Ringkasan serah terima ada di [PR #9](https://github.com/alamanda-projects/housekeepers/pull/9).
-- M6 MySQL: QA 7 dari 7 dan pemeriksaan lolos di MySQL 8.0 dan 8.4. Ringkasan serah terima ada di PR tiket [#10](https://github.com/alamanda-projects/housekeepers/issues/10).
+- M6 MySQL: QA 7 dari 7 dan pemeriksaan lolos di MySQL 8.0 dan 8.4. Ringkasan serah terima ada di [PR #11](https://github.com/alamanda-projects/housekeepers/pull/11).
 
 ## Berikutnya
 
-1. Merge M6 dan mulai M7 atas perintah owner; satu tiket, statusnya di tracker tiket itu.
+1. Selesaikan M7 (tiket #12); merge, tag, dan publikasi image atas perintah owner.
 2. Bila spec berubah: ubah `ops/v1/spec.md`, salin ke spec tiket, lalu `sinkron` di tracker tiket. Mengubah kalimat skenario mengosongkan hasil ujinya.
 
 ## Wajib dibereskan di milestone nanti
