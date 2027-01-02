@@ -253,10 +253,11 @@ function runArchiveScript(
   renderedDir: string,
   name: string,
   withAuth = true,
+  cnf = "/tmp/hk-root.cnf",
 ) {
   dockerOrThrow(["cp", `${renderedDir}/.`, `${container}:/tmp/hk-scripts/`]);
   const envArgs = withAuth
-    ? ["-e", "HOUSEKEEPERS_MYSQL_DEFAULTS=/tmp/hk-root.cnf"]
+    ? ["-e", `HOUSEKEEPERS_MYSQL_DEFAULTS=${cnf}`]
     : [
         "-e",
         "HOUSEKEEPERS_MYSQL_DEFAULTS=",
@@ -632,6 +633,76 @@ describe("skill MySQL di container sekali pakai (M6-P4, M6-L3)", () => {
         stopContainer(name);
       },
       120_000,
+    );
+  }
+
+  for (const [label, image] of [
+    ["80", "mysql:8.0"],
+    ["84", "mysql:8.4"],
+  ] as const) {
+    it(
+      `M6-R2 trigger ikut diarsipkan, diperiksa di uji pulih, dan penolakan bila tidak terlihat di ${image}`,
+      async () => {
+        const { name, port } = await startContainer(`r2-${label}`, image);
+        const root = await rootConnection(port);
+        try {
+          await root.query("CREATE DATABASE hk_m6_r2");
+          await root.query("CREATE TABLE hk_m6_r2.t (id INT PRIMARY KEY, note VARCHAR(50))");
+          await root.query("INSERT INTO hk_m6_r2.t VALUES (1, 'alpha'), (2, 'beta')");
+          await root.query(
+            "CREATE TRIGGER hk_m6_r2.t_bi BEFORE INSERT ON hk_m6_r2.t FOR EACH ROW SET NEW.note = UPPER(NEW.note)",
+          );
+          await root.query("CREATE USER 'hk_r2_exec'@'%' IDENTIFIED BY 'p'");
+          await root.query("GRANT SELECT ON hk_m6_r2.* TO 'hk_r2_exec'@'%'");
+
+          const archivePath = "/tmp/hk-scripts/r2.sql";
+          const values = scriptValues("hk_m6_r2", "t", "0", {
+            archive_file: shellSingle(archivePath),
+          });
+          const rendered = renderTemplates(values);
+
+          dockerOrThrow([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            "printf '[client]\\nhost=127.0.0.1\\nuser=hk_r2_exec\\npassword=p\\n' > /tmp/hk-r2.cnf && chmod 600 /tmp/hk-r2.cnf",
+          ]);
+          const hidden = runArchiveScript(
+            name,
+            rendered,
+            "1-archive.sh",
+            true,
+            "/tmp/hk-r2.cnf",
+          );
+          expect(hidden.status).not.toBe(0);
+          expect(`${hidden.stdout}\n${hidden.stderr}`).toMatch(/trigger/i);
+
+          const archive = runArchiveScript(name, rendered, "1-archive.sh");
+          expect(archive.status, archive.stderr).toBe(0);
+          const dump = dockerOrThrow(["exec", name, "cat", archivePath]);
+          expect(dump).toContain("TRIGGER `t_bi`");
+          const verify = runArchiveScript(name, rendered, "2-verify.sh");
+          expect(verify.status, verify.stderr).toBe(0);
+          expect(verify.stdout).toContain("restore verification passed: 2 rows");
+
+          // Remove the trigger from the archive: structure verification must fail.
+          dockerOrThrow([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            `cp ${archivePath} /tmp/hk-r2.backup && sed -i '/TRIGGER/d' ${archivePath}`,
+          ]);
+          const tampered = runArchiveScript(name, rendered, "2-verify.sh");
+          expect(tampered.status).not.toBe(0);
+          expect(`${tampered.stdout}\n${tampered.stderr}`).toMatch(/trigger.*mismatch|structure/i);
+        } finally {
+          await root.end();
+          stopContainer(name);
+        }
+      },
+      180_000,
     );
   }
 

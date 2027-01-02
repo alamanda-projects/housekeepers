@@ -42,6 +42,13 @@ sql_ident() {
 schema_ident="$(sql_ident "$schema")"
 table_ident="$(sql_ident "$table")"
 
+trigger_rows() {
+  local schema_lit="$1"
+  local table_lit="$2"
+  mysql "${MYSQL_AUTH[@]}" --batch --raw --skip-column-names \
+    -e "SELECT TRIGGER_NAME, EVENT_MANIPULATION, EVENT_OBJECT_TABLE, ACTION_ORDER, ACTION_STATEMENT, ACTION_ORIENTATION, ACTION_TIMING, SQL_MODE FROM information_schema.TRIGGERS WHERE EVENT_OBJECT_SCHEMA = ${schema_lit} AND EVENT_OBJECT_TABLE = ${table_lit} ORDER BY TRIGGER_NAME"
+}
+
 if [[ ! -s "$archive_file" ]]; then
   echo "restore verification failed: archive file missing or empty" >&2
   exit 1
@@ -73,6 +80,13 @@ if [[ "$source_rows" != "$verify_rows" ]]; then
 fi
 if [[ "$source_checksum" != "$verify_checksum" ]]; then
   echo "restore verification failed: table checksum mismatch (source $source_checksum, restored $verify_checksum)" >&2
+  exit 1
+fi
+
+source_triggers="$(trigger_rows "$(sql_quote "$schema")" "$(sql_quote "$table")")"
+verify_triggers="$(trigger_rows "$(sql_quote "$verify_db")" "$(sql_quote "$table")")"
+if [[ "$source_triggers" != "$verify_triggers" ]]; then
+  echo "restore verification failed: trigger mismatch" >&2
   exit 1
 fi
 

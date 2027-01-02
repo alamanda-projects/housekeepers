@@ -32,21 +32,52 @@ cleanup() {
 }
 trap cleanup EXIT
 
+sql_quote() {
+  local value="$1"
+  value="${value//\\/\\\\}"
+  local quote="'"
+  value="${value//$quote/$quote$quote}"
+  printf "'%s'" "$value"
+}
+
+schema_lit="$(sql_quote "$schema")"
+table_lit="$(sql_quote "$table")"
+
 if [[ -e "$archive_file" || -L "$archive_file" ]]; then
   echo "archive refused: archive file already exists: $archive_file" >&2
   exit 1
 fi
 
+trigger_names="$(mysql "${MYSQL_AUTH[@]}" --batch --raw --skip-column-names \
+  -e "SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE EVENT_OBJECT_SCHEMA = ${schema_lit} AND EVENT_OBJECT_TABLE = ${table_lit} ORDER BY TRIGGER_NAME")"
+if [[ -z "$trigger_names" ]]; then
+  grants="$(mysql "${MYSQL_AUTH[@]}" --batch --raw --skip-column-names -e "SHOW GRANTS")"
+  if ! printf '%s\n' "$grants" | grep -Eq '(TRIGGER|ALL PRIVILEGES)([^A-Za-z_]|$)'; then
+    echo "archive refused: cannot verify triggers; the executor needs TRIGGER privilege on $schema.$table" >&2
+    exit 1
+  fi
+fi
+
 mysqldump "${MYSQL_AUTH[@]}" \
   --no-tablespaces \
   --single-transaction \
-  --skip-triggers \
+  --triggers \
   --set-gtid-purged=OFF \
   -- "$schema" "$table" > "$tmp_file"
 
 if [[ ! -s "$tmp_file" ]]; then
   echo "archive failed: dump is empty" >&2
   exit 1
+fi
+
+if [[ -n "$trigger_names" ]]; then
+  while IFS= read -r trigger_name; do
+    [[ -z "$trigger_name" ]] && continue
+    if ! grep -Fq "$trigger_name" "$tmp_file"; then
+      echo "archive failed: trigger $trigger_name missing from dump" >&2
+      exit 1
+    fi
+  done <<< "$trigger_names"
 fi
 chmod 600 "$tmp_file"
 if ! ln "$tmp_file" "$archive_file" 2>/dev/null; then
