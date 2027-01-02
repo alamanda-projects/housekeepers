@@ -115,10 +115,21 @@ GRANT LOCK TABLES ON performance_schema.* TO 'housekeeping_exec'@'%';
 What each script needs from that set:
 
 - `1-archive.sh`: `SELECT` on the table and `TRIGGER` that applies to the archived table (to see and dump triggers; a grant on another schema is not enough), plus write access to the archive directory.
-- `2-verify.sh`: `SELECT` on the source table, and `SELECT`, `INSERT`, `ALTER`, `CREATE`, `DROP`, `REFERENCES`, `TRIGGER`, and `LOCK TABLES` on the temporary `hk_verify_%` schema (the dump restores structure, data, indexes, foreign keys, and triggers, and uses `LOCK TABLES` and `ALTER TABLE ... DISABLE KEYS`). If the archived table has triggers, the dump contains their `DEFINER`; restoring them also needs the `SET_USER_ID` and `SYSTEM_USER` dynamic privileges on `*.*` and must satisfy the server's binary-logging rule for triggers. Without them, `2-verify.sh` stops instead of skipping triggers.
+- `2-verify.sh`: `SELECT` on the source table, and `SELECT`, `INSERT`, `ALTER`, `CREATE`, `DROP`, `REFERENCES`, `TRIGGER`, and `LOCK TABLES` on the temporary `hk_verify_%` schema (the dump restores structure, data, indexes, foreign keys, and triggers, and uses `LOCK TABLES` and `ALTER TABLE ... DISABLE KEYS`). If the archived table has triggers, the dump contains their `DEFINER`; restoring them also needs the version-specific dynamic privilege for setting a definer and `SYSTEM_USER` on `*.*` (see below) and must satisfy the server's binary-logging rule for triggers. Without them, `2-verify.sh` stops instead of skipping triggers.
 - `3-quarantine.sql`: `SELECT`, `ALTER`, `DROP` on the original table name and `CREATE`, `INSERT` on the quarantine name (`ALTER TABLE ... RENAME TO` needs all four), plus `SELECT` on the metadata views and on `performance_schema.table_io_waits_summary_by_table`, `performance_schema.setup_instruments`, `performance_schema.setup_consumers`, `performance_schema.setup_objects`, and `performance_schema.global_status`. Grant them on the schema as shown.
 - `4-drop.sql`: `SELECT`, `DROP`, and `LOCK TABLES` on the table's schema, plus `SELECT` on the `performance_schema` tables above and `LOCK TABLES` on `performance_schema` (MySQL requires schema-level grants for `LOCK TABLES`). Keep `foreign_key_checks` enabled; the script sets it to 1 for its own session.
 - `rollback.sql`: `SELECT`, `ALTER`, `DROP`, `CREATE`, and `INSERT` on the table's schema (the rename runs in the opposite direction and restores the original comment).
+
+When the archived table has triggers, also grant the dynamic privilege that matches the server version so `2-verify.sh` can restore their `DEFINER`:
+
+```sql
+-- MySQL 8.0
+GRANT SET_USER_ID, SYSTEM_USER ON *.* TO 'housekeeping_exec'@'%';
+-- MySQL 8.4 (SET_USER_ID was removed in 8.4)
+GRANT SET_ANY_DEFINER, SYSTEM_USER ON *.* TO 'housekeeping_exec'@'%';
+```
+
+MySQL 8.4 rejects `SET_USER_ID` when you try to grant it.
 
 Never grant `SELECT ON performance_schema.*`, `PROCESS`, or `UPDATE`/`DELETE` on the table; ask for a separate account if another task needs them. The agent does not run these scripts.
 

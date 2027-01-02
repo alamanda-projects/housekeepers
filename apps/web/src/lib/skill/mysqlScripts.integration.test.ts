@@ -1617,4 +1617,97 @@ exec /usr/bin/mysql "$@"
       180_000,
     );
   }
+
+  for (const [label, image, dynamicPrivilege] of [
+    ["80", "mysql:8.0", "SET_USER_ID"],
+    ["84", "mysql:8.4", "SET_ANY_DEFINER"],
+  ] as const) {
+    it(
+      `M6-R19 panduan dan 2-verify.sh memulihkan trigger dengan hak definer ${image} memakai akun bukan root`,
+      async () => {
+        const { name, port } = await startContainer(`r19-${label}`, image);
+        const root = await rootConnection(port);
+        try {
+          const schema = "hk_r19";
+          const user = "hk_r19_exec";
+          await root.query(`CREATE DATABASE ${schema}`);
+          await root.query(`CREATE TABLE ${schema}.t (id INT PRIMARY KEY, note VARCHAR(50))`);
+          await root.query(`INSERT INTO ${schema}.t VALUES (1, 'alpha'), (2, 'beta')`);
+          await root.query(
+            `CREATE TRIGGER ${schema}.t_bi BEFORE INSERT ON ${schema}.t FOR EACH ROW SET NEW.note = UPPER(NEW.note)`,
+          );
+          await root.query(`CREATE USER '${user}'@'%' IDENTIFIED BY 'p'`);
+          await root.query(
+            `GRANT SELECT, INSERT, ALTER, CREATE, DROP, REFERENCES, TRIGGER, LOCK TABLES ON \`${schema}\`.* TO '${user}'@'%'`,
+          );
+          await root.query(
+            `GRANT SELECT, INSERT, ALTER, CREATE, DROP, REFERENCES, TRIGGER, LOCK TABLES ON \`hk_verify_%\`.* TO '${user}'@'%'`,
+          );
+          await root.query("SET GLOBAL log_bin_trust_function_creators = 1");
+          dockerOrThrow([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            `printf '[client]\\nhost=127.0.0.1\\nuser=${user}\\npassword=p\\n' > /tmp/hk-r19.cnf && chmod 600 /tmp/hk-r19.cnf`,
+          ]);
+
+          const mysqlDoc = readFileSync(join(skillRoot, "references/mysql.md"), "utf8");
+          const dynamicMatch = new RegExp(
+            `GRANT ${dynamicPrivilege}, SYSTEM_USER ON \\*\\.\\* TO 'housekeeping_exec'@'%';`,
+          ).exec(mysqlDoc);
+          expect(
+            dynamicMatch,
+            `mysql.md harus memuat GRANT ${dynamicPrivilege}, SYSTEM_USER untuk ${image}`,
+          ).not.toBeNull();
+
+          const archivePath = "/tmp/hk-scripts/r19.sql";
+          const rendered = renderTemplates(
+            scriptValues(schema, "t", "0", {
+              archive_file: shellSingle(archivePath),
+            }),
+          );
+          const archive = runArchiveScript(
+            name,
+            rendered,
+            "1-archive.sh",
+            true,
+            "/tmp/hk-r19.cnf",
+          );
+          expect(archive.status, archive.stderr).toBe(0);
+          expect(dockerOrThrow(["exec", name, "cat", archivePath])).toContain(
+            "TRIGGER `t_bi`",
+          );
+
+          const missing = runArchiveScript(
+            name,
+            rendered,
+            "2-verify.sh",
+            true,
+            "/tmp/hk-r19.cnf",
+          );
+          expect(missing.status).not.toBe(0);
+          expect(`${missing.stdout}\n${missing.stderr}`).toMatch(/access denied|privilege/i);
+
+          const grantStatement = dynamicMatch![0]
+            .replace(/housekeeping_exec/g, user)
+            .replace(/;$/, "");
+          await root.query(grantStatement);
+          const verify = runArchiveScript(
+            name,
+            rendered,
+            "2-verify.sh",
+            true,
+            "/tmp/hk-r19.cnf",
+          );
+          expect(verify.status, verify.stderr).toBe(0);
+          expect(verify.stdout).toContain("restore verification passed: 2 rows");
+        } finally {
+          await root.end();
+          stopContainer(name);
+        }
+      },
+      180_000,
+    );
+  }
 });
