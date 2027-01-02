@@ -246,14 +246,19 @@ function scriptValues(
   };
 }
 
-function runSqlScript(container: string, renderedDir: string, name: string) {
+function runSqlScript(
+  container: string,
+  renderedDir: string,
+  name: string,
+  cnf = "/tmp/hk-root.cnf",
+) {
   dockerOrThrow(["cp", `${renderedDir}/.`, `${container}:/tmp/hk-scripts/`]);
   return docker([
     "exec",
     container,
     "sh",
     "-c",
-    `mysql --defaults-extra-file=/tmp/hk-root.cnf < /tmp/hk-scripts/${name}`,
+    `mysql --defaults-extra-file=${cnf} < /tmp/hk-scripts/${name}`,
   ]);
 }
 
@@ -1377,6 +1382,124 @@ exec /usr/bin/mysql "$@"
           const tampered = runArchiveScript(name, rendered, "2-verify.sh");
           expect(tampered.status).not.toBe(0);
           expect(`${tampered.stdout}\n${tampered.stderr}`).toMatch(/structure.*constraint|constraint/i);
+        } finally {
+          await root.end();
+          stopContainer(name);
+        }
+      },
+      180_000,
+    );
+  }
+
+  for (const [label, image] of [
+    ["80", "mysql:8.0"],
+    ["84", "mysql:8.4"],
+  ] as const) {
+    it(
+      `M6-R16 kelima skrip MySQL berjalan dengan akun yang hanya punya hak tertulis di mysql.md di ${image}`,
+      async () => {
+        const { name, port } = await startContainer(`r16-${label}`, image);
+        const root = await rootConnection(port);
+        try {
+          const schema = "hk_m6_r16";
+          const user = "hk_r16_exec";
+          await root.query(`CREATE DATABASE ${ident(schema)}`);
+          await root.query(
+            `CREATE TABLE ${ident(schema)}.t (id INT PRIMARY KEY, note VARCHAR(50) NOT NULL, KEY idx_note (note)) COMMENT = 'orig r16'`,
+          );
+          await root.query(
+            `INSERT INTO ${ident(schema)}.t VALUES (1, 'alpha'), (2, 'beta')`,
+          );
+
+          const mysqlDoc = readFileSync(
+            join(skillRoot, "references/mysql.md"),
+            "utf8",
+          );
+          const section = /### Privileges needed by the human running the scripts\r?\n([\s\S]*?)(?=\r?\n### |\r?\n## |$)/.exec(
+            mysqlDoc,
+          );
+          expect(section, "bagian hak skrip di mysql.md").not.toBeNull();
+          const block = /```sql\r?\n([\s\S]*?)```/.exec(section?.[1] ?? "");
+          expect(block, "blok GRANT eksekutor di mysql.md").not.toBeNull();
+          const statements = (block?.[1] ?? "")
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter((line) => line.length > 0 && !line.startsWith("--"))
+            .map((line) =>
+              line
+                .replace(/IDENTIFIED BY '[^']*'/g, "IDENTIFIED BY 'p'")
+                .replace(/housekeeping_exec/g, user)
+                .replace(/`sales`/g, `\`${schema}\``),
+            );
+          expect(statements.length).toBeGreaterThanOrEqual(6);
+          for (const statement of statements) {
+            await root.query(statement);
+          }
+
+          dockerOrThrow([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            `printf '[client]\\nhost=127.0.0.1\\nuser=${user}\\npassword=p\\n' > /tmp/hk-r16.cnf && chmod 600 /tmp/hk-r16.cnf`,
+          ]);
+          const values = scriptValues(schema, "t", "0", {
+            archive_file: shellSingle("/tmp/hk-scripts/r16.sql"),
+          });
+          const rendered = renderTemplates(values);
+
+          const archive = runArchiveScript(
+            name,
+            rendered,
+            "1-archive.sh",
+            true,
+            "/tmp/hk-r16.cnf",
+          );
+          expect(archive.status, archive.stderr).toBe(0);
+          const verify = runArchiveScript(
+            name,
+            rendered,
+            "2-verify.sh",
+            true,
+            "/tmp/hk-r16.cnf",
+          );
+          expect(verify.status, verify.stderr).toBe(0);
+          expect(verify.stdout).toContain("restore verification passed: 2 rows");
+
+          const quarantine = runSqlScript(
+            name,
+            rendered,
+            "3-quarantine.sql",
+            "/tmp/hk-r16.cnf",
+          );
+          expect(quarantine.status, quarantine.stderr).toBe(0);
+          expect(quarantine.stdout).toContain("quarantine complete");
+
+          const rollback = runSqlScript(
+            name,
+            rendered,
+            "rollback.sql",
+            "/tmp/hk-r16.cnf",
+          );
+          expect(rollback.status, rollback.stderr).toBe(0);
+          expect(rollback.stdout).toContain("rollback complete");
+
+          const quarantineAgain = runSqlScript(
+            name,
+            rendered,
+            "3-quarantine.sql",
+            "/tmp/hk-r16.cnf",
+          );
+          expect(quarantineAgain.status, quarantineAgain.stderr).toBe(0);
+
+          const dropped = runSqlScript(
+            name,
+            rendered,
+            "4-drop.sql",
+            "/tmp/hk-r16.cnf",
+          );
+          expect(dropped.status, dropped.stderr).toBe(0);
+          expect(dropped.stdout).toContain("drop complete");
         } finally {
           await root.end();
           stopContainer(name);

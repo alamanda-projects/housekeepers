@@ -98,15 +98,29 @@ Placeholders to replace:
 
 ### Privileges needed by the human running the scripts
 
-The executor is a human role, separate from the read-only inventory user; it should have only what the chosen scripts need:
+The executor is a human role, separate from the read-only inventory user. Grant it only these privileges in one schema (shown as `sales`; replace it with the schema that holds the table). MySQL cannot grant `LOCK TABLES` on a single table (error 1144), so it is granted on the schema.
 
-- `1-archive.sh`: `SELECT` on the table, `TRIGGER` on the table (to see and dump triggers; `ALL PRIVILEGES` also covers it), and write access to the archive directory.
-- `2-verify.sh`: `SELECT` on the source table, `CREATE` and `DROP` on the temporary `hk_verify_<pid>` schema (`CREATE` and `DROP` on a `hk_verify_%` grant pattern), `TRIGGER` on the temporary schema to restore triggers, and enough privilege to restore the dump (an administrator or `SET_USER_ID`/`SYSTEM_USER` if the dump contains a `DEFINER`).
-- `3-quarantine.sql`: `SELECT` and `ALTER` on the table, `SELECT` on the metadata views, and `SELECT` on `performance_schema.table_io_waits_summary_by_table`, `performance_schema.setup_instruments`, `performance_schema.setup_consumers`, `performance_schema.setup_objects`, and `performance_schema.global_status`.
-- `4-drop.sql`: `SELECT`, `DROP`, and `LOCK TABLES` on the table (and `SELECT` on metadata views), plus `SELECT` and `LOCK TABLES` on `performance_schema.setup_instruments`, `performance_schema.setup_consumers`, and `performance_schema.setup_objects`, and `SELECT` on `performance_schema.table_io_waits_summary_by_table` and `performance_schema.global_status`. Keep `foreign_key_checks` enabled; the script sets it to 1 for its own session.
-- `rollback.sql`: `SELECT` and `ALTER` on the table and metadata views.
+```sql
+CREATE USER 'housekeeping_exec'@'%' IDENTIFIED BY '<choose a strong password>';
+GRANT SELECT, INSERT, ALTER, CREATE, DROP, REFERENCES, TRIGGER, LOCK TABLES ON `sales`.* TO 'housekeeping_exec'@'%';
+GRANT SELECT, INSERT, ALTER, CREATE, DROP, REFERENCES, TRIGGER, LOCK TABLES ON `hk_verify_%`.* TO 'housekeeping_exec'@'%';
+GRANT SELECT ON performance_schema.table_io_waits_summary_by_table TO 'housekeeping_exec'@'%';
+GRANT SELECT ON performance_schema.setup_instruments TO 'housekeeping_exec'@'%';
+GRANT SELECT ON performance_schema.setup_consumers TO 'housekeeping_exec'@'%';
+GRANT SELECT ON performance_schema.setup_objects TO 'housekeeping_exec'@'%';
+GRANT SELECT ON performance_schema.global_status TO 'housekeeping_exec'@'%';
+GRANT LOCK TABLES ON performance_schema.* TO 'housekeeping_exec'@'%';
+```
 
-Never grant `SELECT ON performance_schema.*`, `PROCESS`, or table `INSERT`/`UPDATE`/`DELETE` unless the archive/verify role specifically needs to read the table; the agent does not run these scripts.
+What each script needs from that set:
+
+- `1-archive.sh`: `SELECT` on the table and `TRIGGER` that applies to the archived table (to see and dump triggers; a grant on another schema is not enough), plus write access to the archive directory.
+- `2-verify.sh`: `SELECT` on the source table, and `SELECT`, `INSERT`, `ALTER`, `CREATE`, `DROP`, `REFERENCES`, `TRIGGER`, and `LOCK TABLES` on the temporary `hk_verify_%` schema (the dump restores structure, data, indexes, foreign keys, and triggers, and uses `LOCK TABLES` and `ALTER TABLE ... DISABLE KEYS`). If the archived table has triggers, the dump contains their `DEFINER`; restoring them also needs the `SET_USER_ID` and `SYSTEM_USER` dynamic privileges on `*.*` and must satisfy the server's binary-logging rule for triggers. Without them, `2-verify.sh` stops instead of skipping triggers.
+- `3-quarantine.sql`: `SELECT`, `ALTER`, `DROP` on the original table name and `CREATE`, `INSERT` on the quarantine name (`ALTER TABLE ... RENAME TO` needs all four), plus `SELECT` on the metadata views and on `performance_schema.table_io_waits_summary_by_table`, `performance_schema.setup_instruments`, `performance_schema.setup_consumers`, `performance_schema.setup_objects`, and `performance_schema.global_status`. Grant them on the schema as shown.
+- `4-drop.sql`: `SELECT`, `DROP`, and `LOCK TABLES` on the table's schema, plus `SELECT` on the `performance_schema` tables above and `LOCK TABLES` on `performance_schema` (MySQL requires schema-level grants for `LOCK TABLES`). Keep `foreign_key_checks` enabled; the script sets it to 1 for its own session.
+- `rollback.sql`: `SELECT`, `ALTER`, `DROP`, `CREATE`, and `INSERT` on the table's schema (the rename runs in the opposite direction and restores the original comment).
+
+Never grant `SELECT ON performance_schema.*`, `PROCESS`, or `UPDATE`/`DELETE` on the table; ask for a separate account if another task needs them. The agent does not run these scripts.
 
 Set `HOUSEKEEPERS_MYSQL_DEFAULTS` to a defaults file path or `HOUSEKEEPERS_MYSQL_LOGIN_PATH` to a login path before running any of the scripts. Example:
 
@@ -120,7 +134,7 @@ mysql --defaults-extra-file="$HOUSEKEEPERS_MYSQL_DEFAULTS" < \
 
 Script behavior:
 
-1. `1-archive.sh` exports the table structure, data, and triggers with `mysqldump --no-tablespaces --single-transaction --triggers` to `{{archive_file}}`. It refuses an existing archive file, creates the archive readable only by its owner (mode 600), refuses an empty dump, and exits non-zero on any failure. If the executor cannot see triggers (no `TRIGGER` privilege and no `ALL PRIVILEGES`), the script stops with a clear error instead of silently leaving triggers out; the archive role needs `SELECT`, `TRIGGER` (for triggers), and access to the archive directory.
+1. `1-archive.sh` exports the table structure, data, and triggers with `mysqldump --no-tablespaces --single-transaction --triggers` to `{{archive_file}}`. It refuses an existing archive file, creates the archive readable only by its owner (mode 600), refuses an empty dump, and exits non-zero on any failure. It checks that the executor's `TRIGGER` privilege applies to the archived table (a grant on another schema is refused); if it cannot verify that, the script stops with a clear error instead of silently leaving triggers out. The archive role needs `SELECT`, applicable `TRIGGER`, and access to the archive directory.
 2. `2-verify.sh` creates a temporary separate schema, restores the archive there, and compares the row count, `CHECKSUM TABLE` checksum, and table structure (columns, indexes, constraints, and triggers) with the source table. It fails on any mismatch, drops only the temporary schema it created itself, and stops with a non-zero exit code on any failure, including a failure in the middle of a pipeline.
 3. `3-quarantine.sql` renames the table to `<table>__quarantine` and stores quarantine metadata in the table comment in one `ALTER TABLE`: decision ID, approver, start time, `quarantine_days`, server start time, and the original comment. It refuses before renaming when activity cannot be measured (same conditions as `4-drop.sql`: `performance_schema` on, table I/O instrument and `global_instrumentation` consumer enabled, `Performance_schema_table_instances_lost` = 0, table not excluded in `setup_objects`). Renaming clears the counters, so the read/write baselines are read afterwards and written into the comment. Wait `quarantine_days` before dropping. Turning counters off temporarily in the middle of a quarantine cannot be detected later: the counters look unchanged when they come back.
 4. `4-drop.sql` reads the metadata and refuses when `quarantine_days` has not passed, the table was read, the server restarted, a counter decreased, activity is unavailable, or another table still references it through a foreign key. It turns `foreign_key_checks` on for its own session (`SET SESSION foreign_key_checks = 1`), locks the table (`LOCK TABLES ... WRITE`) together with the `performance_schema.setup_*` tables it reads, rechecks counters, server start time, and activity after the lock, and drops without disabling foreign key checks. For an empty table it says that reads on empty tables are not recorded, so reads during quarantine cannot be detected.
