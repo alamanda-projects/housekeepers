@@ -273,6 +273,7 @@ function runArchiveScript(
   name: string,
   withAuth = true,
   cnf = "/tmp/hk-root.cnf",
+  extraEnv: Record<string, string> = {},
 ) {
   dockerOrThrow(["cp", `${renderedDir}/.`, `${container}:/tmp/hk-scripts/`]);
   const envArgs = withAuth
@@ -283,6 +284,9 @@ function runArchiveScript(
         "-e",
         "HOUSEKEEPERS_MYSQL_LOGIN_PATH=",
       ];
+  for (const [key, value] of Object.entries(extraEnv)) {
+    envArgs.push("-e", `${key}=${value}`);
+  }
   return docker(["exec", ...envArgs, container, "bash", `/tmp/hk-scripts/${name}`]);
 }
 
