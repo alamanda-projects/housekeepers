@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import mysql from "mysql2/promise";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -60,11 +61,7 @@ async function ensureRoUser(connection: mysql.Connection): Promise<void> {
   }
 }
 
-afterEach(() => {
-  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
-
-afterAll(async () => {
+async function dropTracked(): Promise<void> {
   if (schemas.length === 0 && users.length === 0) return;
   const connection = await adminConnection();
   try {
@@ -77,6 +74,44 @@ afterAll(async () => {
   } finally {
     await connection.end();
   }
+}
+
+function dropTrackedSync(): void {
+  const sql = [
+    ...schemas.splice(0).map((schema) => `DROP DATABASE IF EXISTS ${quoteIdent(schema)};`),
+    ...users.splice(0).map((user) => `DROP USER IF EXISTS '${user}'@'%';`),
+  ];
+  if (sql.length === 0) return;
+  spawnSync(
+    "docker",
+    [
+      "exec",
+      "housekeepers-dev-mysql8-1",
+      "mysql",
+      "-uroot",
+      "-phousekeepers_dev",
+      "-e",
+      sql.join(" "),
+    ],
+    { encoding: "utf8", timeout: 10_000 },
+  );
+}
+
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+  process.once(signal, () => {
+    dropTrackedSync();
+    process.kill(process.pid, signal);
+  });
+}
+process.on("exit", dropTrackedSync);
+
+afterEach(async () => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  await dropTracked();
+});
+
+afterAll(async () => {
+  await dropTracked();
 });
 
 describe("pemetaan error konektor MySQL (M6-L2)", () => {

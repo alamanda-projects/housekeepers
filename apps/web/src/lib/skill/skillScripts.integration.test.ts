@@ -128,10 +128,39 @@ function renderScript(name: string, values: Record<string, string>): string {
 
 const created: Array<{ version: Version; name: string }> = [];
 
-afterAll(() => {
-  for (const { version, name } of created) {
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(name)};`);
+function dropDatabase(version: Version, name: string): void {
+  const index = created.findIndex(
+    (entry) => entry.version === version && entry.name === name,
+  );
+  if (index !== -1) created.splice(index, 1);
+  psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(name)} WITH (FORCE);`);
+}
+
+function dropCreated(): void {
+  for (const { version, name } of created.splice(0)) {
+    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(name)} WITH (FORCE);`);
   }
+}
+
+async function withTempDatabaseCleanup(run: () => Promise<void>): Promise<void> {
+  const mark = created.length;
+  try {
+    await run();
+  } finally {
+    for (const entry of created.slice(mark)) dropDatabase(entry.version, entry.name);
+  }
+}
+
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+  process.once(signal, () => {
+    dropCreated();
+    process.kill(process.pid, signal);
+  });
+}
+process.on("exit", dropCreated);
+
+afterAll(() => {
+  dropCreated();
 });
 
 describe("query metadata di PostgreSQL sungguhan", () => {
@@ -318,7 +347,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-L3 template skrip lima bagian berjalan di PostgreSQL ${version} termasuk M2-N6`,
       async () => {
-        await runScripts(version);
+        await withTempDatabaseCleanup(() => runScripts(version));
       },
       35_000,
     );
@@ -378,7 +407,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R1 karantina memeriksa quarantine_days dan mendukung table berpartisi di PostgreSQL ${version}`,
       async () => {
-        await runPartitioned(version);
+        await withTempDatabaseCleanup(() => runPartitioned(version));
       },
       35_000,
     );
@@ -515,7 +544,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R2 arsip memuat struktur dan uji pulih membangun dari arsip saja di PostgreSQL ${version}`,
       async () => {
-        await runArchiveStructure(version);
+        await withTempDatabaseCleanup(() => runArchiveStructure(version));
       },
       45_000,
     );
@@ -573,7 +602,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R3 checksum urutan-bebas mendeteksi baris ganda di PostgreSQL ${version}`,
       async () => {
-        await runDuplicateChecksum(version);
+        await withTempDatabaseCleanup(() => runDuplicateChecksum(version));
       },
       35_000,
     );
@@ -632,7 +661,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R4 rujukan FK ke diri sendiri tidak dihitung di PostgreSQL ${version}`,
       async () => {
-        await runSelfReferences(version);
+        await withTempDatabaseCleanup(() => runSelfReferences(version));
       },
       30_000,
     );
@@ -795,7 +824,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R8 arsip memuat sequence dan uji pulih tidak memakai schema asli di PostgreSQL ${version}`,
       async () => {
-        await runSerialRestore(version);
+        await withTempDatabaseCleanup(() => runSerialRestore(version));
       },
       45_000,
     );
@@ -923,7 +952,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R9 uji pulih tidak membuat FK atau mengunci table lain di PostgreSQL ${version}`,
       async () => {
-        await runForeignKeys(version);
+        await withTempDatabaseCleanup(() => runForeignKeys(version));
       },
       60_000,
     );
@@ -1138,7 +1167,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R11 arsip menyebut objek luar lengkap dengan schema dan memulihkan table serial/enum/fungsi/extension di PostgreSQL ${version}`,
       async () => {
-        await runExternalObjects(version);
+        await withTempDatabaseCleanup(() => runExternalObjects(version));
       },
       45_000,
     );
@@ -1391,7 +1420,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
     it(
       `M2-R14 arsip mempertahankan nama objek luar dan memasang FK setelah table asli dihapus di PostgreSQL ${version}`,
       async () => {
-        await runArchiveNamePreservation(version);
+        await withTempDatabaseCleanup(() => runArchiveNamePreservation(version));
       },
       45_000,
     );

@@ -136,6 +136,20 @@ function stopContainer(name: string): void {
   spawnSync("docker", ["rm", "-f", "-v", name], { encoding: "utf8", timeout: 30_000 });
 }
 
+function stopAllContainers(): void {
+  for (const name of containers.splice(0)) {
+    spawnSync("docker", ["rm", "-f", "-v", name], { encoding: "utf8", timeout: 30_000 });
+  }
+}
+
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+  process.once(signal, () => {
+    stopAllContainers();
+    process.kill(process.pid, signal);
+  });
+}
+process.on("exit", stopAllContainers);
+
 afterEach(() => {
   for (const name of containers.splice(0)) stopContainer(name);
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
