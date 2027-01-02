@@ -142,6 +142,37 @@ function dropCreated(): void {
   }
 }
 
+const STATS_RESET_TIMEOUT_MS = 5_000;
+
+function waitForStatsReset(version: Version, name: string): void {
+  const deadline = Date.now() + STATS_RESET_TIMEOUT_MS;
+  let last = { status: null as number | null, stdout: "", stderr: "" };
+  while (Date.now() < deadline) {
+    last = psql(
+      version,
+      name,
+      `SELECT stats_reset IS NOT NULL AS ready
+       FROM pg_stat_database
+       WHERE datname = current_database();`,
+      "housekeepers",
+      true,
+    );
+    if (last.status === 0 && last.stdout.trim().split(/\r?\n/).pop() === "t") return;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+  }
+  throw new Error(
+    `stats_reset database sementara ${name} di PostgreSQL ${version} belum terisi setelah ${STATS_RESET_TIMEOUT_MS} ms ` +
+      `(status psql=${last.status}, stdout=${JSON.stringify(last.stdout.trim())}, stderr=${JSON.stringify(last.stderr.trim())})`,
+  );
+}
+
+function createTempDatabase(version: Version, name: string): void {
+  psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(name)};`);
+  psql(version, "postgres", `CREATE DATABASE ${quoteIdent(name)};`);
+  created.push({ version, name });
+  if (version === "14") waitForStatsReset(version, name);
+}
+
 async function withTempDatabaseCleanup(run: () => Promise<void>): Promise<void> {
   const mark = created.length;
   try {
@@ -198,9 +229,7 @@ describe("query metadata di PostgreSQL sungguhan", () => {
 describe("templat skrip di PostgreSQL sungguhan", () => {
   async function runScripts(version: Version) {
     const db = `hk_m2_scripts_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
 
     const schema = "m2_script";
     const table = "Orders ARCHIVE";
@@ -347,9 +376,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runPartitioned(version: Version) {
     const db = `hk_m2_part_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const schema = "m2 part";
     const table = "Events PART";
     const quarantine = `${table}__quarantine`;
@@ -407,9 +434,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runArchiveStructure(version: Version) {
     const db = `hk_m2_archive_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const schema = "Ops Schema";
     const table = "Mixed Case Table";
     const qualified = `${quoteIdent(schema)}.${quoteIdent(table)}`;
@@ -544,9 +569,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runDuplicateChecksum(version: Version) {
     const db = `hk_m2_checksum_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const schema = "chk";
     const table = "Plain Rows";
     const setup = psql(
@@ -602,9 +625,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runSelfReferences(version: Version) {
     const db = `hk_m2_fk_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const setup = psql(
       version,
       db,
@@ -661,9 +682,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runSerialRestore(version: Version) {
     const db = `hk_m2_r8_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const schema = "r8";
     const table = "Serial Table";
     const qualified = `${quoteIdent(schema)}.${quoteIdent(table)}`;
@@ -824,9 +843,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runForeignKeys(version: Version) {
     const db = `hk_m2_r9_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const schema = "r9";
     const setup = psql(
       version,
@@ -1036,9 +1053,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runExternalObjects(version: Version) {
     const db = `hk_m2_r11_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const schema = "r11";
     const table = "External Table";
     const qualified = `${quoteIdent(schema)}.${quoteIdent(table)}`;
@@ -1167,9 +1182,7 @@ describe("templat skrip di PostgreSQL sungguhan", () => {
 
   async function runArchiveNamePreservation(version: Version) {
     const db = `hk_m2_r14_${version}_${process.pid}`.toLowerCase();
-    psql(version, "postgres", `DROP DATABASE IF EXISTS ${quoteIdent(db)};`);
-    psql(version, "postgres", `CREATE DATABASE ${quoteIdent(db)};`);
-    created.push({ version, name: db });
+    createTempDatabase(version, db);
     const schema = "app";
     const table = "log";
     const qualified = `${quoteIdent(schema)}.${quoteIdent(table)}`;
