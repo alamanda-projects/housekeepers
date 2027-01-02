@@ -285,6 +285,96 @@ describe("display", () => {
     expect(evidenceEn).not.toContain("212 days ago");
   });
 
+  it("M6-R8 aktivitas tidak tersedia: Dibaca dan Diamati menulis tidak tersedia; catatan lama boleh tampil", () => {
+    const observedSince = NOW - 240 * 86_400_000;
+    const unavailable: LastSeenInput = {
+      at: null,
+      observedSince,
+      firstSeenAt: observedSince,
+      connectionObservedSince: observedSince,
+      now: NOW,
+      observedUntil: NOW,
+      activityAvailable: false,
+    };
+    expect(formatLastSeen(unavailable, id, true)).toBe("tidak tersedia");
+    expect(formatLastSeen(unavailable, en, false)).toBe("not available");
+    const oldRead = formatLastSeen(
+      { ...unavailable, at: NOW - 12 * 86_400_000 },
+      id,
+      false,
+    );
+    expect(oldRead).toContain("12 hari lalu");
+    expect(oldRead).toContain("catatan lama");
+    const oldReadEn = formatLastSeen(
+      { ...unavailable, at: NOW - 12 * 86_400_000 },
+      en,
+      true,
+    );
+    expect(oldReadEn).toContain("12 days ago");
+    expect(oldReadEn).toContain("old record");
+
+    const item: AttentionItem = {
+      id: 1,
+      schema: "sales",
+      name: "orders",
+      bytes: 96_000_000_000,
+      reasons: ["growingFast"],
+      involvedBytes: 22_000_000_000,
+      involvedBasis: "growth",
+      status: {
+        kind: "notEnoughData",
+        ageDays: 240,
+        reference: "observed",
+        referenceAt: observedSince,
+      },
+      growth: {
+        deltaBytes: 22_000_000_000,
+        baselineBytes: 74_000_000_000,
+        isNew: false,
+        growingFast: true,
+      },
+      lastReadAt: null,
+      lastReadSource: null,
+      lastWriteAt: null,
+      observedSince,
+      firstSeenAt: observedSince,
+      observedDays: 240,
+      stillWritten: null,
+      activityAvailable: false,
+    };
+    const evidenceId = attentionEvidenceLines(
+      item,
+      NOW,
+      observedSince,
+      id,
+      "id",
+    ).join(" | ");
+    expect(evidenceId).toContain("Dibaca tidak tersedia");
+    expect(evidenceId).toContain("Diamati tidak tersedia");
+    expect(evidenceId).not.toContain("Diamati 240 hari");
+    expect(evidenceId).not.toContain("> 240 hari lalu");
+    const evidenceEn = attentionEvidenceLines(
+      item,
+      NOW,
+      observedSince,
+      en,
+      "en",
+    ).join(" | ");
+    expect(evidenceEn).toContain("Read not available");
+    expect(evidenceEn).toContain("Observed not available");
+    expect(evidenceEn).not.toContain("Observed 240 days");
+    const oldItem = { ...item, lastReadAt: NOW - 12 * 86_400_000 };
+    const oldEvidence = attentionEvidenceLines(
+      oldItem,
+      NOW,
+      observedSince,
+      id,
+      "id",
+    ).join(" | ");
+    expect(oldEvidence).toContain("12 hari lalu");
+    expect(oldEvidence).toContain("catatan lama");
+  });
+
   it("M5-R5 kalimat berjumlah satu di bahasa Inggris memakai bentuk tunggal", () => {
     const oneDay: AttentionItem = {
       id: 1,

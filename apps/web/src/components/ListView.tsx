@@ -341,6 +341,7 @@ export default function ListView({
                 isNew: false,
                 growingFast: false,
               };
+              const activityAvailable = table.activityAvailable !== false;
               const lastRead = formatLastSeen(
                 {
                   at: table.lastReadAt,
@@ -349,18 +350,20 @@ export default function ListView({
                   connectionObservedSince,
                   now,
                   observedUntil: snapshotAt,
+                  activityAvailable,
                 },
                 copy,
                 true,
               );
               const lastWrite = formatLastSeen(
                 {
-                  at: table.lastWriteAt,
+                  at: activityAvailable ? table.lastWriteAt : null,
                   observedSince: table.observedSince,
                   firstSeenAt: table.firstSeenAt,
                   connectionObservedSince,
                   now,
                   observedUntil: snapshotAt,
+                  activityAvailable,
                 },
                 copy,
                 true,

@@ -153,6 +153,7 @@ const id: Copy = {
     evidenceRead: "Dibaca {when}",
     evidenceObserved: "Diamati {n} hari",
     evidenceObservedOne: "Diamati {n} hari",
+    evidenceObservedUnavailable: "Diamati tidak tersedia",
     evidenceGrowthBaseline: "30 hari lalu {baseline}, sekarang {current}",
     evidenceGrowthNew: "baru, 30 hari lalu belum ada, sekarang {current}",
   },
@@ -174,6 +175,7 @@ const id: Copy = {
     observedDaysWithReset: "Diamati {n} hari, statistik direset {when}.",
     observedDaysResetUnknown:
       "Diamati {n} hari, reset statistik terdeteksi tetapi waktunya tidak diketahui.",
+    observedUnavailable: "Pengamatan aktivitas tidak tersedia.",
     rowApprox: "± {n}",
     rowUnits: {
       thousand: "ribu",
@@ -246,6 +248,7 @@ const id: Copy = {
     yesterday: "kemarin",
     moreThanDaysAgo: "> {n} hari lalu",
     moreThanDaysAgoOne: "> {n} hari lalu",
+    oldRecord: "{when} (catatan lama)",
   },
   help: {
     title: "Sumber angka",

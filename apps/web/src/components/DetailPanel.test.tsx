@@ -315,6 +315,58 @@ describe("panel detail (M3-L4)", () => {
     expect(textEn).not.toContain("not available when activity");
   });
 
+  it("M6-R8 panel detail menulis keterangan pengamatan tidak tersedia dan Dibaca/Ditulis tidak tersedia", () => {
+    const observed = NOW - 240 * 86_400_000;
+    renderPanel({
+      table: {
+        ...table,
+        firstSeenAt: observed,
+        observedSince: observed,
+        activityAvailable: false,
+        readsTotal: null,
+        writesTotal: null,
+        status: { kind: "notEnoughData", ageDays: 240, reference: "observed", referenceAt: observed },
+      },
+      connectionObservedSince: observed,
+      snapshot: { ...snapshot, takenAt: NOW, statsResetAt: null },
+    });
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("Pengamatan aktivitas tidak tersedia.");
+    expect(text).not.toContain("tanpa reset statistik");
+    expect(text).not.toContain("> 240 hari lalu");
+    expect(screen.getAllByText("tidak tersedia").length).toBeGreaterThanOrEqual(2);
+    cleanup();
+    renderPanel({
+      table: {
+        ...table,
+        firstSeenAt: observed,
+        observedSince: observed,
+        activityAvailable: false,
+        lastReadAt: NOW - 12 * 86_400_000,
+        lastReadSource: "delta",
+        status: { kind: "notEnoughData", ageDays: 12, reference: "lastRead", referenceAt: NOW - 12 * 86_400_000 },
+      },
+      connectionObservedSince: observed,
+      snapshot: { ...snapshot, takenAt: NOW, statsResetAt: null },
+    });
+    expect(screen.getByText(/12 hari lalu.*catatan lama/)).toBeTruthy();
+    cleanup();
+    renderPanel({
+      table: {
+        ...table,
+        firstSeenAt: observed,
+        observedSince: observed,
+        activityAvailable: false,
+        status: { kind: "notEnoughData", ageDays: 240, reference: "observed", referenceAt: observed },
+      },
+      connectionObservedSince: observed,
+      snapshot: { ...snapshot, takenAt: NOW, statsResetAt: null },
+      copy: en,
+      locale: "en",
+    });
+    expect(document.body.textContent ?? "").toContain("Activity observation is not available.");
+  });
+
   it("M4-R7 waktu reset tidak diketahui tidak ditulis sebagai tanpa reset bila reset terdeteksi", () => {
     const observedSince = NOW - 120 * 86_400_000;
     renderPanel({

@@ -61,6 +61,14 @@ export interface LastSeenInput {
   connectionObservedSince: number | null;
   now: number;
   observedUntil?: number;
+  activityAvailable?: boolean;
+}
+
+function formatAgeOf(at: number, now: number, copy: Copy): string {
+  const days = Math.max(0, Math.floor((now - at) / DAY_MS));
+  if (days < 1) return copy.time.today;
+  if (days === 1) return copy.time.yesterday;
+  return fill(copy.time.daysAgo, { n: days });
 }
 
 export function formatLastSeen(
@@ -68,11 +76,14 @@ export function formatLastSeen(
   copy: Copy,
   short: boolean,
 ): string {
+  if (input.activityAvailable === false) {
+    if (input.at === null) return copy.common.unavailable;
+    return fill(copy.time.oldRecord, {
+      when: formatAgeOf(input.at, input.now, copy),
+    });
+  }
   if (input.at !== null) {
-    const days = Math.max(0, Math.floor((input.now - input.at) / DAY_MS));
-    if (days < 1) return copy.time.today;
-    if (days === 1) return copy.time.yesterday;
-    return fill(copy.time.daysAgo, { n: days });
+    return formatAgeOf(input.at, input.now, copy);
   }
 
   const observedDays = Math.max(
@@ -165,7 +176,9 @@ export function attentionEvidenceLines(
 ): string[] {
   const lines: string[] = [];
   const readWhen =
-    item.status.reference === "observed" && item.lastReadAt !== null
+    item.activityAvailable !== false &&
+    item.status.reference === "observed" &&
+    item.lastReadAt !== null
       ? fill(
           item.status.ageDays === 1
             ? copy.time.moreThanDaysAgoOne
@@ -180,18 +193,21 @@ export function attentionEvidenceLines(
             connectionObservedSince,
             now: snapshotTakenAt,
             observedUntil: snapshotTakenAt,
+            activityAvailable: item.activityAvailable,
           },
           copy,
           false,
         );
   lines.push(fill(copy.attention.evidenceRead, { when: readWhen }));
   lines.push(
-    fill(
-      item.observedDays === 1
-        ? copy.attention.evidenceObservedOne
-        : copy.attention.evidenceObserved,
-      { n: item.observedDays },
-    ),
+    item.activityAvailable === false
+      ? copy.attention.evidenceObservedUnavailable
+      : fill(
+          item.observedDays === 1
+            ? copy.attention.evidenceObservedOne
+            : copy.attention.evidenceObserved,
+          { n: item.observedDays },
+        ),
   );
   if (item.reasons.includes("growingFast")) {
     const current = formatBytesValue(item.bytes, locale);

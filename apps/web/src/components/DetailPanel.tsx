@@ -73,6 +73,7 @@ export default function DetailPanel({
   const warnings = snapshot?.warnings ?? [];
   const fullName = `${table.schema}.${table.name}`;
   const snapshotAt = snapshot?.takenAt ?? now;
+  const activityAvailable = table.activityAvailable !== false;
   const lastRead = formatLastSeen(
     {
       at: table.lastReadAt,
@@ -81,18 +82,20 @@ export default function DetailPanel({
       connectionObservedSince,
       now,
       observedUntil: snapshotAt,
+      activityAvailable,
     },
     copy,
     false,
   );
   const lastWrite = formatLastSeen(
     {
-      at: table.lastWriteAt,
+      at: activityAvailable ? table.lastWriteAt : null,
       observedSince: table.observedSince,
       firstSeenAt: table.firstSeenAt,
       connectionObservedSince,
       now,
       observedUntil: snapshotAt,
+      activityAvailable,
     },
     copy,
     false,
@@ -114,14 +117,17 @@ export default function DetailPanel({
     (table.resetSeenAt !== null &&
       table.resetSeenAt !== undefined &&
       table.resetSeenAt > table.observedSince);
-  const observedNote = resetAfterStart
-    ? fill(copy.detail.observedDaysWithReset, {
-        n: observedDays,
-        when: formatTimestamp(statsResetAt as number),
-      })
-    : resetDetected
-      ? fill(copy.detail.observedDaysResetUnknown, { n: observedDays })
-      : fill(copy.detail.observedDays, { n: observedDays });
+  const observedNote =
+    table.activityAvailable === false
+      ? copy.detail.observedUnavailable
+      : resetAfterStart
+        ? fill(copy.detail.observedDaysWithReset, {
+            n: observedDays,
+            when: formatTimestamp(statsResetAt as number),
+          })
+        : resetDetected
+          ? fill(copy.detail.observedDaysResetUnknown, { n: observedDays })
+          : fill(copy.detail.observedDays, { n: observedDays });
   const days = chartDays(snapshot?.takenAt ?? now, series);
   const maxReads = days.reduce(
     (max, point) => (point.reads !== null && point.reads > max ? point.reads : max),

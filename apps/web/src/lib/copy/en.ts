@@ -153,6 +153,7 @@ const en: Copy = {
     evidenceRead: "Read {when}",
     evidenceObserved: "Observed {n} days",
     evidenceObservedOne: "Observed {n} day",
+    evidenceObservedUnavailable: "Observed not available",
     evidenceGrowthBaseline: "30 days ago {baseline}, now {current}",
     evidenceGrowthNew: "new, not there 30 days ago, now {current}",
   },
@@ -174,6 +175,7 @@ const en: Copy = {
     observedDaysWithReset: "Observed {n} days, statistics reset {when}.",
     observedDaysResetUnknown:
       "Observed {n} days, a statistics reset was detected but its time is unknown.",
+    observedUnavailable: "Activity observation is not available.",
     rowApprox: "± {n}",
     rowUnits: {
       thousand: "thousand",
@@ -246,6 +248,7 @@ const en: Copy = {
     yesterday: "yesterday",
     moreThanDaysAgo: "> {n} days ago",
     moreThanDaysAgoOne: "> {n} day ago",
+    oldRecord: "{when} (old record)",
   },
   help: {
     title: "Number sources",

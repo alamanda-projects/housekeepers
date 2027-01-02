@@ -89,6 +89,7 @@ export interface Copy {
     evidenceRead: string;
     evidenceObserved: string;
     evidenceObservedOne: string;
+    evidenceObservedUnavailable: string;
     evidenceGrowthBaseline: string;
     evidenceGrowthNew: string;
   };
@@ -109,6 +110,7 @@ export interface Copy {
     observedDays: string;
     observedDaysWithReset: string;
     observedDaysResetUnknown: string;
+    observedUnavailable: string;
     rowApprox: string;
     rowUnits: {
       thousand: string;
@@ -170,6 +172,7 @@ export interface Copy {
     yesterday: string;
     moreThanDaysAgo: string;
     moreThanDaysAgoOne: string;
+    oldRecord: string;
   };
   help: {
     title: string;
