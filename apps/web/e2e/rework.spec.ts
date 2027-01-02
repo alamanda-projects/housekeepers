@@ -784,7 +784,7 @@ test.describe("M3 rework layar", () => {
     await page.getByRole("button", { name: "ID", exact: true }).click();
     await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe("id");
 
-    await page.goto("http://127.0.0.1:3201/");
+    await page.goto(`http://127.0.0.1:${Number(process.env.HOUSEKEEPERS_E2E_PORT ?? 3200) + 1}/`);
     await expect(page.getByRole("heading", { name: "Konfigurasi salah" })).toBeVisible();
     await expect(page.getByText(/harus id atau en/)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.lang)).toBe("id");

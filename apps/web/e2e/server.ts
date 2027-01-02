@@ -481,9 +481,10 @@ connections:
 `,
 );
 
+const basePort = Number(process.env.HOUSEKEEPERS_E2E_PORT ?? 3200);
 const badChild = spawn(
   "./node_modules/.bin/next",
-  ["start", "-p", "3201", "-H", "127.0.0.1"],
+  ["start", "-p", String(basePort + 1), "-H", "127.0.0.1"],
   {
     stdio: "ignore",
     env: {
@@ -496,7 +497,7 @@ const badChild = spawn(
 
 const child = spawn(
   "./node_modules/.bin/next",
-  ["start", "-p", "3200", "-H", "127.0.0.1"],
+  ["start", "-p", String(basePort), "-H", "127.0.0.1"],
   { stdio: "inherit", env: { ...process.env } },
 );
 
