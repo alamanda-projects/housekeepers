@@ -63,6 +63,33 @@ export interface Copy {
     free: string;
     mapRegion: string;
     schemaLabel: string;
+    matchingCount: string;
+    excluded: string;
+  };
+  attention: {
+    title: string;
+    empty: string;
+    notAssessed: string;
+    notAssessedOne: string;
+    growthNotAssessed: string;
+    showAll: string;
+    backToAll: string;
+    filterLabel: string;
+    filterAll: string;
+    filterNoReads: string;
+    filterGrowingFast: string;
+    growthInvolved: string;
+    noReadsReason: string;
+    noReadsReasonOne: string;
+    noReadsObserved: string;
+    noReadsObservedOne: string;
+    growingFastest: string;
+    stillWritten: string;
+    evidenceRead: string;
+    evidenceObserved: string;
+    evidenceObservedOne: string;
+    evidenceGrowthBaseline: string;
+    evidenceGrowthNew: string;
   };
   detail: {
     back: string;
@@ -105,6 +132,9 @@ export interface Copy {
     caveatSize: string;
   };
   list: {
+    involvedHeader: string;
+    reasonHeader: string;
+    attentionBack: string;
     searchPlaceholder: string;
     tableHeader: string;
     sizeHeader: string;
@@ -128,6 +158,7 @@ export interface Copy {
     today: string;
     yesterday: string;
     moreThanDaysAgo: string;
+    moreThanDaysAgoOne: string;
   };
   help: {
     title: string;

@@ -67,14 +67,24 @@ export function nearestDayAgo(
   return best;
 }
 
+/** Whether the connection has been observed long enough to assess 30-day growth. */
+export function canAssessGrowth(
+  now: number,
+  connectionObservedSince: number | null,
+): boolean {
+  return (
+    connectionObservedSince !== null &&
+    now - connectionObservedSince >= 30 * DAY_MS
+  );
+}
+
 /** Table growth over 30 days and the growing-fast rule (02 §6, data emas D5). */
 export function computeGrowth(
   input: GrowthInput,
   now: number,
   minSizeBytes: number,
 ): GrowthResult {
-  const observedMs = now - input.connectionObservedSince;
-  if (observedMs < 30 * DAY_MS) {
+  if (!canAssessGrowth(now, input.connectionObservedSince)) {
     return { deltaBytes: null, baselineBytes: null, isNew: false, growingFast: false };
   }
 
@@ -112,7 +122,7 @@ export function computeUsedGrowth30(
   connectionObservedSince: number,
   now: number,
 ): number | null {
-  if (now - connectionObservedSince < 30 * DAY_MS) return null;
+  if (!canAssessGrowth(now, connectionObservedSince)) return null;
   const points = history.map((point) => ({ day: point.day, value: point.usedBytes }));
   const nearest = nearestDayAgo(points, now, 30);
   if (!nearest) return null;

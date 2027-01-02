@@ -1,0 +1,130 @@
+{
+  "snapshot": "2027-01-01T00:00:00Z",
+  "rules": {
+    "active_days": 7,
+    "idle_days": 90,
+    "min_size_bytes": 1000000000
+  },
+  "candidates": [
+    {
+      "asset": "contoh.audit_lama",
+      "reasons": [
+        "noReads"
+      ],
+      "involved_bytes": 84000000000,
+      "still_written": false
+    },
+    {
+      "asset": "contoh.pesanan",
+      "reasons": [
+        "growingFast"
+      ],
+      "involved_bytes": 22000000000,
+      "still_written": null
+    },
+    {
+      "asset": "contoh.item",
+      "reasons": [
+        "growingFast"
+      ],
+      "involved_bytes": 11000000000,
+      "still_written": null
+    },
+    {
+      "asset": "contoh.gabungan",
+      "reasons": [
+        "noReads",
+        "growingFast"
+      ],
+      "involved_bytes": 10000000000,
+      "still_written": null
+    },
+    {
+      "asset": "contoh.pelanggan_lama",
+      "reasons": [
+        "noReads"
+      ],
+      "involved_bytes": 5000000000,
+      "still_written": true
+    },
+    {
+      "asset": "alpha.seri",
+      "reasons": [
+        "noReads"
+      ],
+      "involved_bytes": 3000000000,
+      "still_written": null
+    },
+    {
+      "asset": "zeta.seri",
+      "reasons": [
+        "noReads"
+      ],
+      "involved_bytes": 3000000000,
+      "still_written": null
+    },
+    {
+      "asset": "contoh.log_c",
+      "reasons": [
+        "noReads"
+      ],
+      "involved_bytes": 2666666666,
+      "still_written": null
+    },
+    {
+      "asset": "contoh.tanpa_pembanding",
+      "reasons": [
+        "noReads"
+      ],
+      "involved_bytes": 2500000000,
+      "still_written": null
+    },
+    {
+      "asset": "contoh.tanpa_hitung",
+      "reasons": [
+        "noReads"
+      ],
+      "involved_bytes": 2000000000,
+      "still_written": null
+    },
+    {
+      "asset": "contoh.ambang_tumbuh",
+      "reasons": [
+        "growingFast"
+      ],
+      "involved_bytes": 1000000000,
+      "still_written": null
+    },
+    {
+      "asset": "contoh.batas_tepat",
+      "reasons": [
+        "noReads"
+      ],
+      "involved_bytes": 1000000000,
+      "still_written": null
+    }
+  ],
+  "not_candidates": [
+    {
+      "asset": "contoh.kecil",
+      "why": "size 900000000 is below min_size 1000000000"
+    },
+    {
+      "asset": "contoh.di_bawah_ambang",
+      "why": "growth 999999999 is below threshold 1000000000"
+    },
+    {
+      "asset": "contoh.import_baru",
+      "why": "new table growth 600000000 is below min_size and status is notEnoughData"
+    },
+    {
+      "asset": "contoh.biasa",
+      "why": "active and not growing fast"
+    }
+  ],
+  "unassessed_count": 1,
+  "notes": {
+    "still_written": "last write seen less than idle_days before snapshot; null means unknown write time",
+    "null_values": "contoh.log_c has no last read; contoh.tanpa_hitung has null row_estimate and no last read; contoh.tanpa_pembanding has null 30-day growth"
+  }
+}

@@ -15,6 +15,12 @@ import { formatFullEstimate, formatSummaryGrowth } from "@/lib/display";
 import MapView from "./MapView";
 import ListView, { type SortKey } from "./ListView";
 import DetailPanel from "./DetailPanel";
+import NeedsAttentionPanel from "./NeedsAttentionPanel";
+import {
+  countAttentionFilter,
+  parseAttentionFilter,
+  type AttentionFilter,
+} from "@/lib/history/attention";
 
 interface UrlState {
   connection: string;
@@ -24,6 +30,8 @@ interface UrlState {
   sort: SortKey;
   table: number | null;
   lang: Locale;
+  filter: AttentionFilter;
+  attention: boolean;
 }
 
 const SORTS: SortKey[] = ["size-desc", "size-asc", "name-asc", "name-desc"];
@@ -110,6 +118,8 @@ function parseState(
     sort,
     table,
     lang,
+    filter: parseAttentionFilter(query.filter),
+    attention: query.attention === "all",
   };
 }
 
@@ -122,6 +132,8 @@ function toSearch(state: UrlState, defaultLang: Locale): string {
   if (state.sort !== "size-desc") params.set("sort", state.sort);
   if (state.table !== null) params.set("table", String(state.table));
   if (state.lang !== defaultLang) params.set("lang", state.lang);
+  if (state.filter !== "all") params.set("filter", state.filter);
+  if (state.attention) params.set("attention", "all");
   return params.toString();
 }
 
@@ -471,7 +483,26 @@ export default function AppShell({
 
   const changeView = (view: "map" | "list") => {
     if (view === effectiveView && state.view === view) return;
-    applyState({ ...state, view }, "push");
+    applyState(
+      { ...state, view, attention: view === "list" ? state.attention : false },
+      "push",
+    );
+  };
+
+  const changeFilter = (filter: AttentionFilter) => {
+    applyState({ ...state, filter, attention: false }, "push");
+  };
+
+  const showAllAttention = () => {
+    applyState(
+      { ...state, view: "list", attention: true, filter: "all", schema: null, table: null },
+      "push",
+    );
+  };
+
+  const clearAttention = () => {
+    if (!state.attention) return;
+    applyState({ ...state, attention: false }, "replace");
   };
 
   const changeLang = (lang: Locale) => {
@@ -721,6 +752,42 @@ export default function AppShell({
               {copy.nav.list}
             </button>
           </div>
+          <div
+            className="flex flex-wrap items-center gap-1"
+            role="group"
+            aria-label={copy.attention.filterLabel}
+            data-attention-filters
+          >
+            {(
+              [
+                ["all", copy.attention.filterAll],
+                ["noReads", copy.attention.filterNoReads],
+                ["growingFast", copy.attention.filterGrowingFast],
+              ] as Array<[AttentionFilter, string]>
+            ).map(([filterKey, label]) => {
+              const scopedTables = state.schema
+                ? overview.tables.filter((table) => table.schema === state.schema)
+                : overview.tables;
+              const count = countAttentionFilter(scopedTables, filterKey);
+              const filterSelected = !state.attention && state.filter === filterKey;
+              return (
+                <button
+                  key={filterKey}
+                  type="button"
+                  aria-pressed={filterSelected}
+                  data-filter={filterKey}
+                  onClick={() => changeFilter(filterKey)}
+                  className={`border px-2 py-1 text-sm ${
+                    filterSelected
+                      ? "border-current bg-[var(--muted)] font-semibold"
+                      : "border-[var(--border)]"
+                  }`}
+                >
+                  {label} {count}
+                </button>
+              );
+            })}
+          </div>
         </div>
         <div className="p-4">
           {effectiveView === "map" && box ? (
@@ -729,6 +796,7 @@ export default function AppShell({
               box={box}
               zoomSchema={state.schema}
               selectedTableId={state.table}
+              filter={state.filter}
               onSelectTable={selectTable}
               onZoomSchema={zoomSchema}
               onOpenSchemaList={(schema) =>
@@ -755,6 +823,12 @@ export default function AppShell({
               onSort={(sort) => applyState({ ...state, sort }, "replace")}
               onSelectTable={selectTable}
               hrefForTable={hrefForTable}
+              filter={state.filter}
+              attentionItems={overview.attention?.items ?? []}
+              attentionAll={state.attention}
+              unassessedCount={overview.attention?.unassessedCount ?? 0}
+              snapshotTakenAt={snapshot?.takenAt ?? now}
+              onClearAttention={clearAttention}
               copy={copy}
               locale={state.lang}
             />
@@ -863,6 +937,20 @@ export default function AppShell({
       <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section className="min-w-0">{mainState}</section>
         <aside ref={panelRef} tabIndex={-1} data-detail-panel className={asideClass}>
+          {!selectedTable && overview?.snapshot && overview.tables.length > 0 && (
+            <div className="mb-4">
+              <NeedsAttentionPanel
+                items={overview.attention?.items ?? []}
+                unassessedCount={overview.attention?.unassessedCount ?? 0}
+                snapshotTakenAt={overview.snapshot.takenAt}
+                connectionObservedSince={overview.connectionObservedSince}
+                onSelectTable={selectTable}
+                onShowAll={showAllAttention}
+                copy={copy}
+                locale={state.lang}
+              />
+            </div>
+          )}
           <DetailPanel
             key={selectedTable?.id ?? "none"}
             table={selectedTable}

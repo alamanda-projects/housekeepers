@@ -2,6 +2,12 @@
 
 All notable changes to the `data-housekeeping` skill are recorded here. The skill version is independent of the application version.
 
+## 0.2.0 — 2027-01-02
+
+- Added the needs-attention candidate rule matching the app: no reads seen at or above `min_size`, growing fast over 30 days with the `max(min_size, 10%)` threshold, involved-byte ordering, both-reasons handling, and the "still written" note.
+- Added optional history reads from the running app using `GET` endpoints only, with snapshot time and evidence source, table names treated as data, and inventory fallback when the app is unreachable.
+- Kept the skill standalone and left the hard rules unchanged.
+
 ## 0.1.0 — 2027-01-01
 
 - Initial PostgreSQL release for Claude Code and OpenCode.

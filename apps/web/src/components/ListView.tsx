@@ -4,11 +4,19 @@ import type { MouseEvent } from "react";
 import type { Copy } from "@/lib/copy/types";
 import type { Locale } from "@/lib/copy";
 import type { OverviewTable } from "@/lib/app-data";
+import type { AttentionFilter, AttentionItem } from "@/lib/history/attention";
+import { matchesAttentionFilter } from "@/lib/history/attention";
 import { fill, formatBytesValue } from "@/lib/format";
+import { canAssessGrowth } from "@/lib/history/growth";
 import {
+  attentionEvidenceLines,
+  attentionReasonLines,
+  formatAttentionInvolved,
+  formatAttentionNotAssessed,
   formatLastSeen,
   formatListGrowth,
   statusCopy,
+  topGrowingFastBytes,
 } from "@/lib/display";
 
 export type SortKey = "size-desc" | "size-asc" | "name-asc" | "name-desc";
@@ -27,6 +35,12 @@ interface ListViewProps {
   onSort: (sort: SortKey) => void;
   onSelectTable: (id: number) => void;
   hrefForTable: (id: number) => string;
+  filter: AttentionFilter;
+  attentionItems: AttentionItem[];
+  attentionAll: boolean;
+  unassessedCount: number;
+  snapshotTakenAt: number;
+  onClearAttention: () => void;
   copy: Copy;
   locale: Locale;
 }
@@ -40,11 +54,13 @@ function filteredAndSorted(
   query: string,
   sort: SortKey,
   schemaFilter: string | null,
+  filter: AttentionFilter,
 ): OverviewTable[] {
   const needle = query.trim().toLowerCase();
-  const scoped = schemaFilter
+  const scoped0 = schemaFilter
     ? tables.filter((table) => table.schema === schemaFilter)
     : tables;
+  const scoped = scoped0.filter((table) => matchesAttentionFilter(table, filter));
   const filtered =
     needle.length === 0
       ? [...scoped]
@@ -84,10 +100,18 @@ export default function ListView({
   onSort,
   onSelectTable,
   hrefForTable,
+  filter,
+  attentionItems,
+  attentionAll,
+  unassessedCount,
+  snapshotTakenAt,
+  onClearAttention,
   copy,
   locale,
 }: ListViewProps) {
-  const rows = filteredAndSorted(tables, query, sort, schemaFilter);
+  const topGrowthBytes = topGrowingFastBytes(attentionItems);
+  const growthAssessable = canAssessGrowth(snapshotTakenAt, connectionObservedSince);
+  const rows = filteredAndSorted(tables, query, sort, schemaFilter, filter);
   const totalInScope = schemaFilter
     ? tables.filter((table) => table.schema === schemaFilter).length
     : tables.length;
@@ -128,6 +152,113 @@ export default function ListView({
     if (value === "none") return "";
     return value === "ascending" ? " ↑" : " ↓";
   };
+
+  if (attentionAll) {
+    return (
+      <div data-attention-list>
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <h2 className="text-base font-semibold">{copy.attention.title}</h2>
+          <button
+            type="button"
+            onClick={onClearAttention}
+            className="border border-current px-2 py-0.5 text-sm"
+          >
+            {copy.list.attentionBack}
+          </button>
+        </div>
+        {attentionItems.length === 0 ? (
+          <p className="text-sm">{copy.attention.empty}</p>
+        ) : (
+          <>
+            <div className="overflow-x-auto border border-[var(--border)]">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[var(--border)]">
+                    <th scope="col" className="px-2 py-2 font-semibold">
+                      {copy.list.tableHeader}
+                    </th>
+                    <th scope="col" className="px-2 py-2 text-right font-semibold">
+                      {copy.list.involvedHeader}
+                    </th>
+                    <th scope="col" className="px-2 py-2 font-semibold">
+                      {copy.list.reasonHeader}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {attentionItems.map((item) => (
+                    <tr
+                      key={item.id}
+                      data-attention-row={item.id}
+                      onClick={() => onSelectTable(item.id)}
+                      className={`cursor-pointer border-b border-[var(--border)] ${
+                        item.id === selectedTableId ? "bg-[var(--muted)]" : ""
+                      }`}
+                    >
+                      <td className="px-2 py-1">
+                        <a
+                          data-table-id={item.id}
+                          href={hrefForTable(item.id)}
+                          onClick={(event) => activate(event, item.id)}
+                          className="underline-offset-2 hover:underline"
+                        >
+                          {item.schema}.{item.name}
+                        </a>
+                      </td>
+                      <td className="px-2 py-1 text-right tabular-nums whitespace-nowrap">
+                        {formatAttentionInvolved(item, locale, copy)}
+                      </td>
+                      <td className="px-2 py-1">
+                        {attentionReasonLines(item, topGrowthBytes, copy).map(
+                          (line, lineIndex) => (
+                            <span key={`reason:${lineIndex}`} className="block">
+                              {line}
+                            </span>
+                          ),
+                        )}
+                        {attentionEvidenceLines(
+                          item,
+                          snapshotTakenAt,
+                          connectionObservedSince,
+                          copy,
+                          locale,
+                        ).map((line, lineIndex) => (
+                          <span
+                            key={`evidence:${lineIndex}`}
+                            className="block text-xs text-[var(--muted-foreground)]"
+                          >
+                            {line}
+                          </span>
+                        ))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-sm text-[var(--muted-foreground)]">
+              {copy.list.showing
+                .replace("{shown}", String(attentionItems.length))
+                .replace("{total}", String(attentionItems.length))}
+            </p>
+          </>
+        )}
+        {unassessedCount > 0 && (
+          <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+            {formatAttentionNotAssessed(unassessedCount, copy)}
+          </p>
+        )}
+        {!growthAssessable && (
+          <p
+            data-growth-not-assessed
+            className="mt-2 text-xs text-[var(--muted-foreground)]"
+          >
+            {copy.attention.growthNotAssessed}
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div>

@@ -2,6 +2,7 @@ import type { Copy } from "./copy/types";
 import type { Locale } from "./copy";
 import { fill, formatBytesValue } from "./format";
 import { DAY_MS, type StatusKind } from "./history/status";
+import type { AttentionItem } from "./history/attention";
 
 export function statusCopy(copy: Copy, kind: StatusKind): { symbol: string; label: string } {
   if (kind === "active") return copy.status.active;
@@ -82,7 +83,128 @@ export function formatLastSeen(
     input.connectionObservedSince !== null &&
     input.firstSeenAt <= input.connectionObservedSince;
   if (sinceStart && observedDays >= 1) {
-    return fill(copy.time.moreThanDaysAgo, { n: observedDays });
+    const template =
+      observedDays === 1
+        ? copy.time.moreThanDaysAgoOne
+        : copy.time.moreThanDaysAgo;
+    return fill(template, { n: observedDays });
   }
   return short ? "-" : copy.common.unavailable;
+}
+
+export function formatAttentionInvolved(
+  item: AttentionItem,
+  locale: Locale,
+  copy: Copy,
+): string {
+  if (item.involvedBasis === "growth") {
+    const sign = item.involvedBytes > 0 ? "+" : "";
+    return fill(copy.attention.growthInvolved, {
+      bytes: `${sign}${formatBytesValue(item.involvedBytes, locale)}`,
+    });
+  }
+  return formatBytesValue(item.involvedBytes, locale);
+}
+
+export function topGrowingFastBytes(items: AttentionItem[]): number | null {
+  let top: number | null = null;
+  for (const item of items) {
+    if (!item.reasons.includes("growingFast")) continue;
+    const delta = item.growth.deltaBytes;
+    if (delta === null || delta <= 0) continue;
+    if (top === null || delta > top) top = delta;
+  }
+  return top;
+}
+
+export function formatAttentionNotAssessed(n: number, copy: Copy): string {
+  return fill(n === 1 ? copy.attention.notAssessedOne : copy.attention.notAssessed, { n });
+}
+
+export function attentionReasonLines(
+  item: AttentionItem,
+  topGrowthBytes: number | null,
+  copy: Copy,
+): string[] {
+  const lines: string[] = [];
+  if (item.reasons.includes("noReads")) {
+    if (item.status.reference === "lastRead") {
+      const template =
+        item.status.ageDays === 1
+          ? copy.attention.noReadsReasonOne
+          : copy.attention.noReadsReason;
+      lines.push(fill(template, { days: item.status.ageDays }));
+    } else {
+      const template =
+        item.status.ageDays === 1
+          ? copy.attention.noReadsObservedOne
+          : copy.attention.noReadsObserved;
+      lines.push(fill(template, { days: item.status.ageDays }));
+    }
+  }
+  if (item.reasons.includes("growingFast")) {
+    const delta = item.growth.deltaBytes ?? item.involvedBytes;
+    lines.push(
+      topGrowthBytes !== null && delta >= topGrowthBytes
+        ? copy.attention.growingFastest
+        : copy.status.growingFast,
+    );
+  }
+  if (item.reasons.includes("noReads") && item.stillWritten === true) {
+    lines.push(copy.attention.stillWritten);
+  }
+  return lines;
+}
+
+export function attentionEvidenceLines(
+  item: AttentionItem,
+  snapshotTakenAt: number,
+  connectionObservedSince: number | null,
+  copy: Copy,
+  locale: Locale,
+): string[] {
+  const lines: string[] = [];
+  const readWhen =
+    item.status.reference === "observed" && item.lastReadAt !== null
+      ? fill(
+          item.status.ageDays === 1
+            ? copy.time.moreThanDaysAgoOne
+            : copy.time.moreThanDaysAgo,
+          { n: item.status.ageDays },
+        )
+      : formatLastSeen(
+          {
+            at: item.lastReadAt,
+            observedSince: item.observedSince,
+            firstSeenAt: item.firstSeenAt,
+            connectionObservedSince,
+            now: snapshotTakenAt,
+            observedUntil: snapshotTakenAt,
+          },
+          copy,
+          false,
+        );
+  lines.push(fill(copy.attention.evidenceRead, { when: readWhen }));
+  lines.push(
+    fill(
+      item.observedDays === 1
+        ? copy.attention.evidenceObservedOne
+        : copy.attention.evidenceObserved,
+      { n: item.observedDays },
+    ),
+  );
+  if (item.reasons.includes("growingFast")) {
+    const current = formatBytesValue(item.bytes, locale);
+    if (item.growth.isNew) {
+      lines.push(fill(copy.attention.evidenceGrowthNew, { current }));
+    } else if (item.growth.baselineBytes !== null) {
+      lines.push(
+        fill(copy.attention.evidenceGrowthBaseline, {
+          baseline: formatBytesValue(item.growth.baselineBytes, locale),
+          current,
+        }),
+      );
+    }
+  }
+  return lines;
 }
