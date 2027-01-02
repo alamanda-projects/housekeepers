@@ -1508,4 +1508,113 @@ exec /usr/bin/mysql "$@"
       180_000,
     );
   }
+
+  for (const [label, image] of [
+    ["80", "mysql:8.0"],
+    ["84", "mysql:8.4"],
+  ] as const) {
+    it(
+      `M6-R18 1-archive.sh hanya menerima hak TRIGGER yang pasti berlaku di ${image}`,
+      async () => {
+        const { name, port } = await startContainer(`r18-${label}`, image);
+        const root = await rootConnection(port);
+        const schema = "hkr18a";
+        const setupUser = async (user: string, grants: string[]) => {
+          await root.query(`CREATE USER '${user}'@'%' IDENTIFIED BY 'p'`);
+          for (const grant of grants) await root.query(grant);
+          dockerOrThrow([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            `printf '[client]\\nhost=127.0.0.1\\nuser=${user}\\npassword=p\\n' > /tmp/${user}.cnf && chmod 600 /tmp/${user}.cnf`,
+          ]);
+          return `/tmp/${user}.cnf`;
+        };
+        const archiveAs = async (cnf: string, archiveName: string) => {
+          const archivePath = `/tmp/hk-scripts/${archiveName}`;
+          const rendered = renderTemplates(
+            scriptValues(schema, "t", "0", {
+              archive_file: shellSingle(archivePath),
+            }),
+          );
+          const result = runArchiveScript(name, rendered, "1-archive.sh", true, cnf);
+          return { result, archivePath };
+        };
+        const archiveExists = (archivePath: string) =>
+          docker(["exec", name, "sh", "-c", `test -e ${archivePath}`]).status === 0;
+        try {
+          await root.query(`CREATE DATABASE ${schema}`);
+          await root.query(`CREATE TABLE ${schema}.t (id INT PRIMARY KEY, note VARCHAR(50))`);
+          await root.query(`INSERT INTO ${schema}.t VALUES (1, 'alpha'), (2, 'beta')`);
+          await root.query(
+            `CREATE TRIGGER ${schema}.t_bi BEFORE INSERT ON ${schema}.t FOR EACH ROW SET NEW.note = UPPER(NEW.note)`,
+          );
+
+          // (a) a specific schema grant hides the pattern grant.
+          const patternPlusSpecific = await setupUser("r18_ps", [
+            "GRANT SELECT ON `hkr18a`.* TO 'r18_ps'@'%'",
+            "GRANT TRIGGER ON `hkr18%`.* TO 'r18_ps'@'%'",
+          ]);
+          const ps = await archiveAs(patternPlusSpecific, "r18-ps.sql");
+          expect(ps.result.status).not.toBe(0);
+          expect(`${ps.result.stdout}\n${ps.result.stderr}`).toMatch(/trigger/i);
+          expect(archiveExists(ps.archivePath)).toBe(false);
+
+          const exactTable = await setupUser("r18_table", [
+            "GRANT SELECT ON `hkr18a`.* TO 'r18_table'@'%'",
+            "GRANT TRIGGER ON `hkr18a`.`t` TO 'r18_table'@'%'",
+          ]);
+          const et = await archiveAs(exactTable, "r18-table.sql");
+          expect(et.result.status, et.result.stderr).toBe(0);
+          expect(dockerOrThrow(["exec", name, "cat", et.archivePath])).toContain(
+            "TRIGGER `t_bi`",
+          );
+
+          const exactSchema = await setupUser("r18_schema", [
+            "GRANT SELECT, TRIGGER ON `hkr18a`.* TO 'r18_schema'@'%'",
+          ]);
+          const es = await archiveAs(exactSchema, "r18-schema.sql");
+          expect(es.result.status, es.result.stderr).toBe(0);
+          expect(dockerOrThrow(["exec", name, "cat", es.archivePath])).toContain(
+            "TRIGGER `t_bi`",
+          );
+
+          const patternOnly = await setupUser("r18_pattern", [
+            "GRANT SELECT, TRIGGER ON `hkr18%`.* TO 'r18_pattern'@'%'",
+          ]);
+          const po = await archiveAs(patternOnly, "r18-pattern.sql");
+          expect(po.result.status, po.result.stderr).toBe(0);
+          expect(dockerOrThrow(["exec", name, "cat", po.archivePath])).toContain(
+            "TRIGGER `t_bi`",
+          );
+
+          const global = await setupUser("r18_global", [
+            "GRANT SELECT, TRIGGER ON *.* TO 'r18_global'@'%'",
+          ]);
+          const gl = await archiveAs(global, "r18-global.sql");
+          expect(gl.result.status, gl.result.stderr).toBe(0);
+          expect(dockerOrThrow(["exec", name, "cat", gl.archivePath])).toContain(
+            "TRIGGER `t_bi`",
+          );
+
+          // (b) partial revokes override the global grant.
+          await root.query("SET GLOBAL partial_revokes = ON");
+          const partial = await setupUser("r18_revoke", [
+            "GRANT TRIGGER ON *.* TO 'r18_revoke'@'%'",
+            "GRANT SELECT ON `hkr18a`.* TO 'r18_revoke'@'%'",
+            "REVOKE TRIGGER ON `hkr18a`.* FROM 'r18_revoke'@'%'",
+          ]);
+          const pr = await archiveAs(partial, "r18-revoke.sql");
+          expect(pr.result.status).not.toBe(0);
+          expect(`${pr.result.stdout}\n${pr.result.stderr}`).toMatch(/trigger/i);
+          expect(archiveExists(pr.archivePath)).toBe(false);
+        } finally {
+          await root.end();
+          stopContainer(name);
+        }
+      },
+      180_000,
+    );
+  }
 });

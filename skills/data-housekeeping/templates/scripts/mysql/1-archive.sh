@@ -130,14 +130,24 @@ has_applicable_trigger_grant() {
         }
         return 0
       }
-      BEGIN { found = 0 }
+      BEGIN {
+        has_revoke = 0
+        global_trigger = 0
+        exact_schema_trigger = 0
+        exact_table_trigger = 0
+        pattern_trigger = 0
+        schema_matches = 0
+      }
       {
         line = $0
+        if (substr(line, 1, 7) == "REVOKE ") {
+          has_revoke = 1
+          next
+        }
         if (substr(line, 1, 6) != "GRANT ") next
         on_pos = index(line, " ON ")
         if (on_pos == 0) next
         privs = substr(line, 7, on_pos - 7)
-        if (!has_trigger_priv(privs)) next
         rest = substr(line, on_pos + 4)
         to_pos = index(rest, " TO ")
         if (to_pos == 0) next
@@ -146,15 +156,31 @@ has_applicable_trigger_grant() {
         if (count < 2) next
         grant_schema = parts[1]
         grant_object = parts[2]
+        trigger = has_trigger_priv(privs)
+        if (grant_schema == "*" && grant_object == "*") {
+          if (trigger) global_trigger = 1
+          next
+        }
         if (grant_object == "*") {
-          if (grant_schema == "*" || schema_pattern_match(grant_schema, target_schema)) {
-            found = 1
+          if (grant_schema == target_schema) {
+            schema_matches++
+            if (trigger) exact_schema_trigger = 1
+          } else if (schema_pattern_match(grant_schema, target_schema)) {
+            schema_matches++
+            if (trigger) pattern_trigger = 1
           }
-        } else if (grant_object == target_table && grant_schema == target_schema) {
-          found = 1
+          next
+        }
+        if (grant_schema == target_schema && grant_object == target_table && trigger) {
+          exact_table_trigger = 1
         }
       }
-      END { exit(found ? 0 : 1) }
+      END {
+        if (exact_table_trigger || exact_schema_trigger) exit 0
+        if (pattern_trigger && schema_matches == 1) exit 0
+        if (global_trigger && !has_revoke) exit 0
+        exit 1
+      }
     '
 }
 
