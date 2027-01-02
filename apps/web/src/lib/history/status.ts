@@ -6,6 +6,8 @@ export interface StatusInput {
   lastReadAt: number | null;
   lastReadSource: "source" | "delta" | null;
   observedSince: number;
+  /** false while the source cannot report activity (for example MySQL without performance_schema). */
+  activityAvailable?: boolean;
 }
 
 export interface StatusRules {
@@ -44,7 +46,10 @@ export function computeStatus(
   const ageDays = Math.max(0, Math.floor((now - referenceAt) / DAY_MS));
 
   let kind: StatusKind;
-  if (reference === "lastRead") {
+  if (input.activityAvailable === false) {
+    // A period without counters is not an observation period (02 §4).
+    kind = "notEnoughData";
+  } else if (reference === "lastRead") {
     if (ageDays <= rules.activeDays) kind = "active";
     else if (ageDays >= rules.idleDays) kind = "noReads";
     else kind = "rare";

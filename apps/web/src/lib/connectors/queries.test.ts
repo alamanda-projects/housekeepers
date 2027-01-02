@@ -45,4 +45,60 @@ describe("query SQL", () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("queries");
   });
+
+  it("M6-L2 query MySQL hanya metadata, termasuk pengaturan sesi, dan dibangun ke modul", () => {
+    const keys = [
+      "mysql/session.sql",
+      "mysql/database.sql",
+      "mysql/tables.sql",
+      "mysql/inventory.sql",
+      "mysql/references.sql",
+      "mysql/privileges.sql",
+    ] as const;
+    for (const key of keys) {
+      expect(QUERIES[key], key).toBe(readFileSync(join(queriesDir, key), "utf8"));
+    }
+    for (const key of keys) {
+      const code = QUERIES[key]
+        .replace(/--[^\n]*/g, " ")
+        .replace(/'[^']*'/g, "''");
+      expect(code, key).not.toMatch(
+        /\b(INSERT|UPDATE|DELETE|TRUNCATE|DROP|ALTER|CREATE|GRANT|VACUUM)\b/i,
+      );
+    }
+    const session = QUERIES["mysql/session.sql"];
+    expect(session).toContain("SET SESSION TRANSACTION READ ONLY");
+    expect(session).toContain("max_execution_time = 30000");
+    expect(session).toContain("information_schema_stats_expiry = 0");
+
+    const tables = QUERIES["mysql/tables.sql"];
+    for (const token of [
+      "information_schema.TABLES",
+      "information_schema.PARTITIONS",
+      "performance_schema.table_io_waits_summary_by_table",
+      "performance_schema.setup_instruments",
+      "performance_schema.setup_consumers",
+      "performance_schema.setup_objects",
+      "Performance_schema_table_instances_lost",
+      "COUNT_READ",
+      "COUNT_WRITE",
+    ]) {
+      expect(tables, token).toContain(token);
+    }
+
+    const database = QUERIES["mysql/database.sql"];
+    for (const token of ["database_bytes", "version", "UNIX_TIMESTAMP()", "Uptime"]) {
+      expect(database, token).toContain(token);
+    }
+
+    const inventory = QUERIES["mysql/inventory.sql"];
+    for (const token of [
+      "REFERENTIAL_CONSTRAINTS",
+      "'unknown' AS referenced_by_view",
+      "REPLACE(",
+      "schema,table,kind",
+    ]) {
+      expect(inventory, token).toContain(token);
+    }
+  });
 });

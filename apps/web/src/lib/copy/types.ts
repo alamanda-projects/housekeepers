@@ -10,6 +10,7 @@ export interface Copy {
   errors: Record<ErrorCode, string>;
   configErrors: Record<ConfigErrorCode, string>;
   connectionErrors: Record<ConnectorErrorCode, { cause: string; fix: string }>;
+  connectionErrorsMysql: Partial<Record<ConnectorErrorCode, { cause: string; fix: string }>>;
   common: {
     unavailable: string;
     loading: string;
@@ -122,14 +123,24 @@ export interface Copy {
     neverReset: string;
     warnings: string;
     replicaWarning: string;
+    replicaWarningMysql: string;
+    units: string;
+    unitsPostgres: string;
+    unitsMysql: string;
     views: string;
     viewsList: string;
+    viewsListMysql: string;
     columns: string;
     columnsList: string;
+    columnsListMysql: string;
     caveats: string;
     caveatReads: string;
     caveatRows: string;
     caveatSize: string;
+    caveatReadsMysql: string;
+    caveatRowsMysql: string;
+    caveatSizeMysql: string;
+    caveatSystemMysql: string;
   };
   list: {
     involvedHeader: string;

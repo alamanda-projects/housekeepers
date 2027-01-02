@@ -140,6 +140,36 @@ describe("keadaan lain dan bahasa (M3-L6)", () => {
     expect(html).toContain("Keaktifan mulai terbaca setelah snapshot berikutnya");
   });
 
+  it("M6-L2 pesan versi tidak didukung untuk koneksi MySQL menyebut MySQL 8, bukan PostgreSQL", () => {
+    const html = render({
+      connections: [{ ...connection, name: "erp", type: "mysql" }],
+      initialOverview: overview({
+        connection: { name: "erp", type: "mysql" },
+        snapshot: null,
+        latestAttempt: { takenAt: 1000, ok: false, errorCode: "UNSUPPORTED_VERSION" },
+        snapshotCount: 0,
+        box: null,
+        tables: [],
+      }),
+    });
+    expect(html).toContain("Versi MySQL ini belum didukung.");
+    expect(html).toContain("MySQL 8.0");
+    expect(html).not.toContain("PostgreSQL 14");
+  });
+
+  it("M6-L2 pesan versi tidak didukung untuk koneksi PostgreSQL tetap menyebut PostgreSQL", () => {
+    const html = render({
+      initialOverview: overview({
+        snapshot: null,
+        latestAttempt: { takenAt: 1000, ok: false, errorCode: "UNSUPPORTED_VERSION" },
+        snapshotCount: 0,
+        box: null,
+        tables: [],
+      }),
+    });
+    expect(html).toContain("Pakai PostgreSQL 14 atau lebih baru.");
+  });
+
   it("M3-N3 kapasitas terlampaui tampil tanpa persen dengan kalimat peringatan", () => {
     const box = computeOuterBox({
       databaseBytes: 312 * GB,

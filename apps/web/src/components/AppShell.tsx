@@ -9,6 +9,7 @@ import type {
 } from "@/lib/app-data";
 import type { Locale } from "@/lib/copy";
 import type { Copy } from "@/lib/copy/types";
+import type { ConnectionType } from "@/lib/config/config";
 import { getCopy } from "@/lib/copy";
 import { fill, formatAge, formatBytesValue } from "@/lib/format";
 import { formatFullEstimate, formatSummaryGrowth } from "@/lib/display";
@@ -81,9 +82,17 @@ function loadErrorFromBody(body: unknown): LoadError {
   return loadErrorFromCode(record.error?.code);
 }
 
-function loadErrorMessages(copy: Copy, error: LoadError): { cause: string; fix: string } {
+function loadErrorMessages(
+  copy: Copy,
+  error: LoadError,
+  connectionType?: ConnectionType,
+): { cause: string; fix: string } {
   if (error.kind === "app") {
     return { cause: copy.errors[error.key], fix: copy.common.appErrorFix };
+  }
+  if (connectionType === "mysql") {
+    const override = copy.connectionErrorsMysql[error.key];
+    if (override) return override;
   }
   return copy.connectionErrors[error.key] ?? copy.connectionErrors.UNKNOWN;
 }
@@ -685,7 +694,7 @@ export default function AppShell({
   if (loading) {
     mainState = <p className="p-4 text-sm">{copy.common.loading}</p>;
   } else if (loadError) {
-    const info = loadErrorMessages(copy, loadError);
+    const info = loadErrorMessages(copy, loadError, activeConnection?.type);
     mainState = (
       <div className="space-y-2 p-4 text-sm">
         <p>{info.cause}</p>
@@ -706,6 +715,7 @@ export default function AppShell({
       const info = loadErrorMessages(
         copy,
         loadErrorFromCode(overview.latestAttempt.errorCode),
+        overview.connection.type,
       );
       mainState = (
         <div className="space-y-2 p-4 text-sm">
@@ -958,6 +968,7 @@ export default function AppShell({
             series={detailSeries}
             now={now}
             connectionObservedSince={overview?.connectionObservedSince ?? null}
+            connectionType={overview?.connection.type ?? activeConnection?.type ?? "postgres"}
             onBack={closeTable}
             copy={copy}
             locale={state.lang}

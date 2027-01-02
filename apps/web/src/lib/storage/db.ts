@@ -178,6 +178,13 @@ const MIGRATIONS: readonly string[] = [
   ALTER TABLE connection_daily_m4 RENAME TO connection_daily;
   CREATE INDEX connection_daily_day ON connection_daily(day);
   `,
+  // M6: MySQL activity can be unavailable (performance_schema off or missing
+  // privileges). Periods without counters are not observation time.
+  `
+  ALTER TABLE tables ADD COLUMN activity_available INTEGER NOT NULL DEFAULT 1
+    CHECK (activity_available IN (0, 1));
+  ALTER TABLE tables ADD COLUMN unavailable_since INTEGER;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
