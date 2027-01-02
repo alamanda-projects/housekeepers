@@ -82,7 +82,11 @@ async function waitReady(port: number): Promise<void> {
   throw new Error(`MySQL tidak siap: ${String(lastError)}`);
 }
 
-async function startContainer(label: string, image: string) {
+async function startContainer(
+  label: string,
+  image: string,
+  serverArgs: string[] = [],
+) {
   let lastError: unknown = null;
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const port = await freePort();
@@ -105,6 +109,7 @@ async function startContainer(label: string, image: string) {
         "-v",
         `${initFile}:/docker-entrypoint-initdb.d/10-init.sql:ro`,
         image,
+        ...serverArgs,
       ]);
       await waitReady(port);
       dockerOrThrow([
@@ -1598,23 +1603,220 @@ exec /usr/bin/mysql "$@"
             "TRIGGER `t_bi`",
           );
 
-          // (b) partial revokes override the global grant.
-          await root.query("SET GLOBAL partial_revokes = ON");
-          const partial = await setupUser("r18_revoke", [
-            "GRANT TRIGGER ON *.* TO 'r18_revoke'@'%'",
-            "GRANT SELECT ON `hkr18a`.* TO 'r18_revoke'@'%'",
-            "REVOKE TRIGGER ON `hkr18a`.* FROM 'r18_revoke'@'%'",
-          ]);
-          const pr = await archiveAs(partial, "r18-revoke.sql");
-          expect(pr.result.status).not.toBe(0);
-          expect(`${pr.result.stdout}\n${pr.result.stderr}`).toMatch(/trigger/i);
-          expect(archiveExists(pr.archivePath)).toBe(false);
+          // (b) partial revokes override the global grant. The server must
+          // start with --partial-revokes=ON; SET GLOBAL at runtime does not
+          // apply fully.
+          const revokeInfo = await startContainer(
+            `r18rev-${label}`,
+            image,
+            ["--partial-revokes=ON"],
+          );
+          const revokeRoot = await rootConnection(revokeInfo.port);
+          try {
+            await revokeRoot.query(`CREATE DATABASE ${schema}`);
+            await revokeRoot.query(
+              `CREATE TABLE ${schema}.t (id INT PRIMARY KEY, note VARCHAR(50))`,
+            );
+            await revokeRoot.query(
+              `INSERT INTO ${schema}.t VALUES (1, 'alpha'), (2, 'beta')`,
+            );
+            await revokeRoot.query(
+              `CREATE TRIGGER ${schema}.t_bi BEFORE INSERT ON ${schema}.t FOR EACH ROW SET NEW.note = UPPER(NEW.note)`,
+            );
+            await revokeRoot.query(
+              "CREATE USER 'r18_revoke'@'%' IDENTIFIED BY 'p'",
+            );
+            await revokeRoot.query("GRANT TRIGGER ON *.* TO 'r18_revoke'@'%'");
+            await revokeRoot.query(
+              `GRANT SELECT ON \`${schema}\`.* TO 'r18_revoke'@'%'`,
+            );
+            await revokeRoot.query(
+              `REVOKE TRIGGER ON \`${schema}\`.* FROM 'r18_revoke'@'%'`,
+            );
+            dockerOrThrow([
+              "exec",
+              revokeInfo.name,
+              "sh",
+              "-c",
+              "printf '[client]\\nhost=127.0.0.1\\nuser=r18_revoke\\npassword=p\\n' > /tmp/r18_revoke.cnf && chmod 600 /tmp/r18_revoke.cnf",
+            ]);
+            const revokeArchivePath = "/tmp/hk-scripts/r18-revoke.sql";
+            const revokeRendered = renderTemplates(
+              scriptValues(schema, "t", "0", {
+                archive_file: shellSingle(revokeArchivePath),
+              }),
+            );
+            const pr = runArchiveScript(
+              revokeInfo.name,
+              revokeRendered,
+              "1-archive.sh",
+              true,
+              "/tmp/r18_revoke.cnf",
+            );
+            expect(pr.status).not.toBe(0);
+            expect(`${pr.stdout}\n${pr.stderr}`).toMatch(/trigger/i);
+            const revokeExists = docker([
+              "exec",
+              revokeInfo.name,
+              "sh",
+              "-c",
+              `test -e ${revokeArchivePath}`,
+            ]);
+            expect(revokeExists.status).not.toBe(0);
+          } finally {
+            await revokeRoot.end();
+            stopContainer(revokeInfo.name);
+          }
         } finally {
           await root.end();
           stopContainer(name);
         }
       },
-      180_000,
+      240_000,
+    );
+  }
+
+  for (const [label, image] of [
+    ["80", "mysql:8.0"],
+    ["84", "mysql:8.4"],
+  ] as const) {
+    it(
+      `M6-R20 server partial_revokes=ON menolak TRIGGER lewat pola dan menerima nama persis di ${image}`,
+      async () => {
+        const { name, port } = await startContainer(`r20-${label}`, image, [
+          "--partial-revokes=ON",
+        ]);
+        const root = await rootConnection(port);
+        const schema = "hkr20a";
+        const setupUser = async (user: string, grants: string[]) => {
+          await root.query(`CREATE USER '${user}'@'%' IDENTIFIED BY 'p'`);
+          for (const grant of grants) await root.query(grant);
+          dockerOrThrow([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            `printf '[client]\\nhost=127.0.0.1\\nuser=${user}\\npassword=p\\n' > /tmp/${user}.cnf && chmod 600 /tmp/${user}.cnf`,
+          ]);
+          return `/tmp/${user}.cnf`;
+        };
+        const archiveAs = (
+          cnf: string,
+          archiveName: string,
+          extraEnv: Record<string, string> = {},
+        ) => {
+          const archivePath = `/tmp/hk-scripts/${archiveName}`;
+          const rendered = renderTemplates(
+            scriptValues(schema, "t", "0", {
+              archive_file: shellSingle(archivePath),
+            }),
+          );
+          const result = runArchiveScript(
+            name,
+            rendered,
+            "1-archive.sh",
+            true,
+            cnf,
+            extraEnv,
+          );
+          return { result, archivePath };
+        };
+        const archiveExists = (archivePath: string) =>
+          docker(["exec", name, "sh", "-c", `test -e ${archivePath}`]).status === 0;
+        try {
+          const [flagRows] = await root.query(
+            "SELECT @@global.partial_revokes AS p",
+          );
+          expect(Number((flagRows as Array<{ p: number }>)[0]?.p)).toBe(1);
+          await root.query(`CREATE DATABASE ${schema}`);
+          await root.query(
+            `CREATE TABLE ${schema}.t (id INT PRIMARY KEY, note VARCHAR(50))`,
+          );
+          await root.query(
+            `INSERT INTO ${schema}.t VALUES (1, 'alpha'), (2, 'beta')`,
+          );
+          await root.query(
+            `CREATE TRIGGER ${schema}.t_bi BEFORE INSERT ON ${schema}.t FOR EACH ROW SET NEW.note = UPPER(NEW.note)`,
+          );
+
+          const pattern = await setupUser("r20_pattern", [
+            "GRANT SELECT, LOCK TABLES ON *.* TO 'r20_pattern'@'%'",
+            "GRANT TRIGGER ON `hkr20%`.* TO 'r20_pattern'@'%'",
+          ]);
+          const pt = archiveAs(pattern, "r20-pattern.sql");
+          expect(pt.result.status).not.toBe(0);
+          expect(`${pt.result.stdout}\n${pt.result.stderr}`).toMatch(/trigger/i);
+          expect(archiveExists(pt.archivePath)).toBe(false);
+
+          const exactSchema = await setupUser("r20_schema", [
+            "GRANT SELECT, LOCK TABLES ON *.* TO 'r20_schema'@'%'",
+            `GRANT TRIGGER ON \`${schema}\`.* TO 'r20_schema'@'%'`,
+          ]);
+          const es = archiveAs(exactSchema, "r20-schema.sql");
+          expect(es.result.status, es.result.stderr).toBe(0);
+          expect(dockerOrThrow(["exec", name, "cat", es.archivePath])).toContain(
+            "TRIGGER `t_bi`",
+          );
+
+          const exactTable = await setupUser("r20_table", [
+            "GRANT SELECT, LOCK TABLES ON *.* TO 'r20_table'@'%'",
+            `GRANT TRIGGER ON \`${schema}\`.\`t\` TO 'r20_table'@'%'`,
+          ]);
+          const et = archiveAs(exactTable, "r20-table.sql");
+          expect(et.result.status, et.result.stderr).toBe(0);
+          expect(dockerOrThrow(["exec", name, "cat", et.archivePath])).toContain(
+            "TRIGGER `t_bi`",
+          );
+
+          const global = await setupUser("r20_global", [
+            "GRANT SELECT, LOCK TABLES, TRIGGER ON *.* TO 'r20_global'@'%'",
+          ]);
+          const gl = archiveAs(global, "r20-global.sql");
+          expect(gl.result.status, gl.result.stderr).toBe(0);
+          expect(dockerOrThrow(["exec", name, "cat", gl.archivePath])).toContain(
+            "TRIGGER `t_bi`",
+          );
+
+          // If @@global.partial_revokes cannot be read, a pattern grant must
+          // be refused rather than assumed harmless.
+          const containerPath = dockerOrThrow([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            "printf '%s' \"$PATH\"",
+          ]).trim();
+          const mysqlPath = dockerOrThrow([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            "command -v mysql",
+          ]).trim();
+          const wrapper = `#!/bin/sh\nfor a in "$@"; do\n  case "$a" in\n    *partial_revokes*) echo "ERROR 1227 (42000): Access denied" >&2; exit 1;;\n  esac\ndone\nexec ${mysqlPath} "$@"\n`;
+          dockerOrThrow([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            `mkdir -p /tmp/hk-r20-bin && printf '%s' '${shellSingle(wrapper)}' > /tmp/hk-r20-bin/mysql && chmod 755 /tmp/hk-r20-bin/mysql`,
+          ]);
+          const unreadable = archiveAs(
+            pattern,
+            "r20-unreadable.sql",
+            { PATH: `/tmp/hk-r20-bin:${containerPath}` },
+          );
+          expect(unreadable.result.status).not.toBe(0);
+          expect(
+            `${unreadable.result.stdout}\n${unreadable.result.stderr}`,
+          ).toMatch(/trigger/i);
+          expect(archiveExists(unreadable.archivePath)).toBe(false);
+        } finally {
+          await root.end();
+          stopContainer(name);
+        }
+      },
+      240_000,
     );
   }
 

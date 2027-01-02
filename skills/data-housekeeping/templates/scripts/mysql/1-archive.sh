@@ -51,8 +51,13 @@ fi
 has_applicable_trigger_grant() {
   local schema_value="$1"
   local table_value="$2"
+  local partial_revokes="unreadable"
+  local partial_revokes_value
+  if partial_revokes_value="$(mysql "${MYSQL_AUTH[@]}" --batch --raw --skip-column-names -e "SELECT @@global.partial_revokes" 2>/dev/null)"; then
+    partial_revokes="$(printf '%s' "$partial_revokes_value" | tr -d '[:space:]')"
+  fi
   mysql "${MYSQL_AUTH[@]}" --batch --raw --skip-column-names -e "SHOW GRANTS" | \
-    awk -v target_schema="$schema_value" -v target_table="$table_value" '
+    awk -v target_schema="$schema_value" -v target_table="$table_value" -v partial_revokes="$partial_revokes" '
       function re_escape(ch) {
         if (index("\\^$.[]()|*+?{}", ch) > 0) return "\\" ch
         return ch
@@ -177,7 +182,7 @@ has_applicable_trigger_grant() {
       }
       END {
         if (exact_table_trigger || exact_schema_trigger) exit 0
-        if (pattern_trigger && schema_matches == 1) exit 0
+        if (pattern_trigger && schema_matches == 1 && partial_revokes == "0") exit 0
         if (global_trigger && !has_revoke) exit 0
         exit 1
       }
@@ -188,7 +193,7 @@ trigger_names="$(mysql "${MYSQL_AUTH[@]}" --batch --raw --skip-column-names \
   -e "SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE EVENT_OBJECT_SCHEMA = ${schema_lit} AND EVENT_OBJECT_TABLE = ${table_lit} ORDER BY TRIGGER_NAME")"
 if [[ -z "$trigger_names" ]]; then
   if ! has_applicable_trigger_grant "$schema" "$table"; then
-    echo "archive refused: cannot verify triggers; the executor needs TRIGGER privilege on $schema.$table" >&2
+    echo "archive refused: cannot verify triggers; the executor needs TRIGGER privilege on $schema.$table (an exact schema or table grant when @@global.partial_revokes is not 0 or cannot be read)" >&2
     exit 1
   fi
 fi
