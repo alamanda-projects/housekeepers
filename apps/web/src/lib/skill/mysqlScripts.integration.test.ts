@@ -641,6 +641,59 @@ describe("skill MySQL di container sekali pakai (M6-P4, M6-L3)", () => {
     ["84", "mysql:8.4"],
   ] as const) {
     it(
+      `M6-R12 table berpartisi dan generated column didukung semua skrip MySQL di ${image}`,
+      async () => {
+        const { name, port } = await startContainer(`r12-${label}`, image);
+        const root = await rootConnection(port);
+        try {
+          await root.query("CREATE DATABASE hk_m6_r12");
+          await root.query(
+            "CREATE TABLE hk_m6_r12.part (id INT NOT NULL, d DATE NOT NULL, note VARCHAR(30), PRIMARY KEY (id, d)) PARTITION BY RANGE (YEAR(d)) (PARTITION p2025 VALUES LESS THAN (2026), PARTITION p2026 VALUES LESS THAN (2027))",
+          );
+          await root.query(
+            "INSERT INTO hk_m6_r12.part VALUES (1, '2025-06-01', 'a'), (2, '2026-06-01', 'b')",
+          );
+          await root.query(
+            "CREATE TABLE hk_m6_r12.gen (id INT PRIMARY KEY, a INT NOT NULL, b INT GENERATED ALWAYS AS (a * 2) STORED, note VARCHAR(30)) COMMENT = 'orig gen'",
+          );
+          await root.query(
+            "INSERT INTO hk_m6_r12.gen (id, a, note) VALUES (1, 3, 'x'), (2, 4, 'y')",
+          );
+          for (const [table, archiveName] of [
+            ["part", "/tmp/hk-scripts/r12-part.sql"],
+            ["gen", "/tmp/hk-scripts/r12-gen.sql"],
+          ] as const) {
+            const values = scriptValues("hk_m6_r12", table, "0", {
+              archive_file: shellSingle(archiveName),
+            });
+            const rendered = renderTemplates(values);
+            const archive = runArchiveScript(name, rendered, "1-archive.sh");
+            expect(archive.status, `${table}: ${archive.stderr}`).toBe(0);
+            const verify = runArchiveScript(name, rendered, "2-verify.sh");
+            expect(verify.status, `${table}: ${verify.stderr}`).toBe(0);
+            expect(verify.stdout).toContain("restore verification passed: 2 rows");
+            const quarantine = runSqlScript(name, rendered, "3-quarantine.sql");
+            expect(quarantine.status, `${table}: ${quarantine.stderr}`).toBe(0);
+            const rollback = runSqlScript(name, rendered, "rollback.sql");
+            expect(rollback.status, `${table}: ${rollback.stderr}`).toBe(0);
+            expect(runSqlScript(name, rendered, "3-quarantine.sql").status).toBe(0);
+            const dropped = runSqlScript(name, rendered, "4-drop.sql");
+            expect(dropped.status, `${table}: ${dropped.stderr}`).toBe(0);
+          }
+        } finally {
+          await root.end();
+          stopContainer(name);
+        }
+      },
+      180_000,
+    );
+  }
+
+  for (const [label, image] of [
+    ["80", "mysql:8.0"],
+    ["84", "mysql:8.4"],
+  ] as const) {
+    it(
       `M6-R7 karantina menolak aktivitas tidak tersedia, drop memeriksa ulang sesudah lock dan menyalakan foreign_key_checks di ${image}`,
       async () => {
         const { name, port } = await startContainer(`r7-${label}`, image);

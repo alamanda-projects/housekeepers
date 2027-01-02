@@ -593,6 +593,31 @@ describe("paket skill data-housekeeping", () => {
     const report = readSkill("templates/report.md");
     expect(report).toContain('Do not use "safe to delete"');
   });
+  it("M6-R12 panduan TLS, hak skrip, fallback performance_schema, dukungan table berpartisi/generated, dan .env ter-encode", () => {
+    const mysqlDoc = readSkill("references/mysql.md");
+    for (const phrase of [
+      "TLS with the mysql client",
+      "ssl-mode=VERIFY_IDENTITY",
+      "ssl-mode=VERIFY_CA",
+      "ssl-mode=REQUIRED",
+      "ssl-ca=",
+      "queries/mysql/tables-sizes.sql",
+      "leave `reads_total`, `writes_total`, and `last_read_at` empty/`null`",
+      "never zero",
+      "Privileges needed by the human running the scripts",
+      "LOCK TABLES",
+      "TRIGGER",
+      "Regular base tables, partitioned tables, and tables with generated columns are supported",
+    ]) {
+      expect(mysqlDoc, phrase).toContain(phrase);
+    }
+    expect(mysqlDoc).not.toContain("should be checked by the custodian");
+    const envExample = readFileSync(join(repoRoot, ".env.example"), "utf8");
+    expect(envExample).toContain("ssl=%7B%22rejectUnauthorized%22%3Atrue");
+    expect(envExample).toContain("ssl=%7B%22rejectUnauthorized%22%3Afalse");
+    expect(envExample).not.toContain('?ssl={"');
+  });
+
 });
 
 const fixtureRoot = join(repoRoot, "ops/v1/fixtures/skill");

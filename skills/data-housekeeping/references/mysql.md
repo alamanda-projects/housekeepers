@@ -32,7 +32,25 @@ cat queries/mysql/session.sql queries/mysql/inventory.sql | \
     --batch --raw --skip-column-names > housekeeping/inventory/2027-01-05.csv
 ```
 
-`session.sql` sets the session read-only, caps each statement at 30 seconds (`max_execution_time=30000`), and disables the 24-hour information_schema statistics cache (`information_schema_stats_expiry=0`). `inventory.sql` writes the CSV header and rows itself, quoting names that contain commas, double quotes, or spaces; use `--batch --raw --skip-column-names` so the client does not add its own table formatting. The equivalent login-path form uses `--login-path="$HOUSEKEEPERS_MYSQL_LOGIN_PATH"`.
+`session.sql` sets the session read-only, caps each statement at 30 seconds (`max_execution_time=30000`), disables the 24-hour information_schema statistics cache (`information_schema_stats_expiry=0`), and raises `group_concat_max_len` so long foreign-key reference lists are not truncated. `inventory.sql` writes the CSV header and rows itself, quoting names that contain commas, double quotes, or spaces; use `--batch --raw --skip-column-names` so the client does not add its own table formatting. The equivalent login-path form uses `--login-path="$HOUSEKEEPERS_MYSQL_LOGIN_PATH"`.
+
+If `inventory.sql` is rejected because the user lacks a `performance_schema` privilege (for example `SELECT command denied` on `table_io_waits_summary_by_table`, `setup_instruments`, `setup_consumers`, or `setup_objects`), do not broaden the grant to `SELECT ON performance_schema.*` or `PROCESS`. Ask the database administrator for the specific `SELECT` grants listed in section 1. If the grants are not available, collect sizes only with `queries/mysql/tables-sizes.sql` (and foreign keys with `queries/mysql/references.sql` if allowed), leave `reads_total`, `writes_total`, and `last_read_at` empty/`null`, and state in the report that activity is unavailable, never zero.
+
+### TLS with the mysql client
+
+The `mysql` and `mysqldump` clients read TLS settings from the same defaults file or login path used for credentials. Put the TLS options in the defaults file (keep the file readable only by the human executor, mode 600) or pass them as options without any password on the command line:
+
+```ini
+[client]
+host=10.0.0.5
+port=3306
+user=housekeepers_ro
+password=<from the password manager, never committed>
+ssl-mode=VERIFY_IDENTITY
+ssl-ca=/path/to/ca.pem
+```
+
+`ssl-mode=VERIFY_IDENTITY` checks the server certificate and host name; use `ssl-mode=VERIFY_CA` to verify only the CA, or `ssl-mode=REQUIRED` for a private test server with a self-signed certificate where identity verification is not possible. `ssl-mode=DISABLED` turns TLS off. The server must have TLS enabled (`have_ssl` or `require_secure_transport` as configured by the DBA). For the application connector, the equivalent TLS setting is the URL-encoded `ssl` JSON query parameter in `.env`; the README and `.env.example` show the tested encoded forms.
 
 Queries available:
 
@@ -78,6 +96,18 @@ Placeholders to replace:
 - `{{quarantine_days}}` — non-negative integer days from `policy.yaml` or the decision (default 30); recorded by `3-quarantine.sql` and enforced by `4-drop.sql`.
 - `{{archive_file}}` — absolute archive file path escaped for a shell single-quoted string (same rule as `{{schema_shell}}`); use `archive_location` from `policy.yaml`, never a URL or credential. Ask the owner if `archive_location` is null.
 
+### Privileges needed by the human running the scripts
+
+The executor is a human role, separate from the read-only inventory user; it should have only what the chosen scripts need:
+
+- `1-archive.sh`: `SELECT` on the table, `TRIGGER` on the table (to see and dump triggers; `ALL PRIVILEGES` also covers it), and write access to the archive directory.
+- `2-verify.sh`: `SELECT` on the source table, `CREATE` and `DROP` on the temporary `hk_verify_<pid>` schema (`CREATE` and `DROP` on a `hk_verify_%` grant pattern), `TRIGGER` on the temporary schema to restore triggers, and enough privilege to restore the dump (an administrator or `SET_USER_ID`/`SYSTEM_USER` if the dump contains a `DEFINER`).
+- `3-quarantine.sql`: `SELECT` and `ALTER` on the table, `SELECT` on the metadata views, and `SELECT` on `performance_schema.table_io_waits_summary_by_table`, `performance_schema.setup_instruments`, `performance_schema.setup_consumers`, `performance_schema.setup_objects`, and `performance_schema.global_status`.
+- `4-drop.sql`: `SELECT`, `DROP`, and `LOCK TABLES` on the table (and `SELECT` on metadata views), plus `SELECT` and `LOCK TABLES` on `performance_schema.setup_instruments`, `performance_schema.setup_consumers`, and `performance_schema.setup_objects`, and `SELECT` on `performance_schema.table_io_waits_summary_by_table` and `performance_schema.global_status`. Keep `foreign_key_checks` enabled; the script sets it to 1 for its own session.
+- `rollback.sql`: `SELECT` and `ALTER` on the table and metadata views.
+
+Never grant `SELECT ON performance_schema.*`, `PROCESS`, or table `INSERT`/`UPDATE`/`DELETE` unless the archive/verify role specifically needs to read the table; the agent does not run these scripts.
+
 Set `HOUSEKEEPERS_MYSQL_DEFAULTS` to a defaults file path or `HOUSEKEEPERS_MYSQL_LOGIN_PATH` to a login path before running any of the scripts. Example:
 
 ```sh
@@ -111,7 +141,7 @@ The archive is a `mysqldump` file containing structure and data. Check the resto
 
 ## 5. Script support and limitations
 
-- Regular base tables are supported, including quoted names with spaces or uppercase letters. Views, partitioned tables, and tables with generated columns should be checked by the custodian before archiving; restore them in a test schema first.
+- Regular base tables, partitioned tables, and tables with generated columns are supported by all five scripts (tested on MySQL 8.0 and 8.4); tables with triggers are archived and verified too. Quoted names with spaces, quotes, backticks, backslashes, dollar signs, and uppercase letters are supported. Views are not supported: the scripts treat only base tables and refuse a non-base table.
 - A table that has outgoing foreign keys is supported by quarantine, drop, and rollback. The drop script refuses when another table still references the quarantined table.
 - Table comments are limited to 2,048 characters. If the original comment plus quarantine metadata does not fit, `3-quarantine.sql` refuses without renaming.
 - Credentials are never read from a script file or a command line argument. If neither `HOUSEKEEPERS_MYSQL_DEFAULTS` nor `HOUSEKEEPERS_MYSQL_LOGIN_PATH` is set, the archive and verify scripts exit non-zero.
