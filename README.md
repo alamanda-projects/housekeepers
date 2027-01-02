@@ -81,7 +81,7 @@ After the first release is published, this step is not needed: `docker compose u
    TOKO_DB_URL=postgresql://housekeepers_ro:choose-a-password@host.docker.internal:5432/toko
    ```
 
-   Replace the connection URL with your database. If the database runs on this same computer, use `host.docker.internal` (Docker Desktop and Colima); `localhost` inside the container is the container itself. To monitor MySQL as well, add a second connection with `type: mysql` and its URL in `.env`; see [Database users](#database-users).
+   The linked example files show more options and a second connection for MySQL; the blocks above are enough to start. Replace the connection URL with your database. If the database runs on this same computer, use `host.docker.internal` (Docker Desktop and Colima); `localhost` inside the container is the container itself. To monitor MySQL as well, add a second connection with `type: mysql` and its URL in `.env`; see [Database users](#database-users).
 
 2. Start the app and open <http://127.0.0.1:3200>:
 
@@ -115,7 +115,12 @@ Do not expose it directly to a network. Use an SSH tunnel, for example `ssh -L 3
 
 The skill runs inside your coding agent and writes results under `housekeeping/` in your project. It works in Claude Code and OpenCode and is independent of the app.
 
-Requires Node.js 22 or newer for the installer. From an empty project folder:
+You need:
+
+- Node.js 22 or newer, for the installer.
+- The command-line client of your database on the same computer, because the agent runs the metadata queries with it: `psql` for PostgreSQL, `mysql` for MySQL. On macOS: `brew install libpq` or `brew install mysql-client`; Homebrew prints how to add them to your `PATH`. Check with `psql --version` or `mysql --version`.
+
+From an empty project folder:
 
 ```sh
 mkdir housekeeping-project
