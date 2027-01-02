@@ -1,6 +1,6 @@
 # Status
 
-**2027-01-02 · M0 sampai M6 selesai dan di `main`. M7 (rilis v0.1.0) sedang dikerjakan di tiket [#12](https://github.com/alamanda-projects/housekeepers/issues/12). Pindah laptop: [LANJUT.md](LANJUT.md).**
+**2027-01-02 · M0 sampai M6 selesai dan di `main`. M7 (rilis v0.1.0) sudah dikerjakan di tiket [#12](https://github.com/alamanda-projects/housekeepers/issues/12) dan menunggu QA. Pindah laptop: [LANJUT.md](LANJUT.md).**
 
 ## Selesai
 
@@ -13,7 +13,7 @@
 
 ## Berikutnya
 
-1. Selesaikan M7 (tiket #12); merge, tag, dan publikasi image atas perintah owner.
+1. Jalankan QA M7 (tiket #12); merge, tag, dan publikasi image atas perintah owner.
 2. Bila spec berubah: ubah `ops/v1/spec.md`, salin ke spec tiket, lalu `sinkron` di tracker tiket. Mengubah kalimat skenario mengosongkan hasil ujinya.
 
 ## Wajib dibereskan di milestone nanti
