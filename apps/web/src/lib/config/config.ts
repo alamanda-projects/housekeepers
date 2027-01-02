@@ -62,7 +62,8 @@ export type ConfigErrorCode =
   | "textRequired"
   | "urlHttp"
   | "stringList"
-  | "readConfigFailed";
+  | "readConfigFailed"
+  | "configMissing";
 
 export interface ConfigIssue {
   key: string;
@@ -462,13 +463,17 @@ export function loadConfig(
   let text: string;
   try {
     text = read(file);
-  } catch {
+  } catch (err) {
+    const missing =
+      typeof err === "object" &&
+      err !== null &&
+      (err as { code?: unknown }).code === "ENOENT";
     throw new ConfigError([
       {
         key: "HOUSEKEEPERS_CONFIG",
         line: 1,
         message: `tidak dapat membaca ${file}`,
-        code: "readConfigFailed",
+        code: missing ? "configMissing" : "readConfigFailed",
         params: { file },
       },
     ]);

@@ -7,6 +7,7 @@ import {
   configPath,
   databaseFile,
   dataDir,
+  loadConfig,
   parseConfigText,
   type AppConfig,
 } from "./config";
@@ -148,6 +149,38 @@ connections:
     expect(databaseFile({ HOUSEKEEPERS_DATA: "/tmp/data" })).toBe(
       join("/tmp/data", "housekeepers.db"),
     );
+  });
+
+  it("M7-N2 berkas konfigurasi yang tidak ada ditandai configMissing", () => {
+    const missing = () => {
+      const err = new Error("missing") as NodeJS.ErrnoException;
+      err.code = "ENOENT";
+      return err;
+    };
+    let caught: ConfigError | null = null;
+    try {
+      loadConfig({ HOUSEKEEPERS_CONFIG: "/config/housekeepers.yaml" }, () => {
+        throw missing();
+      });
+    } catch (err) {
+      caught = err as ConfigError;
+    }
+    expect(caught).toBeInstanceOf(ConfigError);
+    expect(caught?.issues[0]).toMatchObject({
+      key: "HOUSEKEEPERS_CONFIG",
+      code: "configMissing",
+      params: { file: "/config/housekeepers.yaml" },
+    });
+
+    let other: ConfigError | null = null;
+    try {
+      loadConfig({ HOUSEKEEPERS_CONFIG: "/config/housekeepers.yaml" }, () => {
+        throw new Error("permission denied");
+      });
+    } catch (err) {
+      other = err as ConfigError;
+    }
+    expect(other?.issues[0]?.code).toBe("readConfigFailed");
   });
 });
 

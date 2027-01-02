@@ -11,6 +11,15 @@ export interface Copy {
   configErrors: Record<ConfigErrorCode, string>;
   connectionErrors: Record<ConnectorErrorCode, { cause: string; fix: string }>;
   connectionErrorsMysql: Partial<Record<ConnectorErrorCode, { cause: string; fix: string }>>;
+  setup: {
+    title: string;
+    body: string;
+    yamlLabel: string;
+    yaml: string;
+    envLabel: string;
+    env: string;
+    footer: string;
+  };
   common: {
     unavailable: string;
     loading: string;
@@ -35,6 +44,7 @@ export interface Copy {
     noConnection: string;
     configErrorTitle: string;
     configIssue: string;
+    demoNotice: string;
   };
   status: {
     active: { symbol: string; label: string };

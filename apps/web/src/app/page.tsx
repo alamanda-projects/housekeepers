@@ -54,6 +54,7 @@ export default async function Home({ searchParams }: HomeProps) {
         initialQuery={{ ...query, connection: selected }}
         defaultLang={config.language}
         initialNow={Date.now()}
+        demoNotice={process.env.HOUSEKEEPERS_DEMO === "1"}
       />
     );
   } finally {

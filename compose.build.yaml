@@ -1,0 +1,7 @@
+# Contributors: build the image locally on top of docker-compose.yml.
+#   docker compose -f docker-compose.yml -f compose.build.yaml up --build
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile

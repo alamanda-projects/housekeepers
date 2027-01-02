@@ -93,6 +93,13 @@ function render(props: Partial<React.ComponentProps<typeof AppShell>> = {}) {
 }
 
 describe("keadaan lain dan bahasa (M3-L6)", () => {
+  it("M7-L3 penanda data contoh hanya tampil pada demo", () => {
+    expect(render()).not.toContain("data contoh");
+    const html = render({ demoNotice: true });
+    expect(html).toContain('data-demo-notice');
+    expect(html).toContain("data contoh");
+  });
+
   it("M3-L6 snapshot pertama berjalan menampilkan pesan mengambil data pertama", () => {
     const html = render({
       initialOverview: overview({

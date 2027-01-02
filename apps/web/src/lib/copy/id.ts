@@ -36,6 +36,7 @@ const id: Copy = {
     urlHttp: "harus berupa URL http atau https",
     stringList: "harus berupa daftar teks",
     readConfigFailed: "tidak dapat membaca {file}",
+    configMissing: "file konfigurasi {file} belum ada",
   },
   connectionErrors: {
     AUTH_FAILED: {
@@ -73,6 +74,23 @@ const id: Copy = {
       fix: "Pakai MySQL 8.0 atau lebih baru; MariaDB belum didukung.",
     },
   },
+  setup: {
+    title: "housekeepers belum dikonfigurasi",
+    body:
+      "housekeepers.yaml belum ada di {file}. Di folder yang sama dengan docker-compose.yml, buat dua file berikut:",
+    yamlLabel: "housekeepers.yaml",
+    yaml: [
+      "connections:",
+      "  - name: my-db",
+      "    type: postgres",
+      "    url: ${MY_DB_URL}",
+    ].join("\n"),
+    envLabel: ".env",
+    env:
+      "MY_DB_URL=postgresql://housekeepers_ro:choose-a-password@host.docker.internal:5432/postgres",
+    footer:
+      "Lalu jalankan lagi docker compose up -d. Untuk memantau MySQL juga, tambahkan koneksi kedua dengan type mysql dan URL-nya di .env. Untuk docker run, mount file housekeepers.yaml ke {file}. Langkah lengkap ada di README, bagian \"Run from an empty folder\".",
+  },
   common: {
     unavailable: "tidak tersedia",
     loading: "Memuat…",
@@ -97,6 +115,7 @@ const id: Copy = {
     noConnection: "Belum ada koneksi yang diatur.",
     configErrorTitle: "Konfigurasi salah",
     configIssue: "{key} (baris {line}): {message}",
+    demoNotice: "data contoh",
   },
   status: {
     active: { symbol: "●", label: "aktif" },

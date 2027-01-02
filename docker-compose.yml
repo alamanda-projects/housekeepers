@@ -2,11 +2,9 @@ name: housekeepers
 
 services:
   web:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ghcr.io/alamanda-projects/housekeepers:0.1.0
     ports:
-      - "127.0.0.1:3200:3200"
+      - "127.0.0.1:${HOUSEKEEPERS_PORT:-3200}:3200"
     env_file:
       - path: .env
         required: false
@@ -14,9 +12,12 @@ services:
       HOUSEKEEPERS_CONFIG: /config/housekeepers.yaml
       HOUSEKEEPERS_DATA: /data
     volumes:
+      # Mount the folder so a missing housekeepers.yaml still starts the app
+      # and shows our own setup message instead of a Docker bind error or a
+      # silently created directory.
       - type: bind
-        source: ./housekeepers.yaml
-        target: /config/housekeepers.yaml
+        source: .
+        target: /config
         read_only: true
         bind:
           create_host_path: false
