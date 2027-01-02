@@ -264,7 +264,10 @@ describe("rilis v0.1.0 (M7-L1, M7-L2, M7-L3, M7-L4)", () => {
     expect(security).toMatch(/supported versions/i);
     expect(security).toContain("Report a vulnerability");
     expect(security).toMatch(/Security\*\* tab|Security tab/);
-    expect(security).toMatch(/private vulnerability reporting is not enabled/i);
+    expect(security).not.toMatch(/not enabled on GitHub yet/i);
+    expect(security).not.toMatch(/owner enables it/i);
+    expect(security).toMatch(/if you do not see that button/i);
+    expect(security).toMatch(/without any details/i);
     expect(security).not.toMatch(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
   });
 });

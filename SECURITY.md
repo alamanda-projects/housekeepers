@@ -15,7 +15,7 @@ Do not report security problems in a public issue, discussion, or pull request.
 
 Use **Report a vulnerability** in the **Security** tab of the GitHub repository. That opens a private report visible only to the repository owner and you.
 
-Private vulnerability reporting is not enabled on GitHub yet; the repository owner enables it in the repository settings before the first release. Until then, do not post details publicly. After it is enabled, use the Security tab as described above.
+If you do not see that button, open a public issue that only asks the maintainer to contact you privately, without any details about the problem: no description of the vulnerability, affected versions, reproduction steps, or logs. The maintainer will arrange a private channel.
 
 Do not include real database credentials, connection URLs, or table contents in a report; use redacted examples.
 
