@@ -344,6 +344,37 @@ describe("konektor MySQL sungguhan", () => {
     }
   });
 
+  it("M6-R10 hak replication_connection_configuration kurang: aktivitas null, ukuran tetap tampil", async () => {
+    const admin = await adminConnection();
+    const user = `hk_m6_norepl_${process.pid}`.toLowerCase();
+    users.push(user);
+    try {
+      await admin.query(`DROP USER IF EXISTS '${user}'@'%'`);
+      await admin.query(`CREATE USER '${user}'@'%' IDENTIFIED BY 'ro'`);
+      for (const grant of [
+        `GRANT SHOW VIEW ON *.* TO '${user}'@'%'`,
+        `GRANT SELECT ON performance_schema.table_io_waits_summary_by_table TO '${user}'@'%'`,
+        `GRANT SELECT ON performance_schema.setup_instruments TO '${user}'@'%'`,
+        `GRANT SELECT ON performance_schema.setup_consumers TO '${user}'@'%'`,
+        `GRANT SELECT ON performance_schema.setup_objects TO '${user}'@'%'`,
+      ]) {
+        await admin.query(grant);
+      }
+      const connector = createMysqlConnector(`mysql://${user}:ro@${HOST}:${PORT}/`);
+      const reading = await connector.collect(AbortSignal.timeout(15_000));
+      expect(reading.databaseBytes).toBeGreaterThan(0);
+      expect(reading.tables.length).toBeGreaterThanOrEqual(8);
+      for (const table of reading.tables) {
+        expect(table.readsTotal, `${table.schema}.${table.name}`).toBeNull();
+        expect(table.writesTotal, `${table.schema}.${table.name}`).toBeNull();
+        expect(table.dataBytes + table.indexBytes).toBeGreaterThan(0);
+      }
+    } finally {
+      await admin.query(`DROP USER IF EXISTS '${user}'@'%'`);
+      await admin.end();
+    }
+  });
+
   it("M6-L2 koneksi TLS dengan parameter ssl bekerja dan memakai cipher", async () => {
     const admin = await adminConnection();
     try {

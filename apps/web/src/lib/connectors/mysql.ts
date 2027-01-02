@@ -242,24 +242,8 @@ export function createMysqlConnector(url: string): Connector {
           throw new ConnectorError("PERMISSION_DENIED");
         }
 
-        let tableRows: TableRow[];
-        try {
-          tableRows = await queryRows<TableRow>(connection, QUERIES["mysql/tables.sql"]);
-        } catch (err) {
-          const mapped = asConnectorError(err);
-          if (mapped.code !== "PERMISSION_DENIED") throw mapped;
-          // Missing performance_schema privileges must not fail the snapshot:
-          // sizes stay visible and activity becomes unknown (null).
-          tableRows = await queryRows<TableRow>(
-            connection,
-            QUERIES["mysql/tables-sizes.sql"],
-          );
-        }
-        const tables = tableRows
-          .map(mapTableRow)
-          .filter((table): table is TableReading => table !== null);
-
         let warnings: SourceReading["warnings"] = [];
+        let activityBlocked = false;
         try {
           const replicationRows = await queryRows<ReplicationRow>(
             connection,
@@ -276,7 +260,35 @@ export function createMysqlConnector(url: string): Connector {
         } catch (err) {
           const mapped = asConnectorError(err);
           if (mapped.code !== "PERMISSION_DENIED") throw mapped;
+          // A missing grant on replication_connection_configuration means we
+          // cannot tell whether this is a replica, so activity must be null
+          // while sizes stay visible (02 §4, M6-R10).
+          activityBlocked = true;
         }
+
+        let tableRows: TableRow[];
+        if (activityBlocked) {
+          tableRows = await queryRows<TableRow>(
+            connection,
+            QUERIES["mysql/tables-sizes.sql"],
+          );
+        } else {
+          try {
+            tableRows = await queryRows<TableRow>(connection, QUERIES["mysql/tables.sql"]);
+          } catch (err) {
+            const mapped = asConnectorError(err);
+            if (mapped.code !== "PERMISSION_DENIED") throw mapped;
+            // Missing performance_schema privileges must not fail the snapshot:
+            // sizes stay visible and activity becomes unknown (null).
+            tableRows = await queryRows<TableRow>(
+              connection,
+              QUERIES["mysql/tables-sizes.sql"],
+            );
+          }
+        }
+        const tables = tableRows
+          .map(mapTableRow)
+          .filter((table): table is TableReading => table !== null);
 
         const reading: SourceReading = {
           takenAt: Date.now(),

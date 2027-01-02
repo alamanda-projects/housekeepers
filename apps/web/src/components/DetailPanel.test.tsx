@@ -276,6 +276,7 @@ describe("panel detail (M3-L4)", () => {
     const text = document.querySelector("[data-detail-panel]")?.parentElement?.textContent ?? document.body.textContent ?? "";
     expect(text).toContain("information_schema.TABLES");
     expect(text).toContain("table_io_waits_summary_by_table");
+    expect(text).toContain("replication_connection_configuration");
     expect(text).toContain("COUNT_READ");
     expect(text).toContain("baris untuk baca dan tulis");
     expect(text).toContain("Membaca table kosong dan pemeriksaan FK");

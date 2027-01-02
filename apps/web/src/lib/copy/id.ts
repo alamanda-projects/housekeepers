@@ -197,7 +197,7 @@ const id: Copy = {
     views: "View",
     viewsList: "pg_class, pg_namespace, pg_table_size, pg_indexes_size, pg_stat_user_tables, pg_database_size, pg_stat_database",
     viewsListMysql:
-      "information_schema.TABLES, information_schema.PARTITIONS, performance_schema.table_io_waits_summary_by_table, performance_schema.setup_instruments, performance_schema.setup_consumers, performance_schema.setup_objects, performance_schema.global_status",
+      "information_schema.TABLES, information_schema.PARTITIONS, performance_schema.table_io_waits_summary_by_table, performance_schema.setup_instruments, performance_schema.setup_consumers, performance_schema.setup_objects, performance_schema.replication_connection_configuration, performance_schema.global_status",
     columns: "Kolom",
     columnsList: "relname, relkind, reltuples, seq_scan, idx_scan, n_tup_ins, n_tup_upd, n_tup_del",
     columnsListMysql:
