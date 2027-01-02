@@ -16,8 +16,8 @@ import { createMysqlConnector } from "./mysql";
 const HOST = "127.0.0.1";
 const repoRoot = fileURLToPath(new URL("../../../../../", import.meta.url));
 const initFile = join(repoRoot, "ops/dev/mysql/init.sql");
-const PORT_MIN = 53321;
-const PORT_MAX = 53325;
+const PORT_MIN = 53320;
+const PORT_MAX = 53324;
 const containers: string[] = [];
 const dirs: string[] = [];
 
@@ -33,7 +33,7 @@ async function freePort(): Promise<number> {
     });
     if (available) return port;
   }
-  throw new Error("tidak ada port bebas 53321-53325");
+  throw new Error("tidak ada port bebas 53320-53324");
 }
 
 function docker(args: string[], timeout = 60_000) {
