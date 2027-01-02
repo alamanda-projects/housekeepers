@@ -1338,4 +1338,51 @@ exec /usr/bin/mysql "$@"
       180_000,
     );
   }
+
+  for (const [label, image] of [
+    ["80", "mysql:8.0"],
+    ["84", "mysql:8.4"],
+  ] as const) {
+    it(
+      `M6-R14 2-verify.sh meloloskan table ber-foreign key bila isinya sama dan menolak definisi FK berbeda di ${image}`,
+      async () => {
+        const { name, port } = await startContainer(`r14-${label}`, image);
+        const root = await rootConnection(port);
+        try {
+          await root.query("CREATE DATABASE hk_m6_r14");
+          await root.query("CREATE TABLE hk_m6_r14.parent (id INT PRIMARY KEY)");
+          await root.query(
+            "CREATE TABLE hk_m6_r14.child (id INT PRIMARY KEY, pid INT, CONSTRAINT fk_p FOREIGN KEY (pid) REFERENCES hk_m6_r14.parent(id))",
+          );
+          await root.query("INSERT INTO hk_m6_r14.parent VALUES (1), (2)");
+          await root.query("INSERT INTO hk_m6_r14.child VALUES (1, 1), (2, 2)");
+          const archivePath = "/tmp/hk-scripts/r14.sql";
+          const values = scriptValues("hk_m6_r14", "child", "0", {
+            archive_file: shellSingle(archivePath),
+          });
+          const rendered = renderTemplates(values);
+          const archive = runArchiveScript(name, rendered, "1-archive.sh");
+          expect(archive.status, archive.stderr).toBe(0);
+          const verify = runArchiveScript(name, rendered, "2-verify.sh");
+          expect(verify.status, verify.stderr).toBe(0);
+          expect(verify.stdout).toContain("restore verification passed: 2 rows");
+
+          dockerOrThrow([
+            "exec",
+            name,
+            "sh",
+            "-c",
+            "cp /tmp/hk-scripts/r14.sql /tmp/hk-scripts/r14.orig && sed -i 's/REFERENCES `parent` (`id`)/REFERENCES `parent` (`id`) ON DELETE CASCADE/' /tmp/hk-scripts/r14.sql && grep -q 'ON DELETE CASCADE' /tmp/hk-scripts/r14.sql",
+          ]);
+          const tampered = runArchiveScript(name, rendered, "2-verify.sh");
+          expect(tampered.status).not.toBe(0);
+          expect(`${tampered.stdout}\n${tampered.stderr}`).toMatch(/structure.*constraint|constraint/i);
+        } finally {
+          await root.end();
+          stopContainer(name);
+        }
+      },
+      180_000,
+    );
+  }
 });
